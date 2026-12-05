@@ -1179,7 +1179,7 @@ def _apply_project(p: dict):
     _f = float(p.get("inputs", {}).get("f_ghz") or 0)
     if not feedlab.F_MIN_GHZ <= _f <= feedlab.F_MAX_GHZ:      # e.g. a 5.76 GHz project: nothing is changed
         raise ValueError(_T("progetto a {f:g} GHz: fuori dalle bande di FeedLab mm "
-                            "(i progetti da 23 a 6 cm si aprono con FeedLab cm)", f=_f))
+                            "(i progetti a 23, 13, 9 e 6 cm si aprono con FeedLab cm)", f=_f))
     _project.apply(S, p)             # clean session first; also maps a feed type no longer in the list to its base type
     i = p["inputs"]
     f = float(i["f_ghz"])
