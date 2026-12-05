@@ -3228,6 +3228,14 @@ with tabs[10]:
                         else "text/csv" if name.endswith(".csv") else "application/zip" if name.endswith(".zip")
                         else "application/octet-stream")
                 st.download_button(f"⬇️ {name}", data, file_name=name, mime=mime, key=f"dl_{name}")
+        # workshop files: DXF, reference G-code and machining advice per band (feedlab.cam)
+        if len(_QUOTE_PARTS) == 3:
+            try:
+                from feedlab import app_cam as _app_cam
+                _app_cam.render(st, S, *_QUOTE_PARTS[:2], WORK)
+            except Exception as ex_:
+                _diag.log_exc("cnc files")
+                st.caption(_T("File CNC non disponibili: {e}", e=ex_))
         # price ESTIMATE and quote of feed + plate, as drilled in the Assembly tab (moved here from Assembly in 1.1.0,
         # Ivan 2026-12-04: «the cost must go in Project outputs»)
         if len(_QUOTE_PARTS) == 3:

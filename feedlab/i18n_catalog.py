@@ -26,6 +26,8 @@ ENTRIES = [
     ('A brugola, in lamatura', 'Socket head, counterbored'),
     ('Cilindrica Phillips, in lamatura', 'Phillips pan head, counterbored'),
     ('Piana svasata, a filo', 'Flat head, countersunk flush'),
+    # CNC files box (app_cam.py; its own texts are bilingual in feedlab/cam.py)
+    ('File CNC non disponibili: {e}', 'CNC files not available: {e}'),
     # production cost estimate and quote package (costing.py, cnc_services.py)
     ('💶 Quanto costa farlo? STIMA del prezzo e preventivo', '💶 What does it cost to make? Price ESTIMATE and quote'),
     ('1 pezzo', '1 piece'),
