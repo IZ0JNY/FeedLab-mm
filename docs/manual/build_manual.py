@@ -33,40 +33,48 @@ SOURCES = {"it": "manuale_it.md", "en": "user_manual_en.md"}
 TITLES = {"it": "Manuale d’uso", "en": "User Manual"}
 
 COVER_TXT = {
-    "it": dict(kicker="Laboratorio di progettazione di feed / illuminatori a microonde",
-               title="Manuale d’uso", band="10 – 134 GHz",
+    "it": dict(kicker="Laboratorio di progettazione di feed / illuminatori per bande millimetriche",
+               title="Manuale d’uso", band="24 – 241 GHz",
                lead="Dalla parabola al pezzo finito: scelta del feed, progetto, simulazione, tolleranze, "
-                    "piastrina λ/4, montaggio, disegni PDF, STEP e STL, verifica full-wave con openEMS e confronto "
-                    "con le misure.",
-               hero="W2IMU dual-mode · 10.368 GHz · sezione a quarto dal modello 3D di FeedLab",
-               plate="Piastrina λ/4 WR-90 del W2IMU: quote in mm dal disegno PDF di FeedLab",
+                    "piastrina ottimizzata insieme al feed, montaggio, disegni PDF, STEP, STL, DXF e G-code, verifica full-wave con "
+                    "openEMS e confronto con le misure.",
+               hero="W2IMU dual-mode · 122.25 GHz · sezione a quarto dal modello 3D di mm-FeedLab",
+               plate="Piastrina λ/4 WR-8 del W2IMU, flangia UG-387: quote in mm dal disegno PDF di mm-FeedLab",
                names=["Axial Corrugated", "VE4MA (choke)", "Chaparral", "Skobelev", "Pickett-Potter"],
                version="Versione", author="Software progettato da Ivan De Cesaris, IZ0JNY",
-               license="Software libero GNU GPL v3 · github.com/IZ0JNY/FeedLab",
+               license="Software libero GNU GPL v3 · github.com/IZ0JNY/FeedLab-mm",
                toc="Indice", page="pag."),
-    "en": dict(kicker="Microwave feed / illuminator design laboratory",
-               title="User Manual", band="10 – 134 GHz",
-               lead="From the dish to the finished part: feed choice, design, simulation, tolerances, λ/4 matching "
-                    "plate, assembly, PDF drawings, STEP and STL, full-wave check with openEMS and comparison with "
-                    "measurements.",
-               hero="W2IMU dual-mode · 10.368 GHz · quarter section from FeedLab's 3D model",
-               plate="W2IMU λ/4 WR-90 plate: dimensions in mm from FeedLab's PDF drawing",
+    "en": dict(kicker="Feed / illuminator design laboratory for millimetre-wave bands",
+               title="User Manual", band="24 – 241 GHz",
+               lead="From the dish to the finished part: feed choice, design, simulation, tolerances, matching plate "
+                    "optimised together with the feed, assembly, PDF drawings, STEP, STL, DXF and G-code, full-wave "
+                    "check with openEMS and comparison with measurements.",
+               hero="W2IMU dual-mode · 122.25 GHz · quarter section from mm-FeedLab's 3D model",
+               plate="W2IMU λ/4 WR-8 plate, UG-387 flange: dimensions in mm from mm-FeedLab's PDF drawing",
                names=["Axial Corrugated", "VE4MA (choke)", "Chaparral", "Skobelev", "Pickett-Potter"],
                version="Version", author="Software designed by Ivan De Cesaris, IZ0JNY",
-               license="Free software GNU GPL v3 · github.com/IZ0JNY/FeedLab",
+               license="Free software GNU GPL v3 · github.com/IZ0JNY/FeedLab-mm",
                toc="Contents", page="p."),
 }
 
 NAVY, NAVY2, GOLD, MIST, STEEL = "#12324f", "#0a1f33", "#f2a900", "#e8eef4", "#7f95ab"
+SKY = "#5bc0f0"                                   # FeedLab mm badge, as in windows/make_icon.py
 
 LOGO_SVG = f"""<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
 <rect x="4" y="4" width="92" height="92" rx="20" fill="{NAVY}" stroke="{STEEL}" stroke-width="1.2"/>
+<text x="50" y="16" text-anchor="middle" dominant-baseline="central" font-family="DejaVu Sans, sans-serif"
+ font-weight="bold" font-size="12.5" fill="{MIST}">FeedLab</text>
+<g transform="translate(12,22) scale(0.74)">
 <path d="M{16 + 1.25 * 0.38 ** 2 * 100:.2f},12 Q-3,50 {16 + 1.25 * 0.38 ** 2 * 100:.2f},88 L{16 + 1.25 * 0.38 ** 2 * 100 + 5:.2f},88
  Q19,50 {16 + 1.25 * 0.38 ** 2 * 100 + 5:.2f},12 Z" fill="{MIST}"/>
-<line x1="37" y1="13" x2="78" y2="50" stroke="{STEEL}" stroke-width="1.6"/>
-<line x1="37" y1="87" x2="78" y2="50" stroke="{STEEL}" stroke-width="1.6"/>
+<line x1="37" y1="13" x2="78" y2="50" stroke="{STEEL}" stroke-width="5.3"/>
+<line x1="37" y1="87" x2="78" y2="50" stroke="{STEEL}" stroke-width="5.3"/>
 <polygon points="66,39 66,61 80,54.5 80,45.5" fill="{GOLD}"/>
 <rect x="80" y="47" width="7" height="6" fill="{GOLD}"/>
+</g>
+<rect x="60.2" y="78.5" width="24.4" height="11" rx="3" fill="{SKY}"/>
+<text x="72.4" y="84" text-anchor="middle" dominant-baseline="central" font-family="DejaVu Sans, sans-serif"
+ font-weight="bold" font-size="6.4" fill="{NAVY}">mm</text>
 </svg>"""
 
 
@@ -137,7 +145,7 @@ body {{ width: 210mm; height: 297mm; overflow: hidden; font-family: "Segoe UI", 
 </style></head><body>
 {_polar_bg()}
 <div class="top"><div class="logo">{LOGO_SVG}</div>
-<div><div class="brand">Feed<span>Lab</span></div><div class="kicker">{t['kicker']}</div></div></div>
+<div><div class="brand">mm-Feed<span>Lab</span></div><div class="kicker">{t['kicker']}</div></div></div>
 <div class="rule"></div>
 <div class="title"><h1>{t['title']}</h1><div class="band">{t['band']}</div><p>{t['lead']}</p></div>
 <div class="ver"><span class="pill">{t['version']} {__version__}</span></div>
@@ -147,7 +155,7 @@ body {{ width: 210mm; height: 297mm; overflow: hidden; font-family: "Segoe UI", 
 <div class="platecap">{t['plate']}</div>
 <div class="strip">{thumbs}</div>
 <div class="foot"><div><div class="a">{t['author']}</div><div class="b">{t['license']}</div></div>
-<div class="r"><div class="a">FeedLab {__version__}</div><div class="b">© 2026 IZ0JNY</div></div></div>
+<div class="r"><div class="a">mm-FeedLab {__version__}</div><div class="b">© 2026 IZ0JNY</div></div></div>
 </body></html>"""
 
 
@@ -284,7 +292,7 @@ def _page_of_headings(pdf: Path, heads: list, skip: int) -> dict:
 
 def build(lang: str) -> Path:
     tmp = Path(tempfile.mkdtemp(prefix="feedlab_manual_"))
-    title = f"FeedLab {__version__} — {TITLES[lang]}"
+    title = f"mm-FeedLab {__version__} — {TITLES[lang]}"
     body, heads = body_html(lang)
     head = f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><style>{CSS}</style></head><body>'
     (tmp / "cover.html").write_text(cover_html(lang), encoding="utf-8")
@@ -316,7 +324,7 @@ def build(lang: str) -> Path:
     for f in ("cover.pdf", "body.pdf"):
         for pg in PdfReader(str(tmp / f)).pages:
             w.add_page(pg)
-    w.add_metadata({"/Title": title, "/Author": "Ivan De Cesaris IZ0JNY", "/Subject": "FeedLab"})
+    w.add_metadata({"/Title": title, "/Author": "Ivan De Cesaris IZ0JNY", "/Subject": "mm-FeedLab"})
     out = HERE / MANUALS[lang]
     with open(out, "wb") as fh:
         w.write(fh)
