@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from feedlab import cnc_services, costing as C
+from feedlab_core import cnc_services, costing as C
 
 AL = "Alluminio 6061-T6 (JLCCNC, PCBWay)"
 

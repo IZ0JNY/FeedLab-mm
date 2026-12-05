@@ -12,9 +12,9 @@ import numpy as np
 import plotly.graph_objects as go
 import streamlit as _st
 
-from feedlab import efficiency, i18n, measure, noise, reflector
+from feedlab_core import efficiency, i18n, measure, noise, reflector
 from feedlab.measure_guide import GUIDE
-from feedlab.waveguide import wavelength_mm
+from feedlab_core.waveguide import wavelength_mm
 
 st = i18n.wrap(_st)
 
@@ -219,7 +219,7 @@ def _pattern_section(S, geo, dish, f0, sim_pattern):
 # ---------------------------------------------------------------- 4. pattern from another simulator
 def _external_section(S, geo, dish, f0, sim_pattern):
     """Feed pattern exported by CST, HFSS or GRASP against FeedLab's simulation: lobes, widths, efficiency."""
-    from feedlab import farfield
+    from feedlab_core import farfield
     st.markdown("Carica il lobo del feed esportato da un altro simulatore: FeedLab lo confronta con la propria "
                 "simulazione dello stesso feed e calcola l'efficienza sulla tua parabola con le stesse formule.")
     with st.expander("📘 Formati accettati"):

@@ -16,7 +16,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
-from feedlab import i18n  # noqa: E402
+import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = FeedLab mm)
+from feedlab_core import i18n  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 
@@ -54,7 +55,7 @@ def sample_grasp(path: Path):
     """A TICRA GRASP .cut (polar cuts φ = 0°, 90°, Ludwig-3 co/cross) of a smooth-wall horn at 24 GHz, as an
     example of «④ Lobo da CST / HFSS / GRASP»: a little narrower than the screenshot's Dual-Flare."""
     import numpy as np
-    from feedlab import patterns
+    from feedlab_core import patternsNone
     ref = patterns.circular_aperture_pattern(1.9, {"TE11": 1.0, "TM11": 0.5}, slant_radius_lambda=5.0, n_theta=181)
     t = np.arange(-180, 181, 1.0)
     out = []

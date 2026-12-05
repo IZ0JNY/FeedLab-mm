@@ -57,6 +57,18 @@ def test_existing_folder_is_reported_and_output_kept():
     assert "italian.AlreadyThere=" in iss and "english.AlreadyThere=" in iss
     assert "CustomMessage('AlreadyThere')" in iss and "function InitializeSetup" in iss and "wpReady" in iss
     assert "WizardSilent" in iss                      # silent installs/updates never stop on the question
-    assert "{6E3F2A41-9B0C-4E5D-A7C2-2F1E0D5B8C47}_is1" in iss and "AppId={{6E3F2A41-9B0C-4E5D-A7C2-2F1E0D5B8C47}" in iss
+    assert "{A697F772-0A2E-40A6-958F-D36E34AE8E6D}_is1" in iss and "AppId={{A697F772-0A2E-40A6-958F-D36E34AE8E6D}" in iss
     wiped = [l for l in iss.splitlines() if l.startswith("Type: filesandordirs")]
     assert wiped and all("output" not in l for l in wiped)
+
+
+def test_installed_next_to_feedlab_not_over_it():
+    """FeedLab mm is a program of its own: other AppId, folder, shortcuts and settings than FeedLab, so the two can
+    be installed together; the engine (FeedLab-core) is packed next to the program package."""
+    iss = (ROOT / "windows" / "feedlab.iss").read_text(encoding="utf-8-sig")
+    assert "6E3F2A41-9B0C-4E5D-A7C2-2F1E0D5B8C47" not in iss                  # FeedLab's AppId
+    assert "AppName=FeedLab mm\n" in iss and r"DefaultDirName={localappdata}\Programs\FeedLab mm" in iss
+    assert r'Subkey: "Software\FeedLab mm"' in iss and "OutputBaseFilename=FeedLab-mm-Setup-" in iss
+    ps = (ROOT / "windows" / "build.ps1").read_text(encoding="utf-8")
+    assert r'"$root\core\feedlab_core" "$build\app\feedlab_core"' in ps
+    assert 'cp -r "$ROOT/core/feedlab_core" "$DEST/app/"' in (ROOT / "linux" / "build.sh").read_text()

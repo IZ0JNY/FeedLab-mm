@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from feedlab import drawing, explore, geometry, openems_sim, spacemap, tolerance
+from feedlab_core import drawing, explore, geometry, openems_sim, spacemap, tolerance
 
 ROOT = Path(__file__).resolve().parent.parent
 FAKE = Path(__file__).resolve().parent / "fake_openems"

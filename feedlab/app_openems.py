@@ -15,11 +15,11 @@ import numpy as np
 import plotly.graph_objects as go
 import streamlit as _st
 
-from feedlab import filenames as _filenames
+from feedlab_core import filenames as _filenames
 from feedlab import diagnostics as _diag
-from feedlab import i18n
-from feedlab import deep_analysis, explore, geometry, materials, openems_local, openems_sim, spacemap, wizard
-from feedlab.waveguide import wavelength_mm
+from feedlab_core import i18n
+from feedlab_core import deep_analysis, explore, geometry, materials, openems_local, openems_sim, spacemap, wizard
+from feedlab_core.waveguide import wavelength_mm
 
 st = i18n.wrap(_st)
 
@@ -266,7 +266,7 @@ def _install_progress(S):
 def _plate_option(S, f0, key: str = "oems_plate") -> dict:
     """Checkbox 'λ/4 plate + WR guide': the whole stack WR | plate | feed instead of the feed alone. Uses the plate
     designed in the WR plate tab; {} when off or not designed."""
-    from feedlab import project
+    from feedlab_core import project
     try:
         pl = project.plate_obj(S, f0)
     except Exception:
@@ -288,7 +288,7 @@ def _plate_option(S, f0, key: str = "oems_plate") -> dict:
 
 def _plate_joint_option(S, f0) -> dict:
     """The plate of the WR plate tab as the starting point of the plate-and-feed optimisation ({} if none)."""
-    from feedlab import project
+    from feedlab_core import project
     try:
         pl = project.plate_obj(S, f0, standard=True)
     except Exception:

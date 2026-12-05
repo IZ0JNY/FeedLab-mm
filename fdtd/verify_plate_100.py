@@ -10,7 +10,9 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from feedlab import efficiency, geometry, openems_sim, plate  # noqa: E402
+import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = FeedLab mm)
+from feedlab_core import plate  # noqa: E402
+from feedlab_core import efficiency, geometry, openems_sim
 
 HERE = Path(__file__).resolve().parent
 F0, FD = 10.368, 0.6

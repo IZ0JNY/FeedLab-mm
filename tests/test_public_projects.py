@@ -1,7 +1,8 @@
 import json
 from pathlib import Path
 
-from feedlab import project, public_projects as pub
+from feedlab import public_projects as pub
+from feedlab_core import project
 
 ROOT = Path(__file__).resolve().parents[1]
 

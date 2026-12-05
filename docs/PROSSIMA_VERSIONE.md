@@ -1,12 +1,25 @@
-# Modifiche per la prossima versione
+# FeedLab mm 1.0.0 (prima versione, non ancora pubblicata)
+
+Nasce da FeedLab 1.1.0 (2026-12-05, decisione di Ivan): FeedLab mm per i feed da 24 GHz in su, FeedLab LSCX per le
+bande basse e i 10 GHz, motore comune in FeedLab-core. Nessuna release finché Ivan non lo dice: la release esce solo
+completa di app, manuali e tutorial, e parte solo da un tag `v1.0.0` (il bump su main non pubblica più nulla).
 
 | # | Richiesta | Stato |
 |---|---|---|
-| 1 | **Piastrina λ/4 e feed come un unico sistema** (feedback 2026-12-05): la piastrina della formula (OE2IGL/HB9PZK) vale per un feed perfettamente adattato, quindi il riflesso del feed resta tutto (un feed a −15 dB dà −15 dB anche con la piastrina perfetta). Nuova analisi openEMS **«Piastrina ottimizzata con il feed»** (scheda ⚡ Full-wave openEMS → Nuova analisi): guida WR + piastrina + feed simulati più volte (di solito 5-7, al massimo 10) correggendo apertura a e spessore finché l'S11 totale a f0 scende sotto −40 dB. Poi la scheda 🔲 Piastrina WR propone «Usa la piastrina ottimizzata con il feed (openEMS)» con S11 prima/dopo; PDF, STEP, Montaggio, progetto (.json) e assieme openEMS usano la piastrina trovata. Verifiche a 100 celle/λ in `fdtd/RISULTATI_piastrina_feed.md`. **Da fare per la release:** sezione nei manuali IT/EN (scheda Piastrina WR e openEMS) | 🔶 in PR, attende l'ok di Ivan |
+| M1 | **Motore comune FeedLab-core** (pacchetto `feedlab_core`, submodule `core/`): geometria, modelli RF, openEMS, meccanica, 3D, disegni, report, progetto, testi IT/EN. Nome, versione, cartella impostazioni e gamma di frequenze del programma in `feedlab_core.product` | ✅ fatto |
+| M2 | **Nome «FeedLab mm»**, versione 1.0.0: titolo, Credits, finestra, installer Windows separato da FeedLab (altro AppId, cartella `Programs\FeedLab mm`, impostazioni in `FeedLab mm`), AppImage `FeedLab-mm-…` | ✅ fatto |
+| M3 | **Bande da 24 GHz in su**: niente 10 GHz (vanno in FeedLab LSCX); «Altra frequenza» 20–140 GHz | ✅ fatto |
+| M4 | 241 GHz (WR-4/WR-3) ed eventuale frequenza sperimentale oltre 275 GHz | da fare |
+| M5 | Manuali IT/EN e tutorial di FeedLab mm (oggi sono ancora quelli di FeedLab 1.1.0), testi dell'interfaccia che dicono ancora «FeedLab» | da fare per la release |
+
+
+| # | Richiesta | Stato |
+|---|---|---|
+| 1 | **Piastrina λ/4 e feed come un unico sistema** (feedback 2026-12-05): la piastrina della formula (OE2IGL/HB9PZK) vale per un feed perfettamente adattato, quindi il riflesso del feed resta tutto (un feed a −15 dB dà −15 dB anche con la piastrina perfetta). Nuova analisi openEMS **«Piastrina ottimizzata con il feed»** (scheda ⚡ Full-wave openEMS → Nuova analisi): guida WR + piastrina + feed simulati più volte (di solito 5-7, al massimo 10) correggendo apertura a e spessore finché l'S11 totale a f0 scende sotto −40 dB. Poi la scheda 🔲 Piastrina WR propone «Usa la piastrina ottimizzata con il feed (openEMS)» con S11 prima/dopo; PDF, STEP, Montaggio, progetto (.json) e assieme openEMS usano la piastrina trovata. Verifiche a 100 celle/λ in `fdtd/RISULTATI_piastrina_feed.md`. **Da fare per la release:** sezione nei manuali IT/EN (scheda Piastrina WR e openEMS) | ✅ portata da FeedLab PR #81 (anteprime da far vedere a Ivan); manuali da fare |
 
 ---
 
-# Versione 1.1.0 (pubblicata)
+# FeedLab 1.1.0 (pubblicata, base di FeedLab mm)
 
 | # | Richiesta | Stato |
 |---|---|---|

@@ -10,7 +10,8 @@ os.environ.update(FEEDLAB_CONFIG=str(tmp/"cfg"), FEEDLAB_HOME=str(tmp/"home"), F
 os.environ.pop("OPENEMS_INSTALL_PATH", None)
 os.chdir(ROOT); sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT/"tests"/"fake_openems"))
 # fake openEMS + one completed job so that the full-wave views are rendered too
-from feedlab import geometry, openems_local, openems_sim
+import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = FeedLab mm)
+from feedlab_core import geometry, openems_local, openems_sim
 os.environ["PYTHONPATH"] = os.pathsep.join([str(ROOT/"tests"/"fake_openems"), str(ROOT)])
 root = tmp/"oems"/"openEMS"; root.mkdir(parents=True); (root/openems_local.EXE).write_text("")
 openems_local.save_settings(openems_root=str(root), python=sys.executable, language=LANG)

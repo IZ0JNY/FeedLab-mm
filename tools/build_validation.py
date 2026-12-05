@@ -18,8 +18,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from feedlab import efficiency, geometry, modematch  # noqa: E402
-from feedlab.waveguide import wavelength_mm  # noqa: E402
+import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = FeedLab mm)
+from feedlab_core import modematch  # noqa: E402
+from feedlab_core import efficiency, geometry
+from feedlab_core.waveguide import wavelength_mm  # noqa: E402
 
 RES = ROOT / "fdtd" / "results"
 OUT = ROOT / "docs" / "VALIDATION.md"

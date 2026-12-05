@@ -18,6 +18,16 @@ jobs:
     timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
+      - name: FeedLab-core (submodule core/, private repository)
+        shell: bash
+        env:
+          CORE_TOKEN: ${{ secrets.CORE_TOKEN }}
+        run: |
+          # FeedLab-core is private: the job's own token cannot read it, CORE_TOKEN (read-only on FeedLab-core) can
+          [ -n "$CORE_TOKEN" ] || { echo "::error::secret CORE_TOKEN missing (read access to IZ0JNY/FeedLab-core)"; exit 1; }
+          git config --global url."https://x-access-token:${CORE_TOKEN}@github.com/IZ0JNY/FeedLab-core".insteadOf "https://github.com/IZ0JNY/FeedLab-core"
+          git submodule update --init --depth 1 core
+          test -f core/feedlab_core/__init__.py
       - name: openEMS v0.37.0 (compilato, ~5 min)
         run: sudo bash fdtd/setup_cloud.sh
       - name: Simulazione

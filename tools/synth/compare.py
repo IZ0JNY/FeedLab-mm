@@ -4,8 +4,9 @@ Usage: python tools/synth/compare.py <cg.json> [df.json] > report.json"""
 import json, sys
 sys.path.insert(0, ".")
 import numpy as np
-from feedlab import explore, geometry, modematch, synth
-from feedlab.waveguide import wavelength_mm
+import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = FeedLab mm)
+from feedlab_core import explore, geometry, modematch, synth
+from feedlab_core.waveguide import wavelength_mm
 
 SC = dict(dish_kind="offset", D_mm=2400, fD=0.6905, elev_deg=30, t_rx_K=90, surface_rms_mm=0.4)
 TOL = {10.368: 0.05, 24.048: 0.03, 47.088: 0.02}           # ± mm, typical good CNC turning
