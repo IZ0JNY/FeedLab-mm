@@ -1,1 +1,1 @@
-verify_plate_joint.py skobelev:10.368:WR-90
+verify_plate_joint.py pickett_potter:24.048:WR-42
