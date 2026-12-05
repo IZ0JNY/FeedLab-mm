@@ -24,7 +24,8 @@ jobs:
         run: |
           # FeedLab-core is private: the job's own token cannot read it, CORE_TOKEN (read-only on FeedLab-core) can
           [ -n "$CORE_TOKEN" ] || { echo "::error::secret CORE_TOKEN missing (read access to IZ0JNY/FeedLab-core)"; exit 1; }
-          git config --global url."https://x-access-token:${CORE_TOKEN}@github.com/IZ0JNY/FeedLab-core".insteadOf "https://github.com/IZ0JNY/FeedLab-core"
+          tok=$(printf '%s' "$CORE_TOKEN" | tr -d '[:space:]')      # a pasted secret may end with a newline
+          git config --global url."https://x-access-token:${tok}@github.com/IZ0JNY/FeedLab-core".insteadOf "https://github.com/IZ0JNY/FeedLab-core"
           git submodule update --init --depth 1 core
           test -f core/feedlab_core/__init__.py
       - uses: actions/setup-python@v5
@@ -66,7 +67,8 @@ jobs:
         run: |
           # FeedLab-core is private: the job's own token cannot read it, CORE_TOKEN (read-only on FeedLab-core) can
           [ -n "$CORE_TOKEN" ] || { echo "::error::secret CORE_TOKEN missing (read access to IZ0JNY/FeedLab-core)"; exit 1; }
-          git config --global url."https://x-access-token:${CORE_TOKEN}@github.com/IZ0JNY/FeedLab-core".insteadOf "https://github.com/IZ0JNY/FeedLab-core"
+          tok=$(printf '%s' "$CORE_TOKEN" | tr -d '[:space:]')      # a pasted secret may end with a newline
+          git config --global url."https://x-access-token:${tok}@github.com/IZ0JNY/FeedLab-core".insteadOf "https://github.com/IZ0JNY/FeedLab-core"
           git submodule update --init --depth 1 core
           test -f core/feedlab_core/__init__.py
       - uses: actions/setup-python@v5
@@ -240,7 +242,8 @@ jobs:
         run: |
           # FeedLab-core is private: the job's own token cannot read it, CORE_TOKEN (read-only on FeedLab-core) can
           [ -n "$CORE_TOKEN" ] || { echo "::error::secret CORE_TOKEN missing (read access to IZ0JNY/FeedLab-core)"; exit 1; }
-          git config --global url."https://x-access-token:${CORE_TOKEN}@github.com/IZ0JNY/FeedLab-core".insteadOf "https://github.com/IZ0JNY/FeedLab-core"
+          tok=$(printf '%s' "$CORE_TOKEN" | tr -d '[:space:]')      # a pasted secret may end with a newline
+          git config --global url."https://x-access-token:${tok}@github.com/IZ0JNY/FeedLab-core".insteadOf "https://github.com/IZ0JNY/FeedLab-core"
           git submodule update --init --depth 1 core
           test -f core/feedlab_core/__init__.py
       - uses: actions/setup-python@v5
