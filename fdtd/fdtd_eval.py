@@ -24,7 +24,7 @@ from pathlib import Path
 
 import numpy as np
 
-import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = FeedLab mm)
+import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = mm-FeedLab)
 from feedlab_core import deep_analysis, efficiency, openems_sim
 from feedlab_core.waveguide import wavelength_mm
 

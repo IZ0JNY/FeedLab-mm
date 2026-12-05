@@ -63,12 +63,12 @@ def test_existing_folder_is_reported_and_output_kept():
 
 
 def test_installed_next_to_feedlab_not_over_it():
-    """FeedLab mm is a program of its own: other AppId, folder, shortcuts and settings than FeedLab, so the two can
+    """mm-FeedLab is a program of its own: other AppId, folder, shortcuts and settings than FeedLab, so the two can
     be installed together; the engine (FeedLab-core) is packed next to the program package."""
     iss = (ROOT / "windows" / "feedlab.iss").read_text(encoding="utf-8-sig")
     assert "6E3F2A41-9B0C-4E5D-A7C2-2F1E0D5B8C47" not in iss                  # FeedLab's AppId
-    assert "AppName=FeedLab mm\n" in iss and r"DefaultDirName={localappdata}\Programs\FeedLab mm" in iss
-    assert r'Subkey: "Software\FeedLab mm"' in iss and "OutputBaseFilename=FeedLab-mm-Setup-" in iss
+    assert "AppName=mm-FeedLab\n" in iss and r"DefaultDirName={localappdata}\Programs\mm-FeedLab" in iss
+    assert r'Subkey: "Software\mm-FeedLab"' in iss and "OutputBaseFilename=mm-FeedLab-Setup-" in iss
     ps = (ROOT / "windows" / "build.ps1").read_text(encoding="utf-8")
     assert r'"$root\core\feedlab_core" "$build\app\feedlab_core"' in ps
     assert 'cp -r "$ROOT/core/feedlab_core" "$DEST/app/"' in (ROOT / "linux" / "build.sh").read_text()

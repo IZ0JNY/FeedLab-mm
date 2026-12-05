@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = FeedLab mm)
+import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = mm-FeedLab)
 from feedlab_core import modematch  # noqa: E402
 from feedlab_core import efficiency, geometry
 from feedlab_core.waveguide import wavelength_mm  # noqa: E402

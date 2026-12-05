@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = FeedLab mm)
+import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = mm-FeedLab)
 from feedlab_core import geometry  # noqa: E402
 from feedlab_core import cad, drawing
 

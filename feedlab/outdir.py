@@ -139,7 +139,7 @@ def candidates() -> list[Path]:
     env = os.environ.get("FEEDLAB_OUTPUT")
     if env:
         return [Path(env)]
-    return [install_dir() / NAME, documents_dir() / NAME, Path.home() / "FeedLab mm" / NAME]
+    return [install_dir() / NAME, documents_dir() / NAME, Path.home() / "mm-FeedLab" / NAME]
 
 
 def default_dir() -> tuple[Path, bool]:

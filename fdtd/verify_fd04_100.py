@@ -21,7 +21,7 @@ out_p = RES / "fd04_verify_100cpl.json"
 out = json.loads(out_p.read_text()) if out_p.exists() else {}
 for f0 in [float(a) for a in (sys.argv[1:] or ["10.368"])]:
     geo = fam.build(x, f0, 0.4)
-    import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = FeedLab mm)
+    import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = mm-FeedLab)
     from feedlab_core import openems_sim
     print(f0, "estimate", openems_sim.mesh_estimate(geo, openems_sim.DeepConfig(
         f_lo=f0 * 0.9, f_hi=f0 * 1.1, cells_per_lambda=100 / 1.1, symmetry=cfg.symmetry)), flush=True)

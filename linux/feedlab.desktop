@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=FeedLab mm
+Name=mm-FeedLab
 GenericName=Microwave feed designer
 GenericName[it]=Progettazione di feed a microonde
 Comment=Design and simulate dish feeds, 10-241 GHz (EME)
@@ -13,5 +13,5 @@ Keywords=antenna;feed;horn;dish;EME;microwave;openEMS;
 Actions=browser;
 
 [Desktop Action browser]
-Name=FeedLab mm (browser)
+Name=mm-FeedLab (browser)
 Exec=feedlab --browser

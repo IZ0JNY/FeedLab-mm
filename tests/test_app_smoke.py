@@ -85,7 +85,7 @@ def test_app_with_openems_and_results(isolated, monkeypatch):
 
 def test_mesh_convergence_options(isolated):
     """0.4.30: choosing Mesh convergence raised an error (default 75 cells/λ not among the options; found at 10 GHz,
-    which FeedLab mm no longer has: checked at 24 GHz)."""
+    which mm-FeedLab no longer has: checked at 24 GHz)."""
     at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
     at.run()
     _start(at, "24.048")
@@ -397,7 +397,7 @@ def test_band_change_after_opening_a_project_redesigns_the_feed(isolated, monkey
 
 
 def test_10ghz_project_opens(isolated, monkeypatch):
-    """The 10 GHz band stays in FeedLab mm (Ivan, 2026-12-05): a 10 GHz project of FeedLab opens normally."""
+    """The 10 GHz band stays in mm-FeedLab (Ivan, 2026-12-05): a 10 GHz project of FeedLab opens normally."""
     from feedlab import public_projects
     from feedlab_core import wizard
     at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
@@ -436,7 +436,7 @@ def test_project_out_of_range_is_not_opened(isolated, monkeypatch):
 
 
 def test_band_menu_10ghz_last(isolated):
-    """FeedLab mm: the millimetre bands first, 10 GHz last as «not mm-band», always selectable."""
+    """mm-FeedLab: the millimetre bands first, 10 GHz last as «not mm-band», always selectable."""
     at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
     at.run()
     b = next(s for s in at.selectbox if s.label == "Banda")

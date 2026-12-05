@@ -4,7 +4,7 @@ Usage: python tools/synth/compare.py <cg.json> [df.json] > report.json"""
 import json, sys
 sys.path.insert(0, ".")
 import numpy as np
-import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = FeedLab mm)
+import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = mm-FeedLab)
 from feedlab_core import explore, geometry, modematch, synth
 from feedlab_core.waveguide import wavelength_mm
 

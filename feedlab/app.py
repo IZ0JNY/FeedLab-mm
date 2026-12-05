@@ -76,12 +76,12 @@ def _fragment(fn):
 if "lang" not in S:
     S.lang = i18n.default_lang()
 i18n.set_lang(S.lang)
-st.set_page_config(page_title="FeedLab mm — Laboratorio di Progettazione di feed/illuminatori a microonde", page_icon="📡", layout="wide")
+st.set_page_config(page_title="mm-FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde", page_icon="📡", layout="wide")
 from feedlab import beta as _beta
 _bst = _beta.status()
 if _bst["expiry"]:                                 # 30-day test builds only (off since 0.4.15)
     if _bst["expired"]:
-        st.error(f"⛔ FeedLab mm {feedlab.__version__} BETA TEST: la versione di prova è scaduta "
+        st.error(f"⛔ mm-FeedLab {feedlab.__version__} BETA TEST: la versione di prova è scaduta "
                  f"(valida {_beta.VALID_DAYS} giorni dall'installazione). Scarica la versione aggiornata.")
         st.link_button("⬇️ Scarica l'ultima versione", _beta.RELEASES_URL)
         st.stop()
@@ -90,7 +90,7 @@ if _bst["expiry"]:                                 # 30-day test builds only (of
 
         @_st.dialog("🧪 BETA TEST")
         def _beta_popup():
-            st.markdown(f"**FeedLab mm {feedlab.__version__} BETA TEST**")
+            st.markdown(f"**mm-FeedLab {feedlab.__version__} BETA TEST**")
             st.write(_T("Versione di prova valida {n} giorni dall'installazione.", n=_beta.VALID_DAYS))
             _c1, _c2 = st.columns(2)
             _c1.metric("Giorni rimasti", _bst["days_left"])
@@ -109,7 +109,7 @@ if "update_info" not in S:                         # new version on GitHub: chec
 
         @_st.dialog(i18n.tr("🆕 Nuova versione disponibile"), width="large")
         def _update_popup():
-            st.markdown(_T("**FeedLab mm {new}** è disponibile (stai usando la {cur}).", new=_upd["version"],
+            st.markdown(_T("**mm-FeedLab {new}** è disponibile (stai usando la {cur}).", new=_upd["version"],
                            cur=feedlab.__version__))
             st.markdown(f"**{i18n.tr('Cosa c’è di nuovo')}**")
             _st.markdown(_upd["notes"] or i18n.tr("Vedi le note di rilascio su GitHub."))   # already in the right language
@@ -124,7 +124,7 @@ def _band_name(k: str) -> str:
     return re.sub(r"(?<=\d)(cm|mm)$", r" \1", k)
 
 
-# FeedLab mm: the millimetre bands first, 10 GHz at the bottom of the list (Ivan, 2026-12-05)
+# mm-FeedLab: the millimetre bands first, 10 GHz at the bottom of the list (Ivan, 2026-12-05)
 # (all of 10 GHz stays: feeds, plate, screws, texts — only its place and label in the menu change)
 BANDS = {(f"{v:g} GHz (not mm-band)" if v < 20 else f"{v:g} GHz ({_band_name(k)})"): v
          for k, v in sorted(HAM_BANDS_GHZ.items(), key=lambda kv: (kv[1] < 20, kv[1]))}
@@ -900,7 +900,7 @@ def _diag_dialog():
 
 
 with st.sidebar:
-    st.title(f"📡 FeedLab mm {feedlab.__version__}")
+    st.title(f"📡 mm-FeedLab {feedlab.__version__}")
     st.subheader("Laboratorio di Progettazione di feed/illuminatori a microonde")
     st.caption("10–241 GHz · Software progettato da Ivan IZ0JNY")
     _bands = list(BANDS) + ["Altra frequenza…"]
@@ -1032,8 +1032,8 @@ with st.sidebar:
             S.pop(k, None)
     st.divider()
     if os.environ.get("FEEDLAB_DESKTOP") == "browser":
-        if st.button("⏻ Chiudi FeedLab mm", help="ferma il programma (le simulazioni openEMS in corso continuano)"):
-            st.write("FeedLab mm chiuso: puoi chiudere questa scheda del browser.")
+        if st.button("⏻ Chiudi mm-FeedLab", help="ferma il programma (le simulazioni openEMS in corso continuano)"):
+            st.write("mm-FeedLab chiuso: puoi chiudere questa scheda del browser.")
             os._exit(0)
     st.caption(f"Versione {feedlab.__version__}{' BETA TEST' if _bst['beta'] else ''} · © Ivan De Cesaris IZ0JNY")
     st.selectbox("Lingua / Language", list(i18n.LANGS), key="lang", format_func=lambda k: i18n.LANGS[k],
@@ -1044,7 +1044,7 @@ with st.sidebar:
         from feedlab import updates as _updates
         _u = _updates.check(feedlab.__version__, i18n.get_lang())
         if _u:
-            st.markdown(_T("**FeedLab mm {new}** è disponibile (stai usando la {cur}).", new=_u["version"],
+            st.markdown(_T("**mm-FeedLab {new}** è disponibile (stai usando la {cur}).", new=_u["version"],
                            cur=feedlab.__version__))
             st.link_button("⬇️ Scarica la nuova versione", _u["url"])
         elif _updates.LAST_ERROR:
@@ -1153,7 +1153,7 @@ def _apply_project(p: dict):
     from feedlab_core.waveguide import suggest_rect_wg as _sug
     _f = float(p.get("inputs", {}).get("f_ghz") or 0)
     if not feedlab.F_MIN_GHZ <= _f <= feedlab.F_MAX_GHZ:      # outside 10-241 GHz: nothing is changed
-        raise ValueError(_T("progetto a {f:g} GHz: fuori dalla gamma di FeedLab mm (10–241 GHz)", f=_f))
+        raise ValueError(_T("progetto a {f:g} GHz: fuori dalla gamma di mm-FeedLab (10–241 GHz)", f=_f))
     _project.apply(S, p)             # clean session first; also maps a feed type no longer in the list to its base type
     i = p["inputs"]
     f = float(i["f_ghz"])

@@ -40,7 +40,7 @@ fi
 PY=$(readlink -f "$PY")
 PYHOME=$(cd "$(dirname "$PY")/.." && pwd)
 PYVER=$("$PY" -c 'import sys; print("%d.%d" % sys.version_info[:2])')
-echo "FeedLab mm $VERSION  -  Python $("$PY" -c 'import platform; print(platform.python_version())') da $PYHOME"
+echo "mm-FeedLab $VERSION  -  Python $("$PY" -c 'import platform; print(platform.python_version())') da $PYHOME"
 
 STAGE="$ROOT/build/linux/root"
 DEST="$STAGE/opt/feedlab"
@@ -139,7 +139,7 @@ if [ "$APPIMAGE" = 1 ]; then
   chmod 755 "$APPDIR/AppRun"
   cp "$ROOT/linux/feedlab.desktop" "$APPDIR/feedlab.desktop"
   ln -s feedlab.png "$APPDIR/.DirIcon"
-  NAME="FeedLab-mm-$VERSION-x86_64.AppImage"
+  NAME="mm-FeedLab-$VERSION-x86_64.AppImage"
   # APPIMAGE_EXTRACT_AND_RUN: appimagetool itself runs without FUSE (containers, CI)
   ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$TOOL" --no-appstream "$APPDIR" "$DIST/$NAME"
   FILES+=("$NAME")

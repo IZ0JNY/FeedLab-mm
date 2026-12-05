@@ -4,7 +4,7 @@ Usage: python tools/synth/run_table.py <out.json> [maxiter] [popsize]"""
 import json, sys, time
 sys.path.insert(0, ".")
 from scipy.optimize import differential_evolution
-import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = FeedLab mm)
+import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = mm-FeedLab)
 from feedlab_core import geometry, synth
 from feedlab_core.waveguide import wavelength_mm
 

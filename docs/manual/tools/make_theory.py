@@ -19,7 +19,7 @@ import numpy as np  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
-import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = FeedLab mm)
+import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = mm-FeedLab)
 from feedlab_core import efficiency, patterns  # noqa: E402
 
 NAVY, GOLD, STEEL, RED, GREEN = "#12324f", "#f2a900", "#7f95ab", "#c0392b", "#2e8b57"

@@ -65,7 +65,7 @@ def setup() -> Path | None:
             _install_hooks()
             _ready = True
             from . import __version__
-            log.info("FeedLab mm %s started · %s · Python %s", __version__, _system(), platform.python_version())
+            log.info("mm-FeedLab %s started · %s · Python %s", __version__, _system(), platform.python_version())
             return path
         except Exception:
             return None
@@ -158,7 +158,7 @@ def report(design: dict | None = None, lines: int = 60) -> str:
     except Exception:
         lang = "?"
     mode = os.environ.get("FEEDLAB_DESKTOP") or ("AppImage" if os.environ.get("APPIMAGE") else "source")
-    out = [f"FeedLab mm {__version__}{beta}",
+    out = [f"mm-FeedLab {__version__}{beta}",
            f"System: {_system()}",
            f"Python: {platform.python_version()} ({sys.executable})",
            f"Mode: {mode} · language: {lang}",

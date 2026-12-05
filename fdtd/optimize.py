@@ -25,7 +25,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fdtd_eval as fe  # noqa: E402
 
-import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = FeedLab mm)
+import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = mm-FeedLab)
 from feedlab_core import synth  # noqa: E402
 from feedlab_core import geometry, horns
 from feedlab_core.waveguide import wavelength_mm  # noqa: E402

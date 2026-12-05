@@ -1,4 +1,4 @@
-name: FeedLab mm per Windows e Linux
+name: mm-FeedLab per Windows e Linux
 
 on:
   push:
@@ -107,7 +107,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: unsigned-setup
-          path: dist/FeedLab-mm-Setup-*.exe
+          path: dist/mm-FeedLab-Setup-*.exe
           retention-days: 1
       - name: Sign the installer (SignPath)
         id: sign
@@ -128,20 +128,20 @@ jobs:
         if: steps.sign.outcome == 'success'
         shell: pwsh
         run: |
-          $signed = Get-ChildItem dist\signed -Recurse -Filter "FeedLab-mm-Setup-*.exe" | Select-Object -First 1
+          $signed = Get-ChildItem dist\signed -Recurse -Filter "mm-FeedLab-Setup-*.exe" | Select-Object -First 1
           if (-not $signed) { throw "SignPath: nessun installer firmato restituito" }
           $sig = Get-AuthenticodeSignature $signed.FullName
           Write-Host "firma: $($sig.Status) $($sig.SignerCertificate.Subject)"
           if ($sig.Status -ne "Valid") { throw "installer firmato con firma non valida" }
           Copy-Item $signed.FullName dist\ -Force
           Remove-Item dist\signed -Recurse -Force
-          $sums = Get-ChildItem dist -File | Where-Object { $_.Name -like "FeedLab-*" } | ForEach-Object {
+          $sums = Get-ChildItem dist -File | Where-Object { $_.Name -like "mm-FeedLab-*" } | ForEach-Object {
             "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name }
           Set-Content -Encoding ascii dist\SHA256SUMS.txt $sums
       - name: Signature of the installer
         shell: pwsh
         run: |
-          $setup = Get-ChildItem dist\FeedLab-mm-Setup-*.exe | Select-Object -First 1
+          $setup = Get-ChildItem dist\mm-FeedLab-Setup-*.exe | Select-Object -First 1
           $sig = Get-AuthenticodeSignature $setup.FullName
           if ($sig.Status -eq "Valid") { Write-Host "Installer firmato: $($sig.SignerCertificate.Subject)" }
           else { Write-Host "::notice::Installer NON firmato ($($sig.Status)): SignPath non configurato o firma non riuscita" }
@@ -153,9 +153,9 @@ jobs:
       - name: Silent install + server smoke test + screenshot
         shell: pwsh
         run: |
-          $setup = Get-ChildItem dist\FeedLab-mm-Setup-*.exe | Select-Object -First 1
+          $setup = Get-ChildItem dist\mm-FeedLab-Setup-*.exe | Select-Object -First 1
           Start-Process $setup.FullName -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/CURRENTUSER","/NORESTART" -Wait
-          $app = "$env:LOCALAPPDATA\Programs\FeedLab mm"
+          $app = "$env:LOCALAPPDATA\Programs\mm-FeedLab"
           if (-not (Test-Path "$app\python\pythonw.exe")) { throw "installazione non trovata" }
           if (Test-Path "$app\python\FeedLab.exe") { throw "FeedLab.exe (pythonw modificato) non deve più esserci" }
           foreach ($exe in "python.exe", "pythonw.exe") {      # interpreters must keep the PSF signature
@@ -169,7 +169,7 @@ jobs:
             try { if ((Invoke-WebRequest http://127.0.0.1:8765/_stcore/health -UseBasicParsing).Content -eq "ok") { $ok = $true; break } } catch {}
             Start-Sleep 2
           }
-          if (-not $ok) { Get-Content "$env:APPDATA\FeedLab mm\server.log" -Tail 50; throw "il server non risponde" }
+          if (-not $ok) { Get-Content "$env:APPDATA\mm-FeedLab\server.log" -Tail 50; throw "il server non risponde" }
           $edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
           if (Test-Path $edge) {
             & $edge --headless=new --disable-gpu --hide-scrollbars --window-size=1440,1000 --virtual-time-budget=45000 --screenshot="$PWD\dist\screenshot.png" http://127.0.0.1:8765
@@ -178,11 +178,11 @@ jobs:
           & "$app\python\python.exe" -m feedlab_core.openems_local status
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
           Get-ChildItem dist | Format-Table Name, Length
-      - name: Install over an existing FeedLab mm (prompt screenshot, output kept)
+      - name: Install over an existing mm-FeedLab (prompt screenshot, output kept)
         shell: pwsh
         run: |
-          $setup = Get-ChildItem dist\FeedLab-mm-Setup-*.exe | Select-Object -First 1
-          $app = "$env:LOCALAPPDATA\Programs\FeedLab mm"
+          $setup = Get-ChildItem dist\mm-FeedLab-Setup-*.exe | Select-Object -First 1
+          $app = "$env:LOCALAPPDATA\Programs\mm-FeedLab"
           New-Item -ItemType Directory -Force "$app\output\prova" | Out-Null
           Set-Content "$app\output\prova\progetto.json" '{"keep": true}'
           New-Item -ItemType Directory -Force screens-installer | Out-Null
@@ -217,16 +217,16 @@ jobs:
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
-          name: FeedLab-mm-Windows-${{ steps.ver.outputs.version }}
+          name: mm-FeedLab-Windows-${{ steps.ver.outputs.version }}
           path: |
-            dist/FeedLab-mm-Setup-*.exe
+            dist/mm-FeedLab-Setup-*.exe
             dist/SHA256SUMS.txt
             dist/screenshot.png
           retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
-          name: FeedLab-mm-Windows-portable-${{ steps.ver.outputs.version }}
-          path: dist/FeedLab-mm-*-portable.zip
+          name: mm-FeedLab-Windows-portable-${{ steps.ver.outputs.version }}
+          path: dist/mm-FeedLab-*-portable.zip
           retention-days: 30
 
   linux:
@@ -274,7 +274,7 @@ jobs:
           PYTHONNOUSERSITE=1 PYTHONPATH=build/pytest $py -m pytest -q -ra -p no:cacheprovider
       - name: AppImage smoke test
         run: |
-          app=$(ls dist/FeedLab-mm-*-x86_64.AppImage)
+          app=$(ls dist/mm-FeedLab-*-x86_64.AppImage)
           chmod +x "$app"
           export APPIMAGE_EXTRACT_AND_RUN=1          # the runner has no FUSE
           "$app" --selftest
@@ -289,9 +289,9 @@ jobs:
           ls -la dist
       - uses: actions/upload-artifact@v4
         with:
-          name: FeedLab-mm-Linux-${{ steps.ver.outputs.version }}
+          name: mm-FeedLab-Linux-${{ steps.ver.outputs.version }}
           path: |
-            dist/FeedLab-mm-*-x86_64.AppImage
+            dist/mm-FeedLab-*-x86_64.AppImage
             dist/SHA256SUMS-linux.txt
           retention-days: 30
           compression-level: 0
@@ -299,7 +299,7 @@ jobs:
   release:
     name: GitHub release (Windows + Linux)
     needs: [build, linux]
-    # FeedLab mm: a release only from a tag v<version> pushed on purpose (no release when main changes)
+    # mm-FeedLab: a release only from a tag v<version> pushed on purpose (no release when main changes)
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
@@ -307,7 +307,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: dist
-          pattern: FeedLab-mm-*
+          pattern: mm-FeedLab-*
           merge-multiple: true
       - name: Publish (new version) or add what is missing (version already published)
         env:
@@ -320,7 +320,7 @@ jobs:
           tag="v$v"
           cd dist
           ls -la
-          files=(FeedLab-mm-Setup-*.exe FeedLab-mm-*-portable.zip FeedLab-mm-*-x86_64.AppImage)
+          files=(mm-FeedLab-Setup-*.exe mm-FeedLab-*-portable.zip mm-FeedLab-*-x86_64.AppImage)
           if gh release view "$tag" > /dev/null 2>&1; then
             # never overwrite published files: only add the ones the release does not have yet
             # (e.g. the Linux packages of a version first published for Windows only)
@@ -339,5 +339,5 @@ jobs:
             cat SHA256SUMS.txt SHA256SUMS-linux.txt > SHA256SUMS-all.txt
             mv SHA256SUMS-all.txt SHA256SUMS.txt
             gh release create "$tag" "${files[@]}" SHA256SUMS.txt --target "$GITHUB_SHA" --latest \
-              --title "FeedLab mm $tag per Windows e Linux" --notes-file ../notes.md
+              --title "mm-FeedLab $tag per Windows e Linux" --notes-file ../notes.md
           fi
