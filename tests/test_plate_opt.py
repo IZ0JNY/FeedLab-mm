@@ -74,6 +74,8 @@ def test_driver_job_with_fake_openems(tmp_path, monkeypatch):
     # another feed geometry or another standard plate: not this job
     assert not openems_local.plate_opt_jobs(geo.kind, 47.088, dict(geo.params, length=1.0), pl)
     assert not openems_local.plate_opt_jobs(geo.kind, 47.088, geo.params, dict(pl, a=pl["a"] + 0.1))
+    # the base of the mounting (sidebar / assembly tab) does not change the RF model: still this job
+    assert openems_local.plate_opt_jobs(geo.kind, 47.088, dict(geo.params, flange_diam=30.0, base_square=30.0), pl)
 
 
 def test_project_uses_the_joint_plate_only_when_it_fits():
