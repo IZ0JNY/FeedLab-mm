@@ -70,7 +70,12 @@ def test_app_feed_list_at_241(tmp_path, monkeypatch):
     b = next(s for s in at.selectbox if s.label == "Banda")
     b.select(next(o for o in b.options if o.startswith("241.92"))).run()
     assert not at.exception
-    assert at.session_state["feed_kind"] is None                       # VE4MA is not offered at 241 GHz
+    assert at.session_state["f_ghz"] == 24.048                          # band locked with a feed (Ivan, 2026-12-05)
+    next(b_ for b_ in at.button if b_.label == "🧭 Riparti dalla procedura guidata").click().run()
+    b = next(s for s in at.selectbox if s.label == "Banda")
+    b.select(next(o for o in b.options if o.startswith("241.92"))).run()
+    assert not at.exception
+    assert at.session_state["feed_kind"] is None
     feeds = next(s for s in at.selectbox if s.label == "Tipo di feed")
     assert set(feeds.options) == {geometry.FEED_TYPES[k] for k in geometry.feeds_for(F)}
 
