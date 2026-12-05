@@ -125,7 +125,7 @@ def _band_name(k: str) -> str:
     return re.sub(r"(?<=\d)(cm|mm)$", r" \1", k)
 
 
-# FeedLab mm: 24 GHz and up (23–6 cm is FeedLab cm); the range is feedlab.F_MIN_GHZ…F_MAX_GHZ
+# FeedLab mm: 24 GHz and up (23–3 cm is FeedLab cm); the range is feedlab.F_MIN_GHZ…F_MAX_GHZ
 BANDS = {f"{v:g} GHz ({_band_name(k)})": v for k, v in HAM_BANDS_GHZ.items() if feedlab.F_MIN_GHZ <= v <= feedlab.F_MAX_GHZ}
 
 
@@ -1176,7 +1176,7 @@ def _apply_project(p: dict):
     _f = float(p.get("inputs", {}).get("f_ghz") or 0)
     if not feedlab.F_MIN_GHZ <= _f <= feedlab.F_MAX_GHZ:      # e.g. a 10 GHz project of FeedLab: nothing is changed
         raise ValueError(_T("progetto a {f:g} GHz: FeedLab mm progetta feed da 24 GHz in su "
-                            "(i progetti a 23, 13, 9 e 6 cm si aprono con FeedLab cm)", f=_f))
+                            "(i progetti da 23 a 3 cm si aprono con FeedLab cm)", f=_f))
     _project.apply(S, p)             # clean session first; also maps a feed type no longer in the list to its base type
     i = p["inputs"]
     f = float(i["f_ghz"])

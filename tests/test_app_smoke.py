@@ -397,7 +397,7 @@ def test_band_change_after_opening_a_project_redesigns_the_feed(isolated, monkey
 
 def test_10ghz_project_is_not_opened(isolated, monkeypatch):
     """FeedLab mm starts at 24 GHz: a 10 GHz project of FeedLab is refused with a clear message (FeedLab cm covers
-    23–6 cm) and the design on screen stays as it was."""
+    23–3 cm) and the design on screen stays as it was."""
     from feedlab import public_projects
     from feedlab_core import wizard
     at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
@@ -416,7 +416,7 @@ def test_10ghz_project_is_not_opened(isolated, monkeypatch):
 
 
 def test_no_10ghz_band(isolated):
-    """FeedLab mm: bands from 24 GHz up, no 10 GHz (FeedLab cm covers 23–6 cm)."""
+    """FeedLab mm: bands from 24 GHz up, no 10 GHz (FeedLab cm covers 23–3 cm)."""
     at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
     at.run()
     b = next(s for s in at.selectbox if s.label == "Banda")

@@ -1,14 +1,14 @@
 # FeedLab mm 1.0.0 (prima versione, non ancora pubblicata)
 
 Nasce da FeedLab 1.1.0 (2026-12-05, decisione di Ivan): FeedLab mm per i feed da 24 GHz in su, FeedLab cm per le
-bande L, S e C (23, 13, 9 e 6 cm), motore comune in FeedLab-core. Nessuna release finché Ivan non lo dice: la release esce solo
+bande L, S, C e X (da 23 a 3 cm), motore comune in FeedLab-core. Nessuna release finché Ivan non lo dice: la release esce solo
 completa di app, manuali e tutorial, e parte solo da un tag `v1.0.0` (il bump su main non pubblica più nulla).
 
 | # | Richiesta | Stato |
 |---|---|---|
 | M1 | **Motore comune FeedLab-core** (pacchetto `feedlab_core`, submodule `core/`): geometria, modelli RF, openEMS, meccanica, 3D, disegni, report, progetto, testi IT/EN. Nome, versione, cartella impostazioni e gamma di frequenze del programma in `feedlab_core.product` | ✅ fatto |
 | M2 | **Nome «FeedLab mm»**, versione 1.0.0: titolo, Credits, finestra, installer Windows separato da FeedLab (altro AppId, cartella `Programs\FeedLab mm`, impostazioni in `FeedLab mm`), AppImage `FeedLab-mm-…` | ✅ fatto |
-| M3 | **Bande da 24 GHz in su**: niente 10 GHz (FeedLab cm copre 23–6 cm); «Altra frequenza» 20–140 GHz | ✅ fatto |
+| M3 | **Bande da 24 GHz in su**: niente 10 GHz (FeedLab cm copre 23–3 cm); «Altra frequenza» 20–140 GHz | ✅ fatto |
 | M4 | 241 GHz (WR-4/WR-3) ed eventuale frequenza sperimentale oltre 275 GHz | da fare |
 | M5 | Manuali IT/EN e tutorial di FeedLab mm (oggi sono ancora quelli di FeedLab 1.1.0), testi dell'interfaccia che dicono ancora «FeedLab» | da fare per la release |
 

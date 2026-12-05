@@ -13,7 +13,7 @@ from pathlib import Path as _Path
 NAME = "FeedLab mm"
 __version__ = "1.0.0"
 REPO = "IZ0JNY/FeedLab-mm"
-F_MIN_GHZ, F_MAX_GHZ = 20.0, 140.0          # 24 GHz and up (23–6 cm is FeedLab cm)
+F_MIN_GHZ, F_MAX_GHZ = 20.0, 140.0          # 24 GHz and up (23–3 cm is FeedLab cm)
 
 try:                                          # installed program: feedlab_core next to feedlab
     import feedlab_core as _core
