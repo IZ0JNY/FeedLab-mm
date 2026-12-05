@@ -58,6 +58,7 @@ COVER_TXT = {
 }
 
 NAVY, NAVY2, GOLD, MIST, STEEL = "#12324f", "#0a1f33", "#f2a900", "#e8eef4", "#7f95ab"
+SKY = "#38c6f4"                                   # FeedLab mm badge, as in windows/make_icon.py
 
 LOGO_SVG = f"""<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
 <rect x="4" y="4" width="92" height="92" rx="20" fill="{NAVY}" stroke="{STEEL}" stroke-width="1.2"/>
@@ -67,6 +68,9 @@ LOGO_SVG = f"""<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
 <line x1="37" y1="87" x2="78" y2="50" stroke="{STEEL}" stroke-width="1.6"/>
 <polygon points="66,39 66,61 80,54.5 80,45.5" fill="{GOLD}"/>
 <rect x="80" y="47" width="7" height="6" fill="{GOLD}"/>
+<rect x="14" y="60" width="80" height="34" rx="8" fill="{SKY}" stroke="{NAVY}" stroke-width="1.7"/>
+<text x="54" y="78" text-anchor="middle" dominant-baseline="central" font-family="DejaVu Sans, sans-serif"
+ font-weight="bold" font-size="30.5" fill="#0b2238">mm</text>
 </svg>"""
 
 

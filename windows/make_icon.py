@@ -1,4 +1,4 @@
-"""Draw FeedLab's icon (a dish with its feed) and EMELab's (the same dish looking at the Moon) and write
+"""Draw FeedLab mm's icon (a dish with its feed and an «mm» badge, as FeedLab LSC has «LSC») and EMELab's (the same dish looking at the Moon) and write
 windows/feedlab.ico and windows/emelab.ico (PNG-compressed ICO).  python windows/make_icon.py [feedlab|emelab]"""
 import io
 import struct
@@ -11,7 +11,12 @@ import numpy as np  # noqa: E402
 from matplotlib.patches import FancyBboxPatch, Polygon  # noqa: E402
 
 
-def draw(size: int, moon: bool = False) -> bytes:
+# FeedLab mm: the badge is sky blue (FeedLab LSC's is orange), so the two differ even at 16 px (Ivan)
+BADGE, BADGE_TEXT, BADGE_LABEL = "#38c6f4", "#0b2238", "mm"
+WAVE = False                                    # short wave top right (variant C)
+
+
+def draw(size: int, moon: bool = False, mm: bool = False) -> bytes:
     fig = plt.figure(figsize=(1, 1), dpi=size)
     ax = fig.add_axes([0, 0, 1, 1])
     ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.axis("off")
@@ -37,6 +42,20 @@ def draw(size: int, moon: bool = False) -> bytes:
                          fc="#f2a900", ec="none"))
     ax.add_patch(Polygon([[xf + 0.10, 0.47], [xf + 0.10, 0.53], [xf + 0.17, 0.53], [xf + 0.17, 0.47]], closed=True,
                          fc="#f2a900", ec="none"))
+    if mm and WAVE and size >= 32:
+        t = np.linspace(0, 1, 200)
+        ax.plot(0.50 + 0.40 * t, 0.85 + 0.045 * np.sin(2 * np.pi * 4.5 * t), color=BADGE, lw=2.2,
+                solid_capstyle="round")
+    if mm:                                      # «mm» badge, so it is not mistaken for FeedLab or FeedLab LSC
+        if size >= 32:
+            # sizes in points on a 1-inch figure (72 pt = whole icon), so the badge scales with the icon
+            ax.add_patch(FancyBboxPatch((0.14, 0.06), 0.80, 0.34, boxstyle="round,pad=0,rounding_size=0.08",
+                                        fc=BADGE, ec="#12324f", lw=1.2, zorder=5))
+            ax.text(0.54, 0.225, BADGE_LABEL, ha="center", va="center", color=BADGE_TEXT, fontsize=22,
+                    fontweight="bold", family="DejaVu Sans", zorder=6)
+        else:                                   # too small for letters: a coloured band at the bottom
+            ax.add_patch(FancyBboxPatch((0.04, 0.04), 0.92, 0.22, boxstyle="round,pad=0,rounding_size=0.08",
+                                        fc=BADGE, ec="none", zorder=5))
     buf = io.BytesIO()
     fig.savefig(buf, format="png", dpi=size, transparent=True)
     plt.close(fig)
@@ -45,7 +64,7 @@ def draw(size: int, moon: bool = False) -> bytes:
 
 def main(which: str = "feedlab"):
     sizes = [16, 24, 32, 48, 64, 128, 256]
-    pngs = [draw(s, moon=which == "emelab") for s in sizes]
+    pngs = [draw(s, moon=which == "emelab", mm=which == "feedlab") for s in sizes]
     head = struct.pack("<HHH", 0, 1, len(sizes))
     off = 6 + 16 * len(sizes)
     entries, data = b"", b""
@@ -55,6 +74,8 @@ def main(which: str = "feedlab"):
     out = Path(__file__).with_name(f"{which}.ico")
     out.write_bytes(head + entries + data)
     Path(__file__).with_name(f"{which}_256.png").write_bytes(pngs[-1])
+    if which == "feedlab":                      # the app's favicon (browser tab)
+        (Path(__file__).parents[1] / "feedlab" / "icon.png").write_bytes(draw(64, mm=True))
     print(out, out.stat().st_size)
 
 
