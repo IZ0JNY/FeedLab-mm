@@ -138,7 +138,9 @@ def test_holes_drilled_where_the_flange_wants_them():
     assert "INCH" not in g and "IN]" in g                    # mm and inch only on the holes
 
 
-def test_advice_per_band():
+def test_advice_per_band(monkeypatch):
+    from feedlab import drawing
+    monkeypatch.setitem(drawing.TOLERANCE, "general", None)       # the app tests may have set one
     lo = cam.advice(_feed("w2imu", 10.368), None, MAT, 10.368)
     hi = cam.advice(_feed("skobelev", 122.25), _plate(122.25, "WR-8", _feed("skobelev", 122.25)), MAT, 122.25)
     txt_lo = " ".join(" ".join(a.lines) for a in lo)

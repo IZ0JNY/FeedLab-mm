@@ -2356,6 +2356,30 @@ def _quote_files(plv, gfeed) -> dict[str, bytes]:
             f"{fname}.pdf": S["pdf"], f"{pname}.pdf": S["plate_pdf"]}
 
 
+def _cnc_outputs(pick, geo, base_name, en) -> dict[str, bytes]:
+    """DXF / G-code / advice sheet chosen in Project outputs; the plate is the one drilled in the Assembly tab."""
+    from feedlab import cam
+    plv = _QUOTE_PARTS[0] if len(_QUOTE_PARTS) == 3 else None
+    lathe = bool(getattr(geo, "polygons", None))
+    title = geometry.short_title(geometry.FEED_TYPES.get(geo.kind, geo.kind), S.f_ghz)
+    gcode = cam.cut_class(S.material) is not None             # no G-code for printed parts
+    t, m, pl = ("lathe", "mill", "plate") if en else ("tornio", "fresa", "piastrina")
+    out = {}
+    if lathe and pick.get("lathe_dxf"):
+        out[f"{base_name}_{t}.dxf"] = cam.feed_dxf(geo, title)
+    if lathe and gcode and pick.get("lathe_nc"):
+        out[f"{base_name}_{t}.nc"] = cam.feed_gcode(geo, S.material, title).encode("ascii")
+    if plv is not None and pick.get("mill_dxf"):
+        out[f"{base_name}_{pl}_{m}.dxf"] = cam.plate_dxf(plv, title)
+    if plv is not None and gcode and pick.get("mill_nc"):
+        out[f"{base_name}_{pl}_{m}.nc"] = cam.plate_gcode(plv, S.material, title).encode("ascii")
+    if pick.get("cnc_sheet"):
+        out[f"{base_name}_{'cnc_advice' if en else 'cnc_consigli'}.txt"] = cam.advice_text(
+            cam.advice(geo if lathe else None, plv, S.material, S.f_ghz),
+            f"FeedLab - {'CNC machining' if en else 'lavorazione CNC'} - {title}").encode("utf-8")
+    return out
+
+
 _QUOTE_PARTS: list = []        # [plate, feed, screw system] of the Assembly tab, for Project outputs
 
 
@@ -3107,6 +3131,12 @@ with tabs[10]:
                                    ("assembly", "🔩 Montaggio feed + piastrina (PDF)", False)]),
             ("File di produzione", [("cad", "🧊 Modello 3D del feed (STEP + STL)", False),
                                     ("plate3d", "🧊 Modello 3D della piastrina (STEP + STL)", False)]),
+            # workshop files (feedlab.cam): DXF in mm, reference ISO/Fanuc G-code, tools and tolerances per band
+            ("Lavorazione CNC", [("lathe_dxf", "🛠️ Profilo del feed per il tornio (DXF)", False),
+                                 ("lathe_nc", "🛠️ G-code del feed per il tornio", False),
+                                 ("mill_dxf", "🛠️ Piastrina λ/4 per la fresa (DXF)", False),
+                                 ("mill_nc", "🛠️ G-code della piastrina per la fresa", False),
+                                 ("cnc_sheet", "📋 Scheda utensili e tolleranze (TXT)", False)]),
             ("Dati", [("data", "📋 Tabella di tutte le quote e i dati (PDF + CSV)", False),
                       ("json", "💾 File di progetto (.json)", True)]),
         ]
@@ -3196,6 +3226,12 @@ with tabs[10]:
                     except Exception as e:
                         _diag.log_exc("project output STEP/STL")
                         st.warning(f"STEP/STL: {e}")
+                if any(pick.get(k) for k in ("lathe_dxf", "lathe_nc", "mill_dxf", "mill_nc", "cnc_sheet")):
+                    try:
+                        files.update(_cnc_outputs(pick, geo_o, base_name, _en))
+                    except Exception as e:
+                        _diag.log_exc("project output CNC")
+                        st.warning(f"CNC: {e}")
                 if pick.get("simx") and _sim_export.supported(geo_o):
                     files[f"{base_name}_openems.zip"] = _sim_export.openems_zip(geo_o)
                     files[f"{base_name}_cst.zip"] = _sim_export.cst_zip(geo_o, name=base_name)
@@ -3228,14 +3264,6 @@ with tabs[10]:
                         else "text/csv" if name.endswith(".csv") else "application/zip" if name.endswith(".zip")
                         else "application/octet-stream")
                 st.download_button(f"⬇️ {name}", data, file_name=name, mime=mime, key=f"dl_{name}")
-        # workshop files: DXF, reference G-code and machining advice per band (feedlab.cam)
-        if len(_QUOTE_PARTS) == 3:
-            try:
-                from feedlab import app_cam as _app_cam
-                _app_cam.render(st, S, *_QUOTE_PARTS[:2], WORK)
-            except Exception as ex_:
-                _diag.log_exc("cnc files")
-                st.caption(_T("File CNC non disponibili: {e}", e=ex_))
         # price ESTIMATE and quote of feed + plate, as drilled in the Assembly tab (moved here from Assembly in 1.1.0,
         # Ivan 2026-12-04: «the cost must go in Project outputs»)
         if len(_QUOTE_PARTS) == 3:
