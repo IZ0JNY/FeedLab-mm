@@ -192,3 +192,15 @@ def test_rectangular_horn_has_only_plate_files():
                         _plate(24.048, "WR-42", _feed("ve4ma", 24.048)), MAT, 24.048, "f", "p")
     assert not any(n.startswith("f_lathe") for n in files)
     assert "p_mill.nc" in files
+
+
+def test_stacked_plate_gets_one_program_and_view_per_plate():
+    geo = _feed("pickett_potter", 47.088)
+    p = _plate(47.088, "WR-19", geo)
+    p.sections = [dict(a=p.a, b=p.b, r=p.corner_r, t=1.0), dict(a=p.a * 0.95, b=p.b * 0.95, r=p.corner_r, t=1.1),
+                  dict(a=p.a * 0.9, b=p.b * 0.9, r=p.corner_r, t=1.2)]
+    p.build = "stack"
+    g = cam.plate_gcode(p, MAT)
+    assert g.count("M30") == 3 and "O2001" in g and "O2003" in g and "PLATE 3 OF 3" in g
+    doc = ezdxf.read(io.StringIO(cam.plate_dxf(p).decode()))
+    assert len(doc.modelspace().query('LWPOLYLINE[layer=="WINDOW_WR_SIDE"]')) == 3

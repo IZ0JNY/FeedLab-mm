@@ -255,9 +255,30 @@ def windows(p) -> list[dict]:
     build = getattr(p, "build", "one") or "one"
     n = len(ws)
     for i, w in enumerate(ws):
-        w["side"] = "feed" if build == "two_sides" and i >= (n + 1) // 2 else "wr"
+        if hasattr(p, "side_of") and secs:
+            w["side"] = p.side_of(i)
+        else:
+            w["side"] = "feed" if build == "two_sides" and i >= (n + 1) // 2 else "wr"
         w["rot"] = rot
     return ws
+
+
+def stack_pieces(p) -> list:
+    """build "stack": one plate per window, as single-window plates (the feed-side pocket goes with the last one,
+    next to the feed); otherwise [p]."""
+    import copy
+    ws = windows(p)
+    if (getattr(p, "build", "one") or "one") != "stack" or len(ws) < 2:
+        return [p]
+    out = []
+    for i, w in enumerate(ws):
+        q = copy.copy(p)
+        q.sections = [dict(a=w["a"], b=w["b"], r=w["r"], t=w["t"])]
+        q.build = "one"
+        q.a, q.b, q.corner_r, q.thickness = w["a"], w["b"], w["r"], w["t"]
+        q.body_t = w["t"] + (p.pocket_depth if i == len(ws) - 1 else 0.0)
+        out.append(q)
+    return out
 
 
 @dataclass
@@ -469,9 +490,21 @@ def _rrect(cx, cy, a, b, r, rot=False):
 
 
 def plate_dxf(p, title: str = "") -> bytes:
-    """Top view of the plate from the waveguide side (XY0 = window centre)."""
+    """Top view of the plate from the waveguide side (XY0 = window centre); a stacked plate: one view per plate,
+    side by side, WR side first."""
     doc = _new_dxf()
     msp = doc.modelspace()
+    pcs = stack_pieces(p)
+    for i, q in enumerate(pcs):
+        n0 = len(msp)
+        _plate_view(doc, msp, q, title + (f"  -  plate {i + 1} of {len(pcs)}" if len(pcs) > 1 else ""))
+        if i:
+            for e in list(msp)[n0:]:
+                e.translate(i * (p.outer + 10), 0, 0)
+    return _dxf_bytes(doc)
+
+
+def _plate_view(doc, msp, p, title):
     for n, c in (("OUTLINE", 7), ("WINDOW_WR_SIDE", 1), ("WINDOW_FEED_SIDE", 6), ("POCKET_FEED_SIDE", 4),
                  ("HOLES_THROUGH", 2), ("HOLES_TAPPED", 3), ("PIN_HOLES", 5), ("COUNTERBORES", 30), ("TEXT", 8)):
         _layer(doc, n, c)
@@ -496,7 +529,6 @@ def plate_dxf(p, title: str = "") -> bytes:
     txt = (title or "FeedLab mm") + f"  -  {p.f_ghz:g} GHz  -  {p.wg}  -  mm  -  view from the waveguide side"
     msp.add_text(_ascii(txt), height=max(0.5, p.outer / 30),
                  dxfattribs={"layer": "TEXT"}).set_placement((-p.outer / 2, -p.outer / 2 - 3))
-    return _dxf_bytes(doc)
 
 
 # ------------------------------------------------------------------ G-code
@@ -664,7 +696,18 @@ def _pocket_circle(dia, depth, D, cc, max_rpm, x=0.0, y=0.0):
 
 def plate_gcode(p, material: str, title: str = "", max_rpm: int = 12000) -> str:
     """Milling program of the plate (ISO/Fanuc, G17): set-up 1 from the waveguide side, set-up 2 from the feed side
-    when something is cut there."""
+    when something is cut there. A stacked plate gets one program per plate, WR side first."""
+    pcs = stack_pieces(p)
+    if len(pcs) > 1:
+        progs = []
+        for i, q in enumerate(pcs, 1):
+            pg = _plate_gcode(q, material, f"{title} PLATE {i} OF {len(pcs)} FROM THE WAVEGUIDE", max_rpm)
+            progs.append(pg.replace("O2001 ", f"O{2000 + i} ", 1))
+        return "".join(progs)
+    return _plate_gcode(p, material, title, max_rpm)
+
+
+def _plate_gcode(p, material: str, title: str = "", max_rpm: int = 12000) -> str:
     cc = cut_class(material) or "al"
     T = p.body_t or p.thickness
     D = end_mill_for(p)
