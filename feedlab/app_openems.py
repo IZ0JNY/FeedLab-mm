@@ -281,8 +281,12 @@ def _plate_option(S, f0, key: str = "oems_plate") -> dict:
         return {}
     if not on:
         return {}
-    st.caption(i18n.tr("Piastrina per {wg}: apertura {a:.2f} × {b:.2f} mm, spessore λ/4 {t:.2f} mm, Ø guida circolare "
-                       "{d:.2f} mm.").format(wg=pl.wg, a=pl.a, b=pl.b, t=pl.thickness, d=pl.circ_diam))
+    if pl.steps > 1:
+        st.caption(i18n.tr("Trasformatore a {n} gradini per {wg}: spessore totale {t:.2f} mm, Ø guida circolare {d:.2f} mm."
+                           ).format(n=pl.steps, wg=pl.wg, t=pl.thickness, d=pl.circ_diam))
+    else:
+        st.caption(i18n.tr("Piastrina per {wg}: apertura {a:.2f} × {b:.2f} mm, spessore λ/4 {t:.2f} mm, Ø guida circolare "
+                           "{d:.2f} mm.").format(wg=pl.wg, a=pl.a, b=pl.b, t=pl.thickness, d=pl.circ_diam))
     return openems_sim.plate_payload(pl)
 
 
@@ -296,6 +300,14 @@ def _plate_joint_option(S, f0) -> dict:
     if pl is None:
         st.warning(i18n.tr("Per ottimizzare la piastrina con il feed scegli la guida d'onda nella barra laterale."))
         return {}
+    if pl.steps > 1:
+        st.info(i18n.tr("Si parte dal trasformatore a {n} gradini per {wg} (spessore totale {t:.2f} mm, Ø guida circolare "
+                        "{d:.2f} mm). openEMS cambia larghezza a e profondità di ogni gradino, per avere S11 nullo in {n} "
+                        "frequenze della banda; b, raggi degli angoli e lavorazione restano quelli della scheda 🔲 "
+                        "Piastrina WR. Durata: da {r0} a {r1} simulazioni dell'assieme completo."
+                        ).format(n=pl.steps, wg=pl.wg, t=pl.thickness, d=pl.circ_diam, r0=2 * pl.steps + 3,
+                                 r1=6 * pl.steps + 1))
+        return openems_sim.plate_payload(pl)
     st.info(i18n.tr("Si parte dalla piastrina standard per {wg} (apertura {a:.2f} × {b:.2f} mm, spessore λ/4 {t:.2f} mm, "
                     "Ø guida circolare {d:.2f} mm). openEMS cambia solo apertura a e spessore; b, raggio degli angoli e "
                     "forma restano quelli della scheda 🔲 Piastrina WR. Durata: da 5 a 10 simulazioni dell'assieme completo."

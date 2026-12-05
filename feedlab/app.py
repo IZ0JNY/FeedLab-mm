@@ -268,7 +268,8 @@ def _plate_rf_now(geo, wg):
         if S.get("plate_w_dcirc_src") is not None or "plate_w_dcirc" not in S:   # None: a project's Ø stays
             S["plate_w_dcirc"] = dc0
         S["plate_w_dcirc_src"] = dc0
-    rr0 = float(round(min(2.0, 0.08 * _rw[wg].a_mm), 2)) if wg in _rw else 0.0
+    # corner radius: 8 % of the WR's a, never below the smallest end mill of the band (feedlab.plate.machining)
+    rr0 = float(round(max(min(2.0, 0.08 * _rw[wg].a_mm), plate.machining(S.f_ghz)["tool_r"]), 2)) if wg in _rw else 0.0
     if S.get("plate_w_rr_wg") != wg or "plate_w_rr" not in S:
         S["plate_w_rr"], S["plate_w_rr_wg"] = rr0, wg
     rf = ("H" if S.get("plate_w_pol") == "Orizzontale" else "V", float(S["plate_w_dcirc"]),
@@ -286,12 +287,13 @@ def _plate_joint_find(geo, wg, rf):
     from feedlab.waveguide import RECT_WG as _rw
     if wg not in _rw:
         return
+    n_st, build = _projmod.plate_steps(S)
     try:
-        std = plate.design_plate(S.f_ghz, wg, rf[1], rf[0], rf[2], rf[3])
+        std = plate.design_plate(S.f_ghz, wg, rf[1], rf[0], rf[2], rf[3], steps=n_st, build=build)
     except Exception:
         return
     body = round(float(((S.get("mount_ui") or {}).get("plate_t")) or 0.0), 3)
-    sig = [wg, round(float(S.f_ghz), 6), round(float(rf[1]), 4), round(float(rf[2]), 4), bool(rf[3]), body]
+    sig = _projmod.joint_sig(S, S.f_ghz)
     try:
         jobs = openems_local.plate_opt_jobs(geo.kind, S.f_ghz, geo.params, openems_sim.plate_payload(std))
     except Exception:
@@ -301,7 +303,8 @@ def _plate_joint_find(geo, wg, rf):
         j = jobs[0]
         S["plate_joint"] = {"a": float(j["a"]), "thickness": float(j["thickness"]), "s11_f0_db": float(j["s11_f0_db"]),
                             "std_s11_f0_db": float(j["std_s11_f0_db"]), "sig": sig, "label": j.get("label"),
-                            "cells_per_lambda": j.get("cells_per_lambda"), "runs": len(j.get("runs") or [])}
+                            "cells_per_lambda": j.get("cells_per_lambda"), "runs": len(j.get("runs") or []),
+                            **({"sections": j["sections"]} if j.get("sections") else {})}
 
 
 def _plate_rf_sync(geo):
@@ -2716,7 +2719,8 @@ with tabs[6], contextlib.suppress(_Skip):
                                      pins=d["pins"], plate_t=d["plate_t"], plate_head=d["plate_head"], plate_tap=d["plate_tap"],
                                      outer_mm=d["outer_mm"], outer_r=d["outer_r"], plate_hole_dia=d["plate_hole_dia"],
                                      plate_cb_dia=d.get("plate_cb_dia"), plate_cb_depth=d.get("plate_cb_depth"),
-                                     guide_screw=d.get("guide_screw"), joint=_projmod.plate_joint(S, S.f_ghz))
+                                     guide_screw=d.get("guide_screw"), joint=_projmod.plate_joint(S, S.f_ghz),
+                                     steps=_projmod.plate_steps(S)[0], build=_projmod.plate_steps(S)[1])
             cfg = {"wg": wg if d["holes"] else None, "system": system, "pol": pol0, "plate_screw": d["plate_screw"],
                    "plate_t": plv.body_t if d["holes"] else None, "base_holes": d["base_holes"], "hole_dia": d["hole_dia"],
                    "thread": d["thread"], "cbore": d["cbore"], "cb_depth": d["cb_depth"], "cb_dia": d["cb_dia"],
@@ -2809,6 +2813,18 @@ with tabs[7], contextlib.suppress(_Skip):
         rr = c4.number_input("Raggio angoli apertura (mm)", 0.0, 5.0, step=0.05,
                              key="plate_w_rr", help="raggio della fresa: angoli arrotondati compensati sulla larghezza (HB9PZK)")
         opt = st.checkbox("Versione ottimizzata (b e spessore corretti con openEMS)", True, key="plate_w_opt")
+        s1_, s2_ = st.columns([1, 3], vertical_alignment="bottom")
+        s1_.radio("Numero di gradini", [1, 2, 3], horizontal=True, key="plate_w_steps",
+                  help="trasformatore a gradini dalla guida WR alla guida circolare del feed: 1 = la piastrina λ/4 "
+                       "classica; 2 o 3 finestre rettangolari una dopo l'altra, ognuna lunga circa λg/4. Più gradini "
+                       "allargano la banda e rendono ogni quota meno critica")
+        if int(S.get("plate_w_steps") or 1) == 2:
+            s2_.radio("Lavorazione", ["two_sides", "stack"], horizontal=True, key="plate_w_build",
+                      format_func=lambda v: i18n.tr({"two_sides": "pezzo unico fresato dai due lati",
+                                                     "stack": "due piastrine impilate"}[v]))
+        elif int(S.get("plate_w_steps") or 1) == 3:
+            s2_.caption(i18n.tr("Lavorazione: tre piastrine impilate, centrate sulle spine della flangia (le finestre "
+                                "non stanno una dentro l'altra, quindi non si fresano a scalini da un lato solo)."))
         from feedlab import flanges
         S["plate_rf"] = ("V" if pol_ == "Verticale" else "H", float(dcirc), float(rr), bool(opt))
         _plate_joint_find(geo, wg, S["plate_rf"])
@@ -2845,7 +2861,8 @@ with tabs[7], contextlib.suppress(_Skip):
                                     plate_head=plate_head, plate_tap=plate_tap, outer_mm=_outer, outer_r=_outer_r,
                                     plate_hole_dia=_mu.get("plate_hole_dia"), plate_cb_dia=_mu.get("plate_cb_dia"),
                                     plate_cb_depth=_mu.get("plate_cb_depth"), guide_screw=_mu.get("guide_screw"),
-                                    joint=_projmod.plate_joint(S, S.f_ghz))
+                                    joint=_projmod.plate_joint(S, S.f_ghz),
+                                    steps=_projmod.plate_steps(S)[0], build=_projmod.plate_steps(S)[1])
             new_cfg = {"wg": wg if holes_on else None, "system": system, "pol": pol_c, "plate_screw": pscrew,
                        "plate_t": pl.body_t if holes_on else None, "base_holes": base_holes, "hole_dia": hole_dia,
                        "thread": thread, "cbore": _cbore, "cb_depth": cb_depth, "cb_dia": cb_dia, "pins": pins,
@@ -2866,10 +2883,24 @@ with tabs[7], contextlib.suppress(_Skip):
                     _gf.mount.flange.wg == pl.mount.flange.wg:
                 pl.mount.screw_len, pl.mount.screw_len_label = _gf.mount.screw_len, _gf.mount.screw_len_label
                 pl.mount.screw_in, pl.mount.guide_in = _gf.mount.screw_in, _gf.mount.guide_in
-            m1, m2, m3, m4 = st.columns(4)
-            m1.metric("Apertura a", f"{pl.a:.3f} mm"); m2.metric("Apertura b", f"{pl.b:.3f} mm")
-            m3.metric("Spessore", f"{pl.thickness:.3f} mm", f"± {pl.tolerance:.3f} mm", **_INFO_DELTA)
-            m4.metric("Z0 intermedia", f"{pl.z0:.0f} Ω")
+            if pl.steps == 1:
+                m1, m2, m3, m4 = st.columns(4)
+                m1.metric("Apertura a", f"{pl.a:.3f} mm"); m2.metric("Apertura b", f"{pl.b:.3f} mm")
+                m3.metric("Spessore", f"{pl.thickness:.3f} mm", f"± {pl.tolerance:.3f} mm", **_INFO_DELTA)
+                m4.metric("Z0 intermedia", f"{pl.z0:.0f} Ω")
+            else:
+                st.dataframe([{i18n.tr("Gradino"): f"{i + 1}" + (" (" + i18n.tr("lato WR") + ")" if i == 0 else
+                                                                 " (" + i18n.tr("lato feed") + ")" if i == pl.steps - 1 else ""),
+                               "a (mm)": f"{q['a']:.3f}", "b (mm)": f"{q['b']:.3f}", "R (mm)": f"{q['r']:.2f}",
+                               i18n.tr("Profondità (mm)"): f"{q['t']:.3f} ± {pl.tolerance:.3f}",
+                               i18n.tr("Fresato dal lato"): i18n.tr("WR" if pl.side_of(i) == "wr" else "feed")
+                               if pl.build == "two_sides" else i18n.tr("piastrina {n}").format(n=i + 1)}
+                              for i, q in enumerate(pl.sections)], hide_index=True, width="stretch")
+                st.caption(_T("Spessore totale delle finestre {t:.3f} mm. Fresa più piccola per questa banda: Ø{d:.1f} mm "
+                              "(R{r:.2f} negli angoli).", t=pl.thickness, d=2 * pl.tool_r, r=pl.tool_r)
+                           + (" " + i18n.tr(plate.stack_note(pl)) + "." if pl.build == "stack" else ""))
+            for w_ in pl.machining:
+                st.warning(i18n.tr(w_))
             if pl.std:
                 _j = _projmod.plate_joint(S, S.f_ghz)
                 st.success(_T("**Piastrina ottimizzata con il feed (openEMS, {c} celle/λ, {n} simulazioni):** S11 totale a "
@@ -2956,8 +2987,12 @@ with tabs[7], contextlib.suppress(_Skip):
             else:
                 fig.add_shape(type="circle" if pl.shape == "round" else "rect", x0=-h, y0=-h, x1=h, y1=h,
                               line=dict(color="black"), fillcolor="rgba(201,162,39,0.5)")
-            aa, bb = (pl.a, pl.b) if pl.polarization == "V" else (pl.b, pl.a)
-            fig.add_shape(type="rect", x0=-aa / 2, y0=-bb / 2, x1=aa / 2, y1=bb / 2, line=dict(color="black"), fillcolor="white")
+            for i_, q_ in enumerate(pl.sections):           # window 0 (WR side) first, the others over it, dashed
+                aa, bb = (q_["a"], q_["b"]) if pl.polarization == "V" else (q_["b"], q_["a"])
+                fig.add_shape(type="rect", x0=-aa / 2, y0=-bb / 2, x1=aa / 2, y1=bb / 2,
+                              line=dict(color=("black", "green", "darkorange")[i_],
+                                        dash=("solid", "dash", "dashdot")[i_]),
+                              fillcolor="white" if i_ == 0 else None)
             fig.add_shape(type="circle", x0=-dcirc / 2, y0=-dcirc / 2, x1=dcirc / 2, y1=dcirc / 2, line=dict(dash="dash", color="gray"))
             wa, wb = (w.a_mm, w.b_mm) if pl.polarization == "V" else (w.b_mm, w.a_mm)
             fig.add_shape(type="rect", x0=-wa / 2, y0=-wb / 2, x1=wa / 2, y1=wb / 2, line=dict(dash="dot", color="blue"))
@@ -2977,6 +3012,31 @@ with tabs[7], contextlib.suppress(_Skip):
                               yaxis=dict(range=[-_hv, _hv], scaleanchor="x", constrain="domain"), title="Vista frontale (lato feed)")
             v1, v2 = st.columns(2)
             v1.plotly_chart(fig, width="stretch")
+            if pl.steps > 1:                          # the windows, enlarged: at mm bands they are a dot on the plate
+                fz = go.Figure()
+                for i_, q_ in enumerate(pl.sections):    # rounded corners as machined (R of the window)
+                    aa, bb = (q_["a"], q_["b"]) if pl.polarization == "V" else (q_["b"], q_["a"])
+                    rc_ = min(q_["r"], 0.49 * min(aa, bb))
+                    xs_, ys_ = [], []
+                    for sx_, sy_, a0_ in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
+                        for k_ in range(9):
+                            t_ = math.radians(a0_ + 90 * k_ / 8)
+                            xs_.append(sx_ * (aa / 2 - rc_) + rc_ * math.cos(t_))
+                            ys_.append(sy_ * (bb / 2 - rc_) + rc_ * math.sin(t_))
+                    fz.add_trace(go.Scatter(x=xs_ + xs_[:1], y=ys_ + ys_[:1], mode="lines",
+                                            name=_T("gradino {n}", n=i_ + 1),
+                                            line=dict(color=("black", "green", "darkorange")[i_],
+                                                      dash=("solid", "dash", "dashdot")[i_], width=2)))
+                fz.add_shape(type="circle", x0=-dcirc / 2, y0=-dcirc / 2, x1=dcirc / 2, y1=dcirc / 2,
+                             line=dict(dash="dash", color="gray"))
+                fz.add_shape(type="rect", x0=-wa / 2, y0=-wb / 2, x1=wa / 2, y1=wb / 2, line=dict(dash="dot", color="blue"))
+                _hz = 0.62 * max(max(max(q_["a"], q_["b"]) for q_ in pl.sections), dcirc, wa, wb)
+                fz.update_layout(height=400, margin=dict(l=40, r=10, t=80, b=40), legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0),
+                                 xaxis=dict(range=[-_hz, _hz], title="mm", constrain="domain"),
+                                 yaxis=dict(range=[-_hz, _hz], scaleanchor="x", constrain="domain"),
+                                 title=dict(text=i18n.tr("Finestre dei gradini, ingrandite"), y=0.98))
+                v1.caption(i18n.tr("Tratteggio grigio: Ø guida circolare del feed · punteggiato blu: guida WR."))
+                v1.plotly_chart(fz, width="stretch")
             try:                                      # 3D model of the plate (same solid as the STEP file)
                 pv, pf = plate.mesh(pl)
                 from feedlab import holes3d as _h3
