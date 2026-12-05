@@ -3051,7 +3051,7 @@ with tabs[7], contextlib.suppress(_Skip):
                 _diag.log_exc("3D view")
                 v2.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
             if pl.steps > 1:                          # the steps in 3D: opened by a quarter, rotatable, exploded
-                st.subheader(i18n.tr("Gradini in 3D (spaccato di un quarto, ruotabile)"))
+                st.subheader(i18n.tr("Gradini in 3D: zona centrale della piastrina, ingrandita"))
                 _tmax = max(q_["t"] for q_ in pl.sections)
                 _ex = st.slider(i18n.tr("Esploso (mm)"), 0.0, round(2 * _tmax, 2), round(0.25 * _tmax, 2),
                                 step=round(_tmax / 20, 3), key="plate_w_explode",
@@ -3080,8 +3080,31 @@ with tabs[7], contextlib.suppress(_Skip):
                     g1, g2 = st.columns([3, 2])
                     g1.plotly_chart(f3, width="stretch", config=_NO_WHEEL)
                     _zoom_hint(g1)
-                    g2.caption(i18n.tr("In alto il lato WR, in basso il lato feed. Il pezzo è ritagliato attorno alle "
-                                       "finestre e aperto di un quarto per vedere i gradini.")
+                    # where this detail is in the whole plate: the plate outline, holes and the trimmed disc in red
+                    fm = go.Figure()
+                    _h = pl.outer / 2
+                    fm.add_shape(type="circle" if pl.shape == "round" else "rect", x0=-_h, y0=-_h, x1=_h, y1=_h,
+                                 line=dict(color="black"), fillcolor="rgba(201,162,39,0.5)")
+                    if pl.mount is not None:
+                        for hl in pl.mount.plate_holes:
+                            fm.add_shape(type="circle", x0=hl.x - hl.dia / 2, y0=hl.y - hl.dia / 2,
+                                         x1=hl.x + hl.dia / 2, y1=hl.y + hl.dia / 2, line=dict(color="#555"),
+                                         fillcolor="white")
+                    fm.add_shape(type="circle", x0=-_R, y0=-_R, x1=_R, y1=_R, line=dict(color="red", width=2),
+                                 fillcolor="rgba(255,0,0,0.15)")
+                    _hm = _h * 1.08
+                    fm.update_layout(height=260, margin=dict(l=10, r=10, t=30, b=10), showlegend=False,
+                                     title=dict(text=_T("Piastrina intera Ø{o:.2f} mm: in rosso la zona ingrandita "
+                                                        "(Ø{d:.1f} mm)", o=pl.outer, d=2 * _R)
+                                                if pl.shape == "round" else
+                                                _T("Piastrina intera {o:.2f} mm: in rosso la zona ingrandita "
+                                                   "(Ø{d:.1f} mm)", o=pl.outer, d=2 * _R), font=dict(size=13)),
+                                     xaxis=dict(range=[-_hm, _hm], visible=False, constrain="domain"),
+                                     yaxis=dict(range=[-_hm, _hm], visible=False, scaleanchor="x", constrain="domain"))
+                    g2.plotly_chart(fm, width="stretch", config={"staticPlot": True})
+                    g2.caption(i18n.tr("È l'interno della piastrina: la zona centrale attorno alle finestre, ritagliata "
+                                       "e aperta di un quarto per vedere i gradini. In alto il lato WR, in basso il lato "
+                                       "feed.")
                                + " " + (i18n.tr("Colori: piastrina 1 (lato WR), 2, 3 (lato feed).")
                                         if pl.build == "stack" else
                                         i18n.tr("Pezzo unico: gradino 1 fresato dal lato WR, gradino 2 dal lato feed.")))
