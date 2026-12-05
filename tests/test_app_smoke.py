@@ -397,7 +397,7 @@ def test_band_change_after_opening_a_project_redesigns_the_feed(isolated, monkey
 
 def test_low_band_project_is_not_opened(isolated, monkeypatch):
     """A project below the FeedLab mm bands (here 5.76 GHz) is refused with a clear message (FeedLab cm covers
-    23 to 3 cm) and the design on screen stays as it was."""
+    1.3 to 10 GHz) and the design on screen stays as it was."""
     from feedlab import public_projects
     from feedlab_core import wizard
     at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
