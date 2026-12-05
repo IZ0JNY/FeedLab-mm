@@ -83,4 +83,4 @@ def test_band_menu_order():
     assert "kv[1] < 20" in src
     order = [v for _, v in sorted(waveguide.HAM_BANDS_GHZ.items(), key=lambda kv: (kv[1] < 20, kv[1]))]
     assert order[0] == 24.048 and order[-1] == 10.368 and order[-2] == F
-    assert '"{v:g} GHz (not mm-band)" if v < 20' in src      # «10.368 GHz (not mm-band)» (Ivan)
+    assert "not mm-band" not in src                          # «10.368 GHz (3 cm)» like the others (Ivan)

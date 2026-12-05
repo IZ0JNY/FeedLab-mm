@@ -413,7 +413,7 @@ def test_10ghz_project_opens(isolated, monkeypatch):
     assert not at.exception, _errors(at)
     assert not at.error, [e.value for e in at.error]
     assert at.session_state["f_ghz"] == 10.368 and at.session_state["feed_kind"] == "skobelev"
-    assert at.session_state["band_sel"] == "10.368 GHz (not mm-band)"
+    assert at.session_state["band_sel"] == "10.368 GHz (3 cm)"
 
 
 def test_project_out_of_range_is_not_opened(isolated, monkeypatch):
@@ -437,11 +437,11 @@ def test_project_out_of_range_is_not_opened(isolated, monkeypatch):
 
 
 def test_band_menu_10ghz_last(isolated):
-    """mm-FeedLab: the millimetre bands first, 10 GHz last as «not mm-band», always selectable."""
+    """mm-FeedLab: the millimetre bands first, 10 GHz last as «10.368 GHz (3 cm)», always selectable."""
     at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
     at.run()
     b = next(s for s in at.selectbox if s.label == "Banda")
     assert [o.split(" GHz")[0] for o in b.options[:-1]] == ["24.048", "47.088", "76.032", "122.25", "134.928",
                                                              "241.92", "10.368"]
-    assert b.options[-2] == "10.368 GHz (not mm-band)"
+    assert b.options[-2] == "10.368 GHz (3 cm)"
     assert not at.exception, _errors(at)
