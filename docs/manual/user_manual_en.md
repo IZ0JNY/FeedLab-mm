@@ -1,11 +1,11 @@
 # FeedLab — User Manual
 
-**Microwave feed / illuminator design laboratory, 10–134 GHz**
+**Microwave feed / illuminator design laboratory, 10–241 GHz**
 Version {VERSION} · Software designed by Ivan De Cesaris, IZ0JNY
 
 ## 1. Welcome to FeedLab
 
-FeedLab designs **dish feeds** (the illuminator at the focus of the reflector) for the amateur microwave bands from **10 to 134 GHz**, and produces everything the workshop needs to build them. It is meant for EME, tropo and satellite operators: from choosing the right feed for *your* dish to the dimensioned drawing, the STEP file for the CNC and a check with a full-wave simulator.
+FeedLab designs **dish feeds** (the illuminator at the focus of the reflector) for the amateur microwave bands from **10 to 241 GHz**, and produces everything the workshop needs to build them. It is meant for EME, tropo and satellite operators: from choosing the right feed for *your* dish to the dimensioned drawing, the STEP file for the CNC and a check with a full-wave simulator.
 
 The program grew from a simple idea: numerical simulation of feeds should not be a privilege of those who own expensive licences. FeedLab brings together the published design rules (W1GHZ, OE2IGL, Skobelev, IZ0JNY…), a fast mode-matching solver that answers in a few seconds and, when needed, openEMS, a free FDTD simulator that FeedLab installs and drives by itself.
 
@@ -1248,6 +1248,7 @@ Materials carrying the name of a service (JLCCNC, PCBWay, Weerg) are those machi
 | 47 GHz | ±0.05 mm | |
 | 76 GHz | ±0.02 mm | |
 | 122 / 134 GHz | ±0.01 mm | |
+| 241 GHz | ±0.005 mm | λ = 1.24 mm, WR-4 or WR-3 guide on a UG-387 flange |
 
 The thickness of the λ/4 plate has its own tighter tolerance (WR-42: ±0.087 mm). The tolerance analysis (§9.6) tells which dimensions need more accuracy.
 

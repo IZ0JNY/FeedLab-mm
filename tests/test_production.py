@@ -32,7 +32,9 @@ def _build(kind, f, wg, scheme, system="metric", **over):
                                               ("w2imu", 10.368, "WR-90", "guide_side"),
                                               ("w2imu", 24.048, "WR-42", "guide_side"),
                                               ("pickett_potter", 47.088, "WR-22", "round_guide_side"),
-                                              ("w2imu", 76.032, "WR-12", "round_guide_side")])
+                                              ("w2imu", 76.032, "WR-12", "round_guide_side"),
+                                              ("w2imu", 241.92, "WR-4", "round_guide_side"),
+                                              ("ve4ma", 241.92, "WR-3", "round_guide_side")])
 def test_good_assemblies_are_ready(kind, f, wg, scheme):
     items = P.check(*_build(kind, f, wg, scheme))
     assert [i.key for i in items] == list(P.TITLES)

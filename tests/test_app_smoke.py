@@ -121,7 +121,8 @@ def test_square_base_choice_in_sidebar(isolated):
 
 @pytest.mark.parametrize("band,guides,square", [("10.368", ["WR-90", "WR-75"], True), ("24.048", ["WR-42"], True),
                                                 ("47.088", ["WR-22", "WR-19"], False), ("76.032", ["WR-12", "WR-10"], False),
-                                                ("122.25", ["WR-8", "WR-6"], False), ("134.928", ["WR-8", "WR-6"], False)])
+                                                ("122.25", ["WR-8", "WR-6"], False), ("134.928", ["WR-8", "WR-6"], False),
+                                                ("241.92", ["WR-4", "WR-3"], False)])
 def test_waveguide_choice_per_band(isolated, band, guides, square):
     """One waveguide choice in the sidebar, limited to the usual guides of the band: it sizes the matching plate
     (circular → WR) and, for square flanges, allows the square base."""

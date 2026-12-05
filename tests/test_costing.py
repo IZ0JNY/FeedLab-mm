@@ -50,6 +50,7 @@ def test_tolerance_material_and_3d_print():
     assert C.estimate(p, 1, 0.1, "Ottone argentato").total["europe"][1] > C.estimate(p, 1, 0.1, "Ottone CuZn39Pb3").total["europe"][1]
     assert C.estimate(p, 1, 0.1, "Stampa 3D + vernice al rame") is None
     assert C.tolerance_factor(0.1) == 1.0 and C.tolerance_factor(0.01) == pytest.approx(1.8)
+    assert C.tolerance_factor(0.005) == pytest.approx(2.4)
     assert C.round_eur(12.4) == 12 and C.round_eur(123) == 125 and C.round_eur(1234) == 1230
 
 
