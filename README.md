@@ -2,7 +2,7 @@
 
 *(repository: [IZ0JNY/FeedLab](https://github.com/IZ0JNY/FeedLab))*
 
-Software per **progettare e simulare illuminatori (feed) per parabole a microonde, da 10 a 134 GHz**.
+Software per **progettare e simulare illuminatori (feed) per parabole a microonde, da 10 a 241 GHz**.
 
 Le basi di conoscenza sono:
 - il *W1GHZ Online Microwave Antenna Book* e gli articoli di Paul W1GHZ;
@@ -75,7 +75,7 @@ Si apre nel browser (Windows, Linux, macOS). Schede:
 | 🖥️ Full-wave openEMS | **Opzionale**: installazione guidata di openEMS, simulazioni FDTD in background (singola, convergenza, sweep) e **deep analysis** dei risultati. **⑤ Space mapping**: openEMS verifica pochi candidati e corregge il modello rapido, fino alla convergenza |
 | 🧪 Misure vs simulazione | Le misure fatte sul feed e in stazione sovrapposte alla simulazione: **S11** da file Touchstone (.s1p/.s2p) o CSV, con scarto e spostamento della risonanza; **diagramma di radiazione** misurato nei piani E e H (larghezza a −10 dB, asimmetria, livello al bordo, spillover × illuminazione); **Sun noise e Y cielo freddo / terreno** confrontati con η e T antenna attese. Guida pratica a ogni misura; i dati si salvano nel file di progetto |
 
-Nella barra laterale si scelgono la banda (10–134 GHz), il **materiale del feed** (rame, rame argentato, dorato, ottone, alluminio, stampa 3D metallizzata…), con calcolo delle perdite e del rumore.
+Nella barra laterale si scelgono la banda (10–241 GHz), il **materiale del feed** (rame, rame argentato, dorato, ottone, alluminio, stampa 3D metallizzata…), con calcolo delle perdite e del rumore.
 
 ### Simulatori e loro limiti
 - **Rapido (mode matching interno, secondi).**

@@ -1,11 +1,11 @@
 # FeedLab — Manuale d'uso
 
-**Laboratorio di progettazione di feed / illuminatori a microonde, 10–134 GHz**
+**Laboratorio di progettazione di feed / illuminatori a microonde, 10–241 GHz**
 Versione {VERSION} · Software progettato da Ivan De Cesaris, IZ0JNY
 
 ## 1. Benvenuto in FeedLab
 
-FeedLab progetta i **feed delle parabole** (l'illuminatore che sta nel fuoco del riflettore) per le bande radioamatoriali a microonde da **10 a 134 GHz**, e produce tutto quello che serve all'officina per costruirli. È pensato per chi lavora in EME, in tropo e in satellite: dalla scelta del feed per la *tua* parabola fino al disegno quotato, al file STEP per il CNC e alla verifica con un simulatore full-wave.
+FeedLab progetta i **feed delle parabole** (l'illuminatore che sta nel fuoco del riflettore) per le bande radioamatoriali a microonde da **10 a 241 GHz**, e produce tutto quello che serve all'officina per costruirli. È pensato per chi lavora in EME, in tropo e in satellite: dalla scelta del feed per la *tua* parabola fino al disegno quotato, al file STEP per il CNC e alla verifica con un simulatore full-wave.
 
 Il programma nasce da un'idea semplice: la simulazione numerica dei feed non deve essere un privilegio di chi ha licenze costose. FeedLab mette insieme le regole di progetto pubblicate (W1GHZ, OE2IGL, Skobelev, IZ0JNY…), un risolutore rapido a mode matching che risponde in pochi secondi e, quando serve, openEMS, un simulatore FDTD gratuito, che FeedLab installa e pilota da solo.
 
@@ -1248,6 +1248,7 @@ I materiali con il nome di un servizio (JLCCNC, PCBWay, Weerg) sono quelli lavor
 | 47 GHz | ±0.05 mm | |
 | 76 GHz | ±0.02 mm | |
 | 122 / 134 GHz | ±0.01 mm | |
+| 241 GHz | ±0.005 mm | λ = 1.24 mm, guida WR-4 o WR-3 su flangia UG-387 |
 
 Lo spessore della piastrina λ/4 ha una sua tolleranza più stretta (WR-42: ±0.087 mm). L'analisi di tolleranza (§9.6) dice quali quote hanno bisogno di più precisione.
 

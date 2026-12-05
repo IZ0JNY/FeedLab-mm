@@ -209,14 +209,14 @@ def test_newer_openems_release(tmp_path, monkeypatch):
 
 def test_suggested_cells_per_band():
     s = openems_sim.suggested_cells
-    assert (s(10.368), s(24.048), s(47.088), s(76.032), s(134.928)) == (150, 100, 100, 100, 100)   # never under 100 cells/λ (Ivan)
+    assert (s(10.368), s(24.048), s(47.088), s(76.032), s(134.928), s(241.92)) == (150, 100, 100, 100, 100, 100)   # never under 100 cells/λ (Ivan)
     assert all(s(f) in openems_sim.CELL_PRESETS for f in (5.76, 10.368, 24.048, 47.088, 76.032, 122.25))
 
 
 def test_convergence_defaults_are_presets():
     """Mesh convergence: the default cells/λ must be among the selector's options (10 GHz suggested 150 and the
     default 75 raised StreamlitAPIException in 0.4.30)."""
-    for f in (1.296, 2.32, 3.4, 5.76, 10.368, 24.048, 47.088, 76.032, 122.25, 134.928):
+    for f in (1.296, 2.32, 3.4, 5.76, 10.368, 24.048, 47.088, 76.032, 122.25, 134.928, 241.92):
         cl = openems_sim.convergence_cells(f)
         assert set(cl) <= set(openems_sim.CELL_PRESETS), (f, cl)
         assert len(cl) == 3 and openems_sim.suggested_cells(f) in cl, (f, cl)

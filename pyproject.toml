@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "feedlab"
 version = "1.1.0"
-description = "Design and analysis of parabolic-dish feeds for 10-134 GHz (W1GHZ / OE2IGL methods)"
+description = "Design and analysis of parabolic-dish feeds for 10-241 GHz (W1GHZ / OE2IGL methods)"
 readme = "README.md"
 license = {text = "GPL-3.0-or-later"}
 authors = [{name = "Ivan De Cesaris IZ0JNY", email = "ivan@iz0jny.it"}]
