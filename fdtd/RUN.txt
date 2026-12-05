@@ -1,1 +1,1 @@
-verify_plate_joint.py ve4ma:10.368:WR-90
+verify_fine_zone.py pickett_potter:122.25:WR-8
