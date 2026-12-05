@@ -908,8 +908,11 @@ with st.sidebar:
     if band is None:
         S.f_ghz = None
     elif band == "Altra frequenza…":
-        S.f_ghz = st.number_input("Frequenza (GHz)", 10.0, 260.0, float(S.get("f_other") or 10.368), 0.001,
-                                  format="%.3f", key="f_other")
+        S.f_ghz = st.number_input("Frequenza (GHz)", 10.0, 260.0, float(S.get("f_other") or 10.368), 0.0001,
+                                  format="%.4f", key="f_other",
+                                  help=_T("fino a 4 decimali (0.0001 GHz = 100 kHz). Le quote non cambiano in modo "
+                                          "apprezzabile: 100 kHz a 241.92 GHz spostano una quota di 10 mm di circa "
+                                          "4 nm."))
     else:
         S.f_ghz = BANDS[band]
     _of = S.get("overrides_f")
@@ -1794,6 +1797,18 @@ with tabs[8], contextlib.suppress(_Skip):
                                 "30 GHz, ±0.05 sotto 55 GHz, ±0.02 sotto 80 GHz, ±0.01 sotto 200 GHz, ±0.005 a 241 GHz")
     if drawing.TOLERANCE.get("general") != _tol:
         drawing.TOLERANCE["general"] = _tol
+        for _k in ("pdf", "plate_pdf"):
+            S.pop(_k, None)
+    _dec_auto = _T("Automatici ({n} decimali a {f:g} GHz)", n=drawing.auto_decimals(S.f_ghz), f=S.f_ghz)
+    _dec = st.selectbox(_T("Decimali delle quote (mm)"), [0, *drawing.DECIMAL_CHOICES], key="quote_decimals",
+                        format_func=lambda n: _dec_auto if not n else
+                        (_T("1 decimale") if n == 1 else _T("{n} decimali", n=n)),
+                        help=_T("quante cifre dopo la virgola hanno le quote in mm nei disegni PDF del feed e della "
+                                "piastrina e nelle misure della piastrina. Automatici: 2 con tolleranza ±0.05 o più "
+                                "larga (10–47 GHz), 3 con tolleranza più stretta (76–241 GHz); diametri, apertura e "
+                                "spessore λ/4 della piastrina sempre 3. I fori e le viti restano come sono."))
+    if (drawing.DECIMALS.get("mm") or 0) != _dec:
+        drawing.DECIMALS["mm"] = _dec or None
         for _k in ("pdf", "plate_pdf"):
             S.pop(_k, None)
     base = WORK / f"{geo.kind}_{S.f_ghz:g}GHz".replace(".", "p")
@@ -2829,8 +2844,9 @@ with tabs[7], contextlib.suppress(_Skip):
                 pl.mount.screw_len, pl.mount.screw_len_label = _gf.mount.screw_len, _gf.mount.screw_len_label
                 pl.mount.screw_in, pl.mount.guide_in = _gf.mount.screw_in, _gf.mount.guide_in
             m1, m2, m3, m4 = st.columns(4)
-            m1.metric("Apertura a", f"{pl.a:.3f} mm"); m2.metric("Apertura b", f"{pl.b:.3f} mm")
-            m3.metric("Spessore", f"{pl.thickness:.3f} mm", f"± {pl.tolerance:.3f} mm", **_INFO_DELTA)
+            _qp = lambda v: drawing.q(v, S.f_ghz, True)          # noqa: E731  decimals chosen in «Disegno»
+            m1.metric("Apertura a", f"{_qp(pl.a)} mm"); m2.metric("Apertura b", f"{_qp(pl.b)} mm")
+            m3.metric("Spessore", f"{_qp(pl.thickness)} mm", f"± {_qp(pl.tolerance)} mm", **_INFO_DELTA)
             m4.metric("Z0 intermedia", f"{pl.z0:.0f} Ω")
             w = RECT_WG[wg]
             st.write(f"{wg}: {w.a_mm} × {w.b_mm} mm (fc TE10 {w.fc_te10_ghz:.2f} GHz) · guida circolare Ø{dcirc:.3f} mm "

@@ -211,7 +211,7 @@ def drawing_pdf(p: MatchingPlate, path, material: str = "Ottone / Alluminio"):
     from matplotlib.patches import FancyBboxPatch, Rectangle, Circle
     import textwrap
     from . import i18n
-    from .drawing import HOLE_TOLERANCES, general_tolerance
+    from .drawing import HOLE_TOLERANCES, general_tolerance, q
     fig = plt.figure(figsize=(11.69, 8.27))
     ax = fig.add_axes([0.01, 0.06, 0.58, 0.86]); ax.set_aspect("equal"); ax.set_axis_off()
     h = p.outer / 2
@@ -259,24 +259,25 @@ def drawing_pdf(p: MatchingPlate, path, material: str = "Ottone / Alluminio"):
                  ("\n" + "\n".join(textwrap.wrap(role_legend(p.mount.plate_holes, i18n.tr), 70))
                   if p.mount is not None else ""), fontsize=8)
     ax2 = fig.add_axes([0.6, 0.12, 0.38, 0.8]); ax2.set_axis_off()
+    _L = lambda v, fine=False: q(v, p.f_ghz, fine)         # noqa: E731
     txt = (f"PIASTRINA DI ADATTAMENTO λ/4\n\n"
            f"Frequenza           {p.f_ghz:g} GHz\n"
            + (f"Guida d'onda        {p.wg} ({w.a_mm} × {w.b_mm} mm), flangia rotonda\n" if p.shape == "round" else
               f"Guida rettangolare  {p.wg} ({w.a_mm} × {w.b_mm} mm)\n") +
-           f"Guida circolare     Ø {p.circ_diam:.3f} mm\n"
+           f"Guida circolare     Ø {_L(p.circ_diam, True)} mm\n"
            f"Polarizzazione      {'VERTICALE' if p.polarization == 'V' else 'ORIZZONTALE'}\n\n"
-           f"Apertura a × b      {p.a:.3f} × {p.b:.3f} mm\n"
-           f"Raggio angoli       {p.corner_r:.2f} mm\n"
-           f"Spessore            {p.thickness:.3f} mm  (± {p.tolerance:.3f})\n"
-           + (f"Spessore corpo      {p.body_t:.2f} mm: tasca lato feed Ø{p.circ_diam:.3f}\n"
-              f"                    prof. {p.pocket_depth:.2f} mm (prolunga la guida circolare)\n"
+           f"Apertura a × b      {_L(p.a, True)} × {_L(p.b, True)} mm\n"
+           f"Raggio angoli       {_L(p.corner_r)} mm\n"
+           f"Spessore            {_L(p.thickness, True)} mm  (± {_L(p.tolerance, True)})\n"
+           + (f"Spessore corpo      {_L(p.body_t)} mm: tasca lato feed Ø{_L(p.circ_diam, True)}\n"
+              f"                    prof. {_L(p.pocket_depth)} mm (prolunga la guida circolare)\n"
               if p.pocket_depth > 0.005 else "") +
-           (f"Ø esterno           {p.outer:.2f} mm (flangia rotonda)\n" if p.shape == "round" else
-              f"Lato esterno        {p.outer:.2f} mm" + (f", angoli R{p.outer_r:g}" if p.outer_r > 0.01 else "") + "\n") +
+           (f"Ø esterno           {_L(p.outer)} mm (flangia rotonda)\n" if p.shape == "round" else
+              f"Lato esterno        {_L(p.outer)} mm" + (f", angoli R{p.outer_r:g}" if p.outer_r > 0.01 else "") + "\n") +
            f"Z0 intermedia       {p.z0:.1f} Ω\n\n"
-           f"Versione base: a {p.basic['a']:.3f}, b {p.basic['b']:.3f}, t {p.basic['thickness']:.3f} mm\n\n"
+           f"Versione base: a {_L(p.basic['a'], True)}, b {_L(p.basic['b'], True)}, t {_L(p.basic['thickness'], True)} mm\n\n"
            f"Materiale: {material}\nTolleranza generale ±{general_tolerance(p.f_ghz):g} mm\n"
-           f"Spessore λ/4: ±{p.tolerance:.3f} mm (critico)\n"
+           f"Spessore λ/4: ±{_L(p.tolerance, True)} mm (critico)\n"
            + ("\n".join(textwrap.wrap(i18n.tr("Tolleranze fori") + ": " + i18n.tr(HOLE_TOLERANCES), 62)) + "\n"
               if p.mount is not None else "")
            + (_holes_text(p) if p.mount is not None else
@@ -316,53 +317,55 @@ def _plate_dims(ax, p: MatchingPlate, aa: float, bb: float, h: float, g: float) 
     """Dimensions of the plate as in IZ0JNY's CAD drawing: outline (with halves), positions of the flange holes
     and of the plate→feed screws from the centre, aperture a × b, corner radii."""
     from .flanges import hole_role
+    from .drawing import q as _q
+    D = lambda v, fine=False: _q(v, p.f_ghz, fine)          # noqa: E731  dimension with the chosen decimals
     holes = p.mount.plate_holes if p.mount is not None else []
     fl = [q for q in holes if hole_role(q) == "flange"]
     fx = [q for q in holes if hole_role(q) == "plate"]
     # aperture a (below the plate) and b (right of the plate)
-    _dim_h(ax, -aa / 2, aa / 2, -bb / 2 - 0.55 * g, -bb / 2, f"{aa:.2f}", below=True)   # inside, under the aperture
-    _dim_v(ax, -bb / 2, bb / 2, h + 1.0 * g, aa / 2, f"{bb:.2f}")
+    _dim_h(ax, -aa / 2, aa / 2, -bb / 2 - 0.55 * g, -bb / 2, D(aa, True), below=True)   # inside, under the aperture
+    _dim_v(ax, -bb / 2, bb / 2, h + 1.0 * g, aa / 2, D(bb, True))
     ax.text(h + 1.0 * g + 0.4, 0, "", fontsize=6)
     if p.shape == "round":
-        _dim_h(ax, -h, h, h + 2.2 * g, 0, f"Ø{p.outer:.2f}")
+        _dim_h(ax, -h, h, h + 2.2 * g, 0, "Ø" + D(p.outer))
         if fl:
             r = math.hypot(fl[0].x, fl[0].y)
-            _dim_h(ax, -r, r, h + 1.0 * g, 0, f"Ø{2 * r:.2f}")
+            _dim_h(ax, -r, r, h + 1.0 * g, 0, "Ø" + D(2 * r))
         return
     # outline: overall and halves (top, left)
-    _dim_h(ax, -h, h, h + 3.4 * g, h, f"{p.outer:.2f}")
-    _dim_h(ax, -h, 0, h + 2.2 * g, h, f"{h:.2f}")
-    _dim_h(ax, 0, h, h + 2.2 * g, h, f"{h:.2f}")
-    _dim_v(ax, -h, h, -h - 4.4 * g, -h, f"{p.outer:.2f}")
-    _dim_v(ax, -h, 0, -h - 3.3 * g, -h, f"{h:.2f}")
-    _dim_v(ax, 0, h, -h - 3.3 * g, -h, f"{h:.2f}")
+    _dim_h(ax, -h, h, h + 3.4 * g, h, D(p.outer))
+    _dim_h(ax, -h, 0, h + 2.2 * g, h, D(h))
+    _dim_h(ax, 0, h, h + 2.2 * g, h, D(h))
+    _dim_v(ax, -h, h, -h - 4.4 * g, -h, D(p.outer))
+    _dim_v(ax, -h, 0, -h - 3.3 * g, -h, D(h))
+    _dim_v(ax, 0, h, -h - 3.3 * g, -h, D(h))
     # flange holes from the centre (top: x, left: y)
     if fl:
         xs = sorted({round(abs(q.x), 3) for q in fl}); ys = sorted({round(abs(q.y), 3) for q in fl})
         top = max(q.y for q in fl)
         for x in xs[-1:]:
             if x > 0.05:
-                _dim_h(ax, -x, 0, h + 1.0 * g, top, f"{x:.2f}")
-                _dim_h(ax, 0, x, h + 1.0 * g, top, f"{x:.2f}")
+                _dim_h(ax, -x, 0, h + 1.0 * g, top, D(x))
+                _dim_h(ax, 0, x, h + 1.0 * g, top, D(x))
         left = min(q.x for q in fl)
         for y in ys[-1:]:
             if y > 0.05:
-                _dim_v(ax, -y, 0, -h - 2.2 * g, left, f"{y:.2f}")
-                _dim_v(ax, 0, y, -h - 2.2 * g, left, f"{y:.2f}")
+                _dim_v(ax, -y, 0, -h - 2.2 * g, left, D(y))
+                _dim_v(ax, 0, y, -h - 2.2 * g, left, D(y))
     # plate→feed screws from the centre (bottom: on the x axis, left: on the y axis)
     if fx:
         rx = max((abs(q.x) for q in fx if abs(q.y) < 0.05), default=0.0)
         ry = max((abs(q.y) for q in fx if abs(q.x) < 0.05), default=0.0)
         if rx > 0:
-            _dim_h(ax, -rx, 0, -h - 2.2 * g, 0, f"{rx:.2f}")
-            _dim_h(ax, 0, rx, -h - 2.2 * g, 0, f"{rx:.2f}")
+            _dim_h(ax, -rx, 0, -h - 2.2 * g, 0, D(rx))
+            _dim_h(ax, 0, rx, -h - 2.2 * g, 0, D(rx))
         if ry > 0:
-            _dim_v(ax, -ry, 0, -h - 1.1 * g, 0, f"{ry:.2f}")
-            _dim_v(ax, 0, ry, -h - 1.1 * g, 0, f"{ry:.2f}")
+            _dim_v(ax, -ry, 0, -h - 1.1 * g, 0, D(ry))
+            _dim_v(ax, 0, ry, -h - 1.1 * g, 0, D(ry))
         if not rx and not ry:                       # diagonal pattern: coordinates of one screw
             q = max(fx, key=lambda k: (k.x, k.y))
-            _dim_h(ax, 0, q.x, -h - 2.2 * g, q.y, f"{q.x:.2f}")
-            _dim_v(ax, 0, q.y, -h - 1.1 * g, q.x, f"{q.y:.2f}")
+            _dim_h(ax, 0, q.x, -h - 2.2 * g, q.y, D(q.x))
+            _dim_v(ax, 0, q.y, -h - 1.1 * g, q.x, D(q.y))
     # corner radii
     if p.outer_r > 0.01:
         c = p.outer_r * (1 - 1 / math.sqrt(2))

@@ -1121,7 +1121,7 @@ ENTRIES = [
     ('Spessore corpo', 'Body thickness'),
     ('tasca lato feed', 'feed-side pocket'),
     ('(prolunga la guida circolare)', '(extends the circular waveguide)'),
-    ("Flangia d'ingresso: vista dalla faccia z = 0 ({size}, spessore {t:.2f} mm)", 'Input flange: view from the z = 0 face ({size}, thickness {t:.2f} mm)'),
+    ("Flangia d'ingresso: vista dalla faccia z = 0 ({size}, spessore {t} mm)", 'Input flange: view from the z = 0 face ({size}, thickness {t} mm)'),
     ('lato largo della guida {wg} lungo x (polarizzazione {pol})', 'broad wall of the {wg} waveguide along x ({pol} polarisation)'),
     ('verticale', 'vertical'),
     ('orizzontale', 'horizontal'),
@@ -2328,4 +2328,20 @@ ENTRIES = [
     ("al choke", "to the choke"),
     ("alla bocca", "to the mouth"),
     ("Non ci sono opzioni disponibili.", "No options available."),
+    # decimals of the dimensions and of the frequency (Ivan, 2026-12-05)
+    ("Decimali delle quote (mm)", "Dimension decimals (mm)"),
+    ("Automatici ({n} decimali a {f:g} GHz)", "Automatic ({n} decimals at {f:g} GHz)"),
+    ("1 decimale", "1 decimal"),
+    ("{n} decimali", "{n} decimals"),
+    ("quante cifre dopo la virgola hanno le quote in mm nei disegni PDF del feed e della piastrina e nelle misure "
+     "della piastrina. Automatici: 2 con tolleranza ±0.05 o più larga (10–47 GHz), 3 con tolleranza più stretta "
+     "(76–241 GHz); diametri, apertura e spessore λ/4 della piastrina sempre 3. I fori e le viti restano come sono.",
+     "how many digits after the decimal point the dimensions in mm have in the PDF drawings of the feed and of the "
+     "plate and in the plate dimensions. Automatic: 2 with a tolerance of ±0.05 or coarser (10–47 GHz), 3 with a "
+     "tighter tolerance (76–241 GHz); diameters, aperture and λ/4 thickness of the plate always 3. Holes and screws "
+     "stay as they are."),
+    ("fino a 4 decimali (0.0001 GHz = 100 kHz). Le quote non cambiano in modo apprezzabile: 100 kHz a 241.92 GHz "
+     "spostano una quota di 10 mm di circa 4 nm.",
+     "up to 4 decimals (0.0001 GHz = 100 kHz). The dimensions do not change appreciably: 100 kHz at 241.92 GHz "
+     "moves a 10 mm dimension by about 4 nm."),
 ]
