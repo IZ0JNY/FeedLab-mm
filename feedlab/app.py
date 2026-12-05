@@ -61,7 +61,7 @@ def _orbit_patch():
 
 _orbit_patch()
 
-from feedlab import (app_openems, cad, dishes, drawing, efficiency, explore, materials, plate, geometry, modematch, noise, openems_local, openems_sim, patterns, tolerance,
+from feedlab import (app_mmtol, app_openems, cad, dishes, drawing, efficiency, explore, materials, plate, geometry, modematch, noise, openems_local, openems_sim, patterns, tolerance,
                      reflector, wizard)
 from feedlab.waveguide import HAM_BANDS_GHZ, wavelength_mm
 
@@ -1986,6 +1986,10 @@ def _lab_tools(kind, sc, lab_over, objective, _fdd, base, base_vals):
             st.write({k: f"{v:.3f} ({100 * (v / base_vals[k] - 1) if base_vals[k] else 0:+.1f}%)" for k, v in over_r.items() if k in base_vals})
             st.button("Applica il progetto robusto", key="rob_apply", on_click=_apply_lab_overrides,
                       args=(kind, over_r, base_vals))
+    if app_mmtol.mmtol.is_mm_band(S.f_ghz):              # 122/134/241 GHz: feed + plate + flange, flange offset
+        with contextlib.suppress(Exception):
+            _plate_rf_sync(current_geometry())
+        app_mmtol.render(S, kind, sc, lab_over, _fdd)
 
 
 with tabs[2], contextlib.suppress(_Skip):
