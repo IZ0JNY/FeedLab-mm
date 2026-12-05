@@ -77,10 +77,8 @@ def test_app_feed_list_at_241(tmp_path, monkeypatch):
 
 
 def test_band_menu_order():
-    """Ivan, 2026-12-05: the menu starts at 24 GHz, 10 GHz at the bottom of the mm bands."""
-    import importlib.util  # noqa: F401
+    """Ivan, 2026-12-05: all bands in frequency order, 10 GHz first as «10.368 GHz (3 cm)» like the others."""
     src = (Path(__file__).resolve().parent.parent / "feedlab" / "app.py").read_text(encoding="utf-8")
-    assert "kv[1] < 20" in src
-    order = [v for _, v in sorted(waveguide.HAM_BANDS_GHZ.items(), key=lambda kv: (kv[1] < 20, kv[1]))]
-    assert order[0] == 24.048 and order[-1] == 10.368 and order[-2] == F
-    assert "not mm-band" not in src                          # «10.368 GHz (3 cm)» like the others (Ivan)
+    order = [v for _, v in sorted(waveguide.HAM_BANDS_GHZ.items(), key=lambda kv: kv[1])]
+    assert order[0] == 10.368 and order[1] == 24.048 and order[-1] == F
+    assert "not mm-band" not in src

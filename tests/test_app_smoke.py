@@ -436,12 +436,12 @@ def test_project_out_of_range_is_not_opened(isolated, monkeypatch):
     assert at.session_state["f_ghz"] == 24.048 and at.session_state["feed_kind"] == "w2imu"
 
 
-def test_band_menu_10ghz_last(isolated):
-    """mm-FeedLab: the millimetre bands first, 10 GHz last as «10.368 GHz (3 cm)», always selectable."""
+def test_band_menu_in_frequency_order(isolated):
+    """mm-FeedLab: all bands in frequency order, «10.368 GHz (3 cm)» first, always selectable (Ivan 2026-12-05)."""
     at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
     at.run()
     b = next(s for s in at.selectbox if s.label == "Banda")
-    assert [o.split(" GHz")[0] for o in b.options[:-1]] == ["24.048", "47.088", "76.032", "122.25", "134.928",
-                                                             "241.92", "10.368"]
-    assert b.options[-2] == "10.368 GHz (3 cm)"
+    assert [o.split(" GHz")[0] for o in b.options[:-1]] == ["10.368", "24.048", "47.088", "76.032", "122.25",
+                                                             "134.928", "241.92"]
+    assert b.options[0] == "10.368 GHz (3 cm)"
     assert not at.exception, _errors(at)

@@ -3,7 +3,7 @@
 *(repository: [IZ0JNY/FeedLab-mm](https://github.com/IZ0JNY/FeedLab-mm), nato da [FeedLab](https://github.com/IZ0JNY/FeedLab) 1.1.0)*
 
 Software per **progettare e simulare illuminatori (feed) per parabole a microonde, da 10 a 241 GHz**
-(24, 47, 76, 122, 134 e 241 GHz; i 10 GHz restano disponibili, in fondo all'elenco delle bande).
+(10, 24, 47, 76, 122, 134 e 241 GHz).
 
 **Motore comune:** geometria, mode matching, openEMS, meccanica, 3D, disegni PDF/STEP e testi IT/EN sono nel
 repository [FeedLab-core](https://github.com/IZ0JNY/FeedLab-core) (pacchetto `feedlab_core`), incluso qui come

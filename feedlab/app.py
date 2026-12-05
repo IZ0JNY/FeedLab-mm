@@ -124,11 +124,8 @@ def _band_name(k: str) -> str:
     return re.sub(r"(?<=\d)(cm|mm)$", r" \1", k)
 
 
-# mm-FeedLab: the millimetre bands first, 10 GHz at the bottom of the list (Ivan, 2026-12-05)
-# (all of 10 GHz stays: feeds, plate, screws, texts — only its place in the menu changes; same label format as the
-# others, «10.368 GHz (3 cm)», Ivan 2026-12-05)
-BANDS = {f"{v:g} GHz ({_band_name(k)})": v
-         for k, v in sorted(HAM_BANDS_GHZ.items(), key=lambda kv: (kv[1] < 20, kv[1]))}
+# mm-FeedLab: all bands in frequency order, 10 GHz first as «10.368 GHz (3 cm)» like the others (Ivan, 2026-12-05)
+BANDS = {f"{v:g} GHz ({_band_name(k)})": v for k, v in sorted(HAM_BANDS_GHZ.items(), key=lambda kv: kv[1])}
 
 
 # ---------------------------------------------------------------- helpers
