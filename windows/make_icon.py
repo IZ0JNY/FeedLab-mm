@@ -1,4 +1,4 @@
-"""Draw FeedLab mm's icon (a dish with its feed and an «mm» badge, as FeedLab LSC has «LSC») and EMELab's (the same dish looking at the Moon) and write
+"""Draw FeedLab mm's icon (the dish with its feed, «FeedLab» and a small «mm» badge) and EMELab's (the same dish looking at the Moon) and write
 windows/feedlab.ico and windows/emelab.ico (PNG-compressed ICO).  python windows/make_icon.py [feedlab|emelab]"""
 import io
 import struct
@@ -11,9 +11,10 @@ import numpy as np  # noqa: E402
 from matplotlib.patches import FancyBboxPatch, Polygon  # noqa: E402
 
 
-# FeedLab mm: the badge is sky blue (FeedLab LSC's is orange), so the two differ even at 16 px (Ivan)
-BADGE, BADGE_TEXT, BADGE_LABEL = "#38c6f4", "#0b2238", "mm"
-WAVE = False                                    # short wave top right (variant C)
+# FeedLab mm (Ivan's icon, 5/12/2026): the dish a little smaller, «FeedLab» on top, a small sky-blue «mm» badge
+# bottom right. Sizes in points on a 1-inch figure (72 pt = whole icon), so everything scales with the icon.
+DISH_MM = (0.12, 0.04, 0.74, 0.74)              # where the dish drawing goes: x, y, width, height
+BADGE, BADGE_TEXT = "#5bc0f0", "#12324f"
 
 
 def draw(size: int, moon: bool = False, mm: bool = False) -> bytes:
@@ -28,6 +29,16 @@ def draw(size: int, moon: bool = False, mm: bool = False) -> bytes:
         ax.add_patch(Circle((0.80, 0.80), 0.12, fc="#f4efd8", ec="none"))
         ax.add_patch(Circle((0.77, 0.83), 0.035, fc="#d8d0b0", ec="none"))
         ax.add_patch(Circle((0.84, 0.76), 0.025, fc="#d8d0b0", ec="none"))
+    if mm:
+        if size >= 48:                          # below that the word is only a smudge
+            ax.text(0.5, 0.83, "FeedLab", ha="center", va="center", color="#e8eef4", fontsize=9,
+                    fontweight="bold", family="DejaVu Sans")
+        ax.add_patch(FancyBboxPatch((0.602, 0.105), 0.244, 0.11, boxstyle="round,pad=0,rounding_size=0.03",
+                                    fc=BADGE, ec="none", zorder=5))
+        ax.text(0.724, 0.16, "mm", ha="center", va="center", color=BADGE_TEXT, fontsize=4.6,
+                fontweight="bold", family="DejaVu Sans", zorder=6)
+        ax = fig.add_axes(DISH_MM)              # the dish, scaled down (line widths stay as they are)
+        ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.axis("off"); ax.patch.set_alpha(0)
     y = np.linspace(-0.38, 0.38, 80)
     x = 0.16 + 1.25 * y ** 2                    # reflector, concave to the right
     outer = np.c_[x, 0.5 + y]
@@ -42,20 +53,6 @@ def draw(size: int, moon: bool = False, mm: bool = False) -> bytes:
                          fc="#f2a900", ec="none"))
     ax.add_patch(Polygon([[xf + 0.10, 0.47], [xf + 0.10, 0.53], [xf + 0.17, 0.53], [xf + 0.17, 0.47]], closed=True,
                          fc="#f2a900", ec="none"))
-    if mm and WAVE and size >= 32:
-        t = np.linspace(0, 1, 200)
-        ax.plot(0.50 + 0.40 * t, 0.85 + 0.045 * np.sin(2 * np.pi * 4.5 * t), color=BADGE, lw=2.2,
-                solid_capstyle="round")
-    if mm:                                      # «mm» badge, so it is not mistaken for FeedLab or FeedLab LSC
-        if size >= 32:
-            # sizes in points on a 1-inch figure (72 pt = whole icon), so the badge scales with the icon
-            ax.add_patch(FancyBboxPatch((0.14, 0.06), 0.80, 0.34, boxstyle="round,pad=0,rounding_size=0.08",
-                                        fc=BADGE, ec="#12324f", lw=1.2, zorder=5))
-            ax.text(0.54, 0.225, BADGE_LABEL, ha="center", va="center", color=BADGE_TEXT, fontsize=22,
-                    fontweight="bold", family="DejaVu Sans", zorder=6)
-        else:                                   # too small for letters: a coloured band at the bottom
-            ax.add_patch(FancyBboxPatch((0.04, 0.04), 0.92, 0.22, boxstyle="round,pad=0,rounding_size=0.08",
-                                        fc=BADGE, ec="none", zorder=5))
     buf = io.BytesIO()
     fig.savefig(buf, format="png", dpi=size, transparent=True)
     plt.close(fig)
