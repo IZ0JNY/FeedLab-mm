@@ -1,4 +1,4 @@
-"""Waveguide helpers: cutoff, guide wavelength, standard sizes for 10-134 GHz."""
+"""Waveguide helpers: cutoff, guide wavelength, standard sizes for 10-241 GHz."""
 from __future__ import annotations
 
 import math

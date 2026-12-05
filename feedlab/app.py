@@ -927,7 +927,7 @@ def _diag_dialog():
 with st.sidebar:
     st.title(f"📡 FeedLab {feedlab.__version__}")
     st.subheader("Laboratorio di Progettazione di feed/illuminatori a microonde")
-    st.caption("10–134 GHz · Software progettato da Ivan IZ0JNY")
+    st.caption("10–241 GHz · Software progettato da Ivan IZ0JNY")
     _bands = list(BANDS) + ["Altra frequenza…"]
     band = st.selectbox("Banda", _bands, index=None, placeholder="Seleziona frequenza", key="band_sel")
     if band is None:
