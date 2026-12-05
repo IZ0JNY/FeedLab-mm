@@ -13,6 +13,6 @@ ENTRIES = [
     ('FeedLab mm chiuso: puoi chiudere questa scheda del browser.', 'FeedLab mm closed: you can close this browser tab.'),
     ('**FeedLab mm {new}** è disponibile (stai usando la {cur}).', '**FeedLab mm {new}** is available (you are using {cur}).'),
     ('Versione FeedLab mm:', 'FeedLab mm version:'),
-    ('progetto a {f:g} GHz: fuori dalle bande di mmFeedLab (i progetti a 1.3, 2.4, 3.4 e 5.7 GHz si aprono con FeedLab cm)',
-     'project at {f:g} GHz: outside the mmFeedLab bands (1.3, 2.4, 3.4 and 5.7 GHz projects open in FeedLab cm)'),
+    ('progetto a {f:g} GHz: fuori dalle bande di mm-FeedLab (i progetti a 1.3, 2.4, 3.4 e 5.7 GHz si aprono con FeedLab cm)',
+     'project at {f:g} GHz: outside the mm-FeedLab bands (1.3, 2.4, 3.4 and 5.7 GHz projects open in FeedLab cm)'),
 ]
