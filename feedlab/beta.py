@@ -20,11 +20,11 @@ from . import __version__
 BETA = False
 EXPIRY = False                                              # no 30-day limit (since 0.4.15)
 VALID_DAYS = 30
-RELEASES_URL = "https://github.com/IZ0JNY/FeedLab/releases"
+RELEASES_URL = "https://github.com/IZ0JNY/FeedLab-mm/releases"
 
 
 def _file():
-    from .openems_local import config_dir
+    from feedlab_core.openems_local import config_dir
     return config_dir() / "beta.json"
 
 

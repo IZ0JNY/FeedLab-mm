@@ -20,14 +20,14 @@ import streamlit.components.v1 as _components
 
 import feedlab
 from feedlab import credits as _credits_mod
-from feedlab import filenames as _filenames
+from feedlab_core import filenames as _filenames
 from feedlab import outdir as _outdir
-from feedlab import sim_export as _sim_export
+from feedlab_core import sim_export as _sim_export
 
-from feedlab import i18n
+from feedlab_core import i18n
 from feedlab import diagnostics as _diag
-from feedlab import section_marks
-from feedlab import flanges as flanges_mod
+from feedlab_core import section_marks
+from feedlab_core import flanges as flanges_mod
 
 _diag.setup()                     # log file of the errors (also when app.py runs without feedlab_main.py)
 
@@ -61,9 +61,9 @@ def _orbit_patch():
 
 _orbit_patch()
 
-from feedlab import (app_openems, cad, dishes, drawing, efficiency, explore, materials, plate, geometry, modematch, noise, openems_local, openems_sim, patterns, tolerance,
-                     reflector, wizard)
-from feedlab.waveguide import HAM_BANDS_GHZ, wavelength_mm
+from feedlab import app_openems
+from feedlab_core import cad, dishes, drawing, efficiency, explore, materials, plate, geometry, modematch, noise, openems_local, openems_sim, patterns, tolerance, reflector, wizard
+from feedlab_core.waveguide import HAM_BANDS_GHZ, wavelength_mm
 
 S = st.session_state
 
@@ -76,12 +76,12 @@ def _fragment(fn):
 if "lang" not in S:
     S.lang = i18n.default_lang()
 i18n.set_lang(S.lang)
-st.set_page_config(page_title="FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde", page_icon="📡", layout="wide")
+st.set_page_config(page_title="FeedLab mm — Laboratorio di Progettazione di feed/illuminatori a microonde", page_icon="📡", layout="wide")
 from feedlab import beta as _beta
 _bst = _beta.status()
 if _bst["expiry"]:                                 # 30-day test builds only (off since 0.4.15)
     if _bst["expired"]:
-        st.error(f"⛔ FeedLab {feedlab.__version__} BETA TEST: la versione di prova è scaduta "
+        st.error(f"⛔ FeedLab mm {feedlab.__version__} BETA TEST: la versione di prova è scaduta "
                  f"(valida {_beta.VALID_DAYS} giorni dall'installazione). Scarica la versione aggiornata.")
         st.link_button("⬇️ Scarica l'ultima versione", _beta.RELEASES_URL)
         st.stop()
@@ -90,7 +90,7 @@ if _bst["expiry"]:                                 # 30-day test builds only (of
 
         @_st.dialog("🧪 BETA TEST")
         def _beta_popup():
-            st.markdown(f"**FeedLab {feedlab.__version__} BETA TEST**")
+            st.markdown(f"**FeedLab mm {feedlab.__version__} BETA TEST**")
             st.write(_T("Versione di prova valida {n} giorni dall'installazione.", n=_beta.VALID_DAYS))
             _c1, _c2 = st.columns(2)
             _c1.metric("Giorni rimasti", _bst["days_left"])
@@ -109,7 +109,7 @@ if "update_info" not in S:                         # new version on GitHub: chec
 
         @_st.dialog(i18n.tr("🆕 Nuova versione disponibile"), width="large")
         def _update_popup():
-            st.markdown(_T("**FeedLab {new}** è disponibile (stai usando la {cur}).", new=_upd["version"],
+            st.markdown(_T("**FeedLab mm {new}** è disponibile (stai usando la {cur}).", new=_upd["version"],
                            cur=feedlab.__version__))
             st.markdown(f"**{i18n.tr('Cosa c’è di nuovo')}**")
             _st.markdown(_upd["notes"] or i18n.tr("Vedi le note di rilascio su GitHub."))   # already in the right language
@@ -231,7 +231,7 @@ def _rect_input_info(geo) -> str:
     wg = geo.params.get("wg")
     fl = None
     if wg:
-        from feedlab import flanges as _fl
+        from feedlab_core import flanges as _fl
         fl = _fl.FLANGES.get(wg)
     if geo.kind == "rect_horn":
         if fl is None:
@@ -264,7 +264,7 @@ def _plate_rf_now(geo, wg):
     NOW. Both the mounting tab and the plate tab read it, before their widgets, so neither ever uses the Ø or the
     radius of a previous band, feed or waveguide (the mounting tab comes first in the page: it used to get the plate
     of the previous run → "below cutoff" at 24 GHz after two quick band changes, Ivan 2026-12-03)."""
-    from feedlab.waveguide import RECT_WG as _rw
+    from feedlab_core.waveguide import RECT_WG as _rw
     dc0 = float(round(2 * geo.r_input, 3))
     if S.get("plate_w_dcirc_src") != dc0:
         if S.get("plate_w_dcirc_src") is not None or "plate_w_dcirc" not in S:   # None: a project's Ø stays
@@ -286,7 +286,7 @@ def _plate_rf_sync(geo):
     previous band (check 1.0.4)."""
     wg = S.get("wr_wg")
     if wg and not isinstance(geo, geometry.RectHornGeometry):
-        from feedlab.waveguide import RECT_WG as _rw
+        from feedlab_core.waveguide import RECT_WG as _rw
         if wg in _rw:
             _plate_rf_now(geo, wg)
 
@@ -466,7 +466,7 @@ def model3d_fig(geo, cut: bool):
             v = None
     if v is None:
         v, f = cad.profile_mesh(geo, n_phi=64, cut_deg=90 if cut else 0)
-    from feedlab import view3d
+    from feedlab_core import view3d
     fig = go.Figure(go.Mesh3d(x=v[:, 0], y=v[:, 1], z=v[:, 2], i=f[:, 0], j=f[:, 1], k=f[:, 2],
                               **view3d.surface(v, f, materials.color(S.get("material", "")), (1.25, 1.25, 0.9))))
     e = view3d.edge_trace(v, f)
@@ -900,7 +900,7 @@ def _diag_dialog():
 
 
 with st.sidebar:
-    st.title(f"📡 FeedLab {feedlab.__version__}")
+    st.title(f"📡 FeedLab mm {feedlab.__version__}")
     st.subheader("Laboratorio di Progettazione di feed/illuminatori a microonde")
     st.caption("10–241 GHz · Software progettato da Ivan IZ0JNY")
     _bands = list(BANDS) + ["Altra frequenza…"]
@@ -908,7 +908,7 @@ with st.sidebar:
     if band is None:
         S.f_ghz = None
     elif band == "Altra frequenza…":
-        S.f_ghz = st.number_input("Frequenza (GHz)", 10.0, 260.0, float(S.get("f_other") or 10.368), 0.001,
+        S.f_ghz = st.number_input("Frequenza (GHz)", feedlab.F_MIN_GHZ, feedlab.F_MAX_GHZ, float(S.get("f_other") or 24.048), 0.001,
                                   format="%.3f", key="f_other")
     else:
         S.f_ghz = BANDS[band]
@@ -976,8 +976,8 @@ with st.sidebar:
     geometry.MOUNT.update({"wg": None, "system": "metric", "pol": "V", "plate_screw": None, "plate_t": None},
                           **(S.get("mount_cfg") or {}))
     # base of the feed: round disc or square like the waveguide flange (WR-90, WR-75, WR-42… have square flanges)
-    from feedlab import flanges as _fl
-    from feedlab.waveguide import suggest_rect_wg as _sug
+    from feedlab_core import flanges as _fl
+    from feedlab_core.waveguide import suggest_rect_wg as _sug
     # rectangular waveguide the feed is screwed to (through the λ/4 plate): the usual ones for the band
     # (10 GHz WR-90 or WR-75, 24 GHz WR-42, 47 GHz WR-22 or WR-19 …). It drives the matching plate, the flange
     # drilling and the square base.
@@ -1032,8 +1032,8 @@ with st.sidebar:
             S.pop(k, None)
     st.divider()
     if os.environ.get("FEEDLAB_DESKTOP") == "browser":
-        if st.button("⏻ Chiudi FeedLab", help="ferma il programma (le simulazioni openEMS in corso continuano)"):
-            st.write("FeedLab chiuso: puoi chiudere questa scheda del browser.")
+        if st.button("⏻ Chiudi FeedLab mm", help="ferma il programma (le simulazioni openEMS in corso continuano)"):
+            st.write("FeedLab mm chiuso: puoi chiudere questa scheda del browser.")
             os._exit(0)
     st.caption(f"Versione {feedlab.__version__}{' BETA TEST' if _bst['beta'] else ''} · © Ivan De Cesaris IZ0JNY")
     st.selectbox("Lingua / Language", list(i18n.LANGS), key="lang", format_func=lambda k: i18n.LANGS[k],
@@ -1044,7 +1044,7 @@ with st.sidebar:
         from feedlab import updates as _updates
         _u = _updates.check(feedlab.__version__, i18n.get_lang())
         if _u:
-            st.markdown(_T("**FeedLab {new}** è disponibile (stai usando la {cur}).", new=_u["version"],
+            st.markdown(_T("**FeedLab mm {new}** è disponibile (stai usando la {cur}).", new=_u["version"],
                            cur=feedlab.__version__))
             st.link_button("⬇️ Scarica la nuova versione", _u["url"])
         elif _updates.LAST_ERROR:
@@ -1129,7 +1129,7 @@ def _autosave_project():
         return
     S["_proj_auto_key"] = key
     import threading
-    from feedlab import project as _project
+    from feedlab_core import project as _project
     try:
         geo = current_geometry()
         fdd = _fd_design()
@@ -1149,8 +1149,11 @@ _autosave_project()
 
 def _apply_project(p: dict):
     """Open a project file: restore dish, band, feed, dimensions, material, illumination and mounting."""
-    from feedlab import project as _project
-    from feedlab.waveguide import suggest_rect_wg as _sug
+    from feedlab_core import project as _project
+    from feedlab_core.waveguide import suggest_rect_wg as _sug
+    _f = float(p.get("inputs", {}).get("f_ghz") or 0)
+    if not feedlab.F_MIN_GHZ <= _f <= feedlab.F_MAX_GHZ:      # outside 10-241 GHz: nothing is changed
+        raise ValueError(_T("progetto a {f:g} GHz: fuori dalla gamma di FeedLab mm (10–241 GHz)", f=_f))
     _project.apply(S, p)             # clean session first; also maps a feed type no longer in the list to its base type
     i = p["inputs"]
     f = float(i["f_ghz"])
@@ -1282,7 +1285,7 @@ with tabs[0]:
                 st.info(dish.note)
     _prio_k = "gt" if "G/T" in prio else "rx" if "RX" in prio else "gain"
     if dish is not None:
-        from feedlab import illumination as _illum
+        from feedlab_core import illumination as _illum
         _ill = _illum.setting(dish.fD, _prio_k, ill_taper if ill_mode == "taper" else None)
         # the feed follows the illumination at once: every tab builds it for this f/D
         if abs(float(S.get("fd_design") or 0) - _ill["fD_design"]) > 1e-6:
@@ -2146,7 +2149,7 @@ def _mesh_fig(v, f, title, height=430, eye=(1.4, -1.4, 0.9), far=True, holes=Non
         remap = np.full(len(v), -1)
         remap[used] = np.arange(len(used))
         v, f = v[used], remap[f]
-    from feedlab import view3d
+    from feedlab_core import view3d
     col = materials.color(S.get("material", ""))
     # smooth metal (fine mesh, smooth normals, light from the upper left) and the sharp edges as thin dark lines:
     # flat shading drew the facets of the horn as stripes and the holes were hard to see (Ivan, 2026-12-04)
@@ -2174,7 +2177,7 @@ def _mesh_fig(v, f, title, height=430, eye=(1.4, -1.4, 0.9), far=True, holes=Non
         return _far(fig)
     # camera fitted to the part: 90 % of the frame, whole (frame ≈ 0.9 : 1, half a 1500 px window: on wider
     # screens the frame is wider and the part stays whole, a little narrower than 90 %)
-    from feedlab import view3d
+    from feedlab_core import view3d
     fig.update_layout(height=height, margin=dict(l=0, r=0, t=40, b=0), title=title,
                       # no axes: their titles and ticks lie outside the part and were cut at the frame edge
                       scene=dict(xaxis_visible=False, yaxis_visible=False, zaxis_visible=False))
@@ -2230,7 +2233,7 @@ def _section_card(mounting, scheme, screw=""):
 def _assembly_detail(plv, gfeed, system=None):
     """3D detail of the mating faces: waveguide flange | plate | feed base cut through the holes, with screws,
     threads and hole axes, and the hole-by-hole check that the three parts match."""
-    from feedlab import assembly3d
+    from feedlab_core import assembly3d
     st.subheader("🔍 Dettaglio 3D dell'accoppiamento piastrina – feed")
     st.caption("Flangia della guida, piastrina e base del feed montate e tagliate a metà attraverso i fori. Filettature "
                "dei fori e viti sono disegnate col passo vero: in arancione (viti grigie) quelle che fissano feed e "
@@ -2292,7 +2295,7 @@ def _hole_caption(dia, screw, system, wg=None):
 
 def _production_check(plv, gfeed, system):
     """«Ready for production»: one verdict and, for every point, what was checked or the problem and its fix."""
-    from feedlab import production
+    from feedlab_core import production
     items = production.check(plv, gfeed, i18n.tr, inch=system == "imperial")
     if not items:
         S.pop("production_check", None)
@@ -2374,8 +2377,8 @@ def _quote_section(plv, gfeed):
     """Indicative CNC cost of feed + plate (offline, from the 3D model), the package for a real quote and the
     online workshops to send it to. Nothing is uploaded by FeedLab (Ivan, 2026-12-04: no service names in the
     estimate, only suggested sites with their location)."""
-    from feedlab import cnc_services, costing
-    from feedlab import report as _rep
+    from feedlab_core import cnc_services, costing
+    from feedlab_core import report as _rep
     with st.container(border=True):
         st.subheader("💶 Quanto costa farlo? STIMA del prezzo e preventivo")
         st.caption("Stima calcolata da FeedLab sul modello 3D. Per il prezzo vero carica il pacchetto qui sotto sul sito "
@@ -2450,7 +2453,7 @@ def _quote_section(plv, gfeed):
 
 def _screw_advice(plv, gfeed, d, system):
     """Recommended screws with their commercial length (the same ones drawn in the 3D detail), for every scheme."""
-    from feedlab import assembly3d
+    from feedlab_core import assembly3d
     if plv.mount is None or getattr(gfeed, "mount", None) is None:
         return
     stk = assembly3d.stack(plv, gfeed)
@@ -2491,7 +2494,7 @@ def _screw_advice(plv, gfeed, d, system):
 with tabs[6], contextlib.suppress(_Skip):
     _need()
     st.header("Montaggio sulla guida d'onda")
-    from feedlab import flanges, holes3d, mounting
+    from feedlab_core import flanges, holes3d, mounting
     geo = current_geometry()
     wg = S.get("wr_wg")
     if isinstance(geo, geometry.RectHornGeometry):
@@ -2552,7 +2555,7 @@ with tabs[6], contextlib.suppress(_Skip):
             # one long list split in sub-menus (Ivan, 2026-12-04): feed-base holes | waveguide → plate screws |
             # plate → feed screws (or alignment pins) | plate size. Small sketches beside each choice show what
             # changes from one option to another (mount_minis).
-            from feedlab import mount_minis as _mm
+            from feedlab_core import mount_minis as _mm
             _adv_tabs_css()
             if d["holes"]:
                 st.caption("Le opzioni sono divise in schede: clicca su un titolo per aprirla.")
@@ -2621,7 +2624,7 @@ with tabs[6], contextlib.suppress(_Skip):
                                                      value=d["plate_tap"], key=f"adv_ptap_{k_}")
                         _mini(_mm, [(True, "Filettati nella piastrina", _mm.plate_tap(True)),
                                     (False, "Passanti nella piastrina", _mm.plate_tap(False))], bool(d["plate_tap"]), where=_cr)
-                    from feedlab.assembly3d import guide_thickness as _gth   # every scheme: screw lengths depend on it
+                    from feedlab_core.assembly3d import guide_thickness as _gth   # every scheme: screw lengths depend on it
                     d["guide_t"] = st.number_input(
                         "Spessore della flangia della guida esterna (mm, misura la tua)", 1.0, 30.0,
                         float(_gth(_scr)), 0.1, key=f"adv_gt_{wg}",
@@ -2764,7 +2767,7 @@ with tabs[7], contextlib.suppress(_Skip):
     st.caption("Il feed a simmetria circolare irradia la polarizzazione lineare imposta dall'orientamento della guida WR: "
                "il campo E è parallelo al lato corto 'b'. Metodo: design guide OE2IGL (openEMS), ottimizzazione HB9PZK.")
     geo = current_geometry()
-    from feedlab.waveguide import RECT_WG, suggest_rect_wg
+    from feedlab_core.waveguide import RECT_WG, suggest_rect_wg
     if isinstance(geo, geometry.RectHornGeometry):
         st.info(_rect_input_info(geo))
     else:
@@ -2784,7 +2787,7 @@ with tabs[7], contextlib.suppress(_Skip):
         rr = c4.number_input("Raggio angoli apertura (mm)", 0.0, 5.0, step=0.05,
                              key="plate_w_rr", help="raggio della fresa: angoli arrotondati compensati sulla larghezza (HB9PZK)")
         opt = st.checkbox("Versione ottimizzata (b e spessore corretti con openEMS)", True, key="plate_w_opt")
-        from feedlab import flanges
+        from feedlab_core import flanges
         S["plate_rf"] = ("V" if pol_ == "Verticale" else "H", float(dcirc), float(rr), bool(opt))
         _mu = S.get("mount_ui") or {}
         holes_on, system = bool(_mu.get("holes")), _mu.get("system", "metric")
@@ -2933,7 +2936,7 @@ with tabs[7], contextlib.suppress(_Skip):
             v1.plotly_chart(fig, width="stretch")
             try:                                      # 3D model of the plate (same solid as the STEP file)
                 pv, pf = plate.mesh(pl)
-                from feedlab import holes3d as _h3
+                from feedlab_core import holes3d as _h3
                 _sys = S.get("mount_sys") or "metric"
                 # same look and behaviour as the mounting tab: smooth metal, edges, holes with their tooltip, 90 %
                 v2.plotly_chart(_mesh_fig(pv, pf, i18n.tr("Vista 3D della piastrina"), 460, (1.2, -1.4, 1.1), far=False,
@@ -2964,7 +2967,7 @@ with tabs[7], contextlib.suppress(_Skip):
                             st.info(_n)
                 try:
                     bv, bf = cad.mesh(_gb)                 # whole feed, base drilled like the plate
-                    from feedlab import holes3d as _h3
+                    from feedlab_core import holes3d as _h3
                     # the whole feed, base down, like the mounting tab: smooth metal, edges, holes with their tooltip,
                     # 90 % of the frame; wheel scrolls the page, Ctrl + wheel zooms (Ivan, 2026-12-04)
                     st.plotly_chart(_mesh_fig(bv, bf, i18n.tr("Feed: in basso la base (faccia verso la piastrina, z = 0) "
@@ -2989,7 +2992,7 @@ with tabs[7], contextlib.suppress(_Skip):
 @_fragment
 def _compare_section():
     """📊 Several project files side by side: table, E/H patterns, S11 and efficiency factors (no recalculation)."""
-    from feedlab import compare as _cmp
+    from feedlab_core import compare as _cmp
     st.subheader("📊 Confronta progetti")
     st.caption("Metti a confronto due o più file di progetto (.json), anche fatti con f/D, frequenze o parabole diverse: "
                "FeedLab usa i risultati salvati nei file, senza ricalcolare.")
@@ -2998,7 +3001,7 @@ def _compare_section():
     entries, errs = [], []
     if use_cur and not _missing():
         try:
-            from feedlab import project as _project
+            from feedlab_core import project as _project
             _sig = repr(_project_snapshot())
             if S.get("cmp_cur_sig") != _sig:          # the open design is computed again only when it changed
                 S["cmp_cur_data"] = _project.build(_project_snapshot(), current_geometry(), _fd_design())
@@ -3098,7 +3101,7 @@ with tabs[10]:
     if _missing():
         st.info(_T("Per iniziare seleziona: {m}.", m=", ".join(i18n.tr(x) for x in _missing())))
     else:
-        from feedlab import project as _project, report as _report
+        from feedlab_core import project as _project, report as _report
         # 1) mechanical feasibility (moved here from the Assembly tab in 1.1.0), 2) the files, 3) the price estimate
         if len(_QUOTE_PARTS) == 3:
             try:
@@ -3259,7 +3262,7 @@ with tabs[10]:
         def _open_cb():
             """Runs before the widgets are drawn: only here their values (band, material…) may be set."""
             try:
-                from feedlab import project as _project
+                from feedlab_core import project as _project
                 _apply_project(_project.load(S["proj_up"].getvalue()))
                 S["proj_msg"] = ("ok", None)
             except _project.RetiredFeedError as e:
@@ -3296,7 +3299,7 @@ with tabs[10]:
 
             def _open_recent_cb():
                 try:
-                    from feedlab import project as _project
+                    from feedlab_core import project as _project
                     f = _recent[S["proj_recent"]][0]
                     _apply_project(_project.load(f.read_bytes()))
                     S["proj_msg_mine"] = ("ok", None)
@@ -3337,7 +3340,7 @@ with tabs[10]:
 
             def _pub_open_cb():
                 try:
-                    from feedlab import project as _project
+                    from feedlab_core import project as _project
                     _apply_project(_project.load(_pub.download(S["pub_list"][S["pub_pick"]]["path"])))
                     S["proj_msg_pub"] = ("ok", None)
                 except _project.RetiredFeedError as e:

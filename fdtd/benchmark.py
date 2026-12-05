@@ -17,7 +17,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fdtd_eval as fe  # noqa: E402
 
-from feedlab import geometry  # noqa: E402
+import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = FeedLab mm)
+from feedlab_core import geometry  # noqa: E402
 
 RESULTS = Path(__file__).resolve().parent / "results"
 DEFAULT = ["w2imu", "iz0jny", "skobelev", "w2imu_oe2igl", "axial_corrugated", "pickett_potter"]

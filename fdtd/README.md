@@ -56,7 +56,7 @@ A 16 celle/λ (prima della 0.4.29): W2IMU 29 s, Axial Corrugated 95 s (4 core). 
 
 Per ciascuna frequenza f0·(1−b), f0, f0·(1+b) (b = 2 % di default), dal campo lontano openEMS (NF2FF):
 
-η(f) = spillover × taper × fase × cross-pol (Kildal/W1GHZ, `feedlab.efficiency`) × (1 − |S11(f)|²)
+η(f) = spillover × taper × fase × cross-pol (Kildal/W1GHZ, `feedlab_core.efficiency`) × (1 − |S11(f)|²)
 
 con il feed in **un solo** centro di fase, trovato a f0 e tenuto fisso in banda. FOM = media di η(f),
 meno 0.01 per ogni dB di S11 sopra −20 dB e per ogni λ di lunghezza oltre 12 λ. Il blocking non è incluso

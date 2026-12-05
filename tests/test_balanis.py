@@ -4,8 +4,8 @@ import math
 import numpy as np
 import pytest
 
-from feedlab import balanis as B
-from feedlab import efficiency, horns, patterns, reflector
+from feedlab_core import balanis as B
+from feedlab_core import efficiency, horns, patterns, reflector
 
 
 @pytest.mark.parametrize("n", [2, 4, 6, 8])

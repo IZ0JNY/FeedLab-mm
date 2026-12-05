@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from feedlab import compare, i18n
+from feedlab_core import compare, i18n
 
 ROOT = Path(__file__).resolve().parent.parent
 P = ROOT / "projects" / "fD0.40"

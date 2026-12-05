@@ -40,7 +40,7 @@ fi
 PY=$(readlink -f "$PY")
 PYHOME=$(cd "$(dirname "$PY")/.." && pwd)
 PYVER=$("$PY" -c 'import sys; print("%d.%d" % sys.version_info[:2])')
-echo "FeedLab $VERSION  -  Python $("$PY" -c 'import platform; print(platform.python_version())') da $PYHOME"
+echo "FeedLab mm $VERSION  -  Python $("$PY" -c 'import platform; print(platform.python_version())') da $PYHOME"
 
 STAGE="$ROOT/build/linux/root"
 DEST="$STAGE/opt/feedlab"
@@ -71,6 +71,7 @@ rm -rf "$SP/bin"
 # 3. the app (the manual's sources and the web site stay in the repository, as on Windows)
 mkdir -p "$DEST/app"
 cp -r "$ROOT/feedlab" "$ROOT/.streamlit" "$ROOT/docs" "$DEST/app/"
+cp -r "$ROOT/core/feedlab_core" "$DEST/app/"          # the engine shared by the FeedLab programs (submodule core/)
 rm -rf "$DEST/app/docs/manual/img" "$DEST/app/docs/manual/tools" "$DEST/app/docs/web"
 cp "$ROOT/feedlab_main.py" "$ROOT/README.md" "$ROOT/LICENSE" "$DEST/app/"
 cp "$ROOT/LICENSE" "$DEST/"
@@ -132,13 +133,13 @@ if [ "$APPIMAGE" = 1 ]; then
       "https://github.com/AppImage/appimagetool/releases/download/$APPIMAGETOOL_VERSION/appimagetool-x86_64.AppImage"
     chmod +x "$TOOL"
   fi
-  APPDIR="$ROOT/build/linux/FeedLab.AppDir"
+  APPDIR="$ROOT/build/linux/FeedLab-mm.AppDir"
   cp -a "$DEST" "$APPDIR"
   printf '%s\n' '#!/bin/sh' 'HERE=$(dirname "$(readlink -f "$0")")' 'exec "$HERE/bin/feedlab" "$@"' > "$APPDIR/AppRun"
   chmod 755 "$APPDIR/AppRun"
   cp "$ROOT/linux/feedlab.desktop" "$APPDIR/feedlab.desktop"
   ln -s feedlab.png "$APPDIR/.DirIcon"
-  NAME="FeedLab-$VERSION-x86_64.AppImage"
+  NAME="FeedLab-mm-$VERSION-x86_64.AppImage"
   # APPIMAGE_EXTRACT_AND_RUN: appimagetool itself runs without FUSE (containers, CI)
   ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$TOOL" --no-appstream "$APPDIR" "$DIST/$NAME"
   FILES+=("$NAME")

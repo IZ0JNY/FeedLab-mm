@@ -7,7 +7,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_production import _build, _no_mount  # noqa: E402,F401  (fixture reused)
 
-from feedlab import drawing, flanges, geometry, waveguide  # noqa: E402
+from feedlab import waveguide  # noqa: E402
+from feedlab_core import drawing, flanges, geometry
 
 F = 241.92
 
@@ -47,7 +48,7 @@ def test_only_w2imu_and_skobelev_at_241():
     """Ivan, 2026-12-05: «per ora a 241 GHz metti solo W2IMU e Skobelev»."""
     assert set(geometry.feeds_for(F)) == {"w2imu", "w2imu_oe2igl", "large_w2imu", "skobelev"}
     assert geometry.feeds_for(134.928) == list(geometry.FEED_TYPES)
-    from feedlab import wizard
+    from feedlab_core import wizard
     assert wizard.recommend(wizard.dish_from_prime(300, 0.4), F, quick_sim=False) == []   # deep dish: none
     d = wizard.dish_from_prime(300, 0.7)
     kinds = {c.kind for c in wizard.recommend(d, F, quick_sim=False)}

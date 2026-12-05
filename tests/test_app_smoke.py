@@ -60,7 +60,7 @@ def test_app_runs_without_openems(isolated):
 
 
 def test_app_with_openems_and_results(isolated, monkeypatch):
-    from feedlab import geometry, openems_local, openems_sim
+    from feedlab_core import geometry, openems_local, openems_sim
     monkeypatch.setenv("PYTHONPATH", os.pathsep.join([str(FAKE), str(ROOT)]))
     root = isolated / "oems" / "openEMS"
     root.mkdir(parents=True)
@@ -83,11 +83,12 @@ def test_app_with_openems_and_results(isolated, monkeypatch):
     assert "Centro di fase" in labels and "G/T" in labels
 
 
-def test_mesh_convergence_at_10ghz(isolated):
-    """0.4.30: choosing Mesh convergence at 10.368 GHz raised an error (default 75 cells/λ not among the options)."""
+def test_mesh_convergence_options(isolated):
+    """0.4.30: choosing Mesh convergence raised an error (default 75 cells/λ not among the options; found at 10 GHz,
+    which FeedLab mm no longer has: checked at 24 GHz)."""
     at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
     at.run()
-    _start(at, "10.368")
+    _start(at, "24.048")
     next(r for r in at.radio if r.label == "Tipo di analisi").set_value("Convergenza della mesh").run()
     assert not at.exception, _errors(at)
     ms = next(m for m in at.multiselect if m.label == "Celle per λ")
@@ -106,7 +107,7 @@ def test_app_runs_in_every_language(isolated, lang):
 
 def test_square_base_choice_in_sidebar(isolated):
     """At 24 GHz the sidebar offers the square base (WR-42 flange, 22.41 mm); the feed is rebuilt with it."""
-    from feedlab import geometry
+    from feedlab_core import geometry
     at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
     at.run()
     band = next(s for s in at.selectbox if s.label == "Banda")
@@ -119,14 +120,14 @@ def test_square_base_choice_in_sidebar(isolated):
     geometry.BASE.update({"shape": "round", "wg": None})
 
 
-@pytest.mark.parametrize("band,guides,square", [("10.368", ["WR-90", "WR-75"], True), ("24.048", ["WR-42"], True),
+@pytest.mark.parametrize("band,guides,square", [("24.048", ["WR-42"], True),
                                                 ("47.088", ["WR-22", "WR-19"], False), ("76.032", ["WR-12", "WR-10"], False),
                                                 ("122.25", ["WR-8", "WR-6"], False), ("134.928", ["WR-8", "WR-6"], False),
                                                 ("241.92", ["WR-4", "WR-3"], False)])
 def test_waveguide_choice_per_band(isolated, band, guides, square):
     """One waveguide choice in the sidebar, limited to the usual guides of the band: it sizes the matching plate
     (circular → WR) and, for square flanges, allows the square base."""
-    from feedlab import geometry
+    from feedlab_core import geometry
     at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
     at.run()
     _start(at, band)
@@ -155,7 +156,7 @@ def test_dimension_edit_with_apply_button(isolated):
 
 def test_square_flange_feed_counterbore_in_plate_tab(isolated):
     """24 GHz, WR-42, square base: every assembly scheme builds feed and plate without errors (0.4.17 'max() … empty')."""
-    from feedlab import geometry
+    from feedlab_core import geometry
     at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
     at.run()
     _start(at)
@@ -223,10 +224,10 @@ def test_lab_taper_slider_follows_and_drives_the_wizard(isolated):
     assert at.slider(key="lab_ill_taper").value == 9.0
 
 
-@pytest.mark.parametrize("band,square", [("10.368", True), ("24.048", True), ("47.088", False)])
-def test_base_default_square_at_10_and_24_ghz(isolated, band, square):
-    """Feed base: just "Circolare" / "Quadrata"; square by default with the square flanges (10, 24 GHz), round from 47."""
-    from feedlab import geometry
+@pytest.mark.parametrize("band,square", [("24.048", True), ("47.088", False)])
+def test_base_default_square_at_24_ghz(isolated, band, square):
+    """Feed base: just "Circolare" / "Quadrata"; square by default with the square flange (24 GHz), round from 47."""
+    from feedlab_core import geometry
     at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
     at.run()
     _start(at, band)
@@ -294,7 +295,7 @@ def test_simple_horns_not_in_feed_list(isolated, monkeypatch, lang):
 
 
 def _project_file(f, kind, dish, material, wg, plate_rf, wall=None, over=None):
-    from feedlab import geometry, project
+    from feedlab_core import geometry, project
     S = {"f_ghz": f, "dish": dish, "feed_kind": kind, "material": material, "overrides": {kind: dict(over or {})},
          "wr_wg": wg, "plate_rf": plate_rf, "wall": wall, "fd_design": None}
     geo = geometry.build(kind, f, fD=dish.fD, wall=wall, **dict(over or {}))
@@ -316,7 +317,7 @@ def _open(at, monkeypatch, data):
 def test_second_project_does_not_keep_data_of_the_first(isolated, monkeypatch):
     """Opening a project after another one (or after working on a design) starts from a clean session: dish,
     dimensions, wall, base, plate and fields come from the new file only, never from the design open before."""
-    from feedlab import wizard
+    from feedlab_core import wizard
     at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
     at.run()
     _start(at, feed="iz0jny")                          # catalogue dish chosen in the wizard, 24 GHz
@@ -328,9 +329,9 @@ def test_second_project_does_not_keep_data_of_the_first(isolated, monkeypatch):
     assert at.session_state["wall"] == 1.5 and at.session_state["plate_rf"][0] == "H"
 
     big = wizard.dish_from_prime(1200, 0.38)
-    _open(at, monkeypatch, _project_file(10.368, "skobelev", big, "Alluminio 6082/6061 T6", "WR-90", ("V", 21.0, 1.5, True)))
+    _open(at, monkeypatch, _project_file(47.088, "skobelev", big, "Alluminio 6082/6061 T6", "WR-22", ("V", 4.7, 0.0, True)))
     ss = at.session_state
-    assert ss["f_ghz"] == 10.368 and ss["feed_kind"] == "skobelev" and ss["material"] == "Alluminio 6082/6061 T6"
+    assert ss["f_ghz"] == 47.088 and ss["feed_kind"] == "skobelev" and ss["material"] == "Alluminio 6082/6061 T6"
     assert ss["dish"].D_mm == 1200 and abs(ss["dish"].fD - 0.38) < 1e-9     # not the dish left in the wizard
     assert not ss["wall"] and ("base_t" not in ss or ss["base_t"] is None) and ss["overrides"] == {"skobelev": {}}
     assert ss["plate_rf"][0] == "V" and ss["plate_w_pol"] == "Verticale"
@@ -371,18 +372,18 @@ def test_project_outputs_saved_to_output_folder(isolated, monkeypatch):
 
 
 def test_band_change_after_opening_a_project_redesigns_the_feed(isolated, monkeypatch):
-    """A 10 GHz project opened, then 47 GHz chosen: the 10 GHz dimensions must not stay with the new frequency
+    """A 24 GHz project opened, then 47 GHz chosen: the 24 GHz dimensions must not stay with the new frequency
     (Ivan: you could not tell whether the dimensions came from the project or from the band). The sidebar says
     where the dimensions come from, and after the band change that they were recomputed."""
-    from feedlab import geometry, wizard
+    from feedlab_core import geometry, wizard
     at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
     at.run()
     _start(at)
-    over = {"pitch": 9.45}
-    _open(at, monkeypatch, _project_file(10.368, "axial_corrugated", wizard.dish_from_prime(1200, 0.45),
-                                         "Alluminio 6082/6061 T6", "WR-90", ("V", 21.0, 1.5, True), wall=3.0, over=over))
+    over = {"pitch": 3.9}
+    _open(at, monkeypatch, _project_file(24.048, "axial_corrugated", wizard.dish_from_prime(1200, 0.45),
+                                         "Alluminio 6082/6061 T6", "WR-42", ("V", 9.48, 0.0, True), wall=3.0, over=over))
     assert at.session_state["overrides"] == {"axial_corrugated": over}
-    assert any("Quote dal progetto aperto" in i.value and "10.368 GHz" in i.value for i in at.info)
+    assert any("Quote dal progetto aperto" in i.value and "24.048 GHz" in i.value for i in at.info)
     b = at.selectbox(key="band_sel")
     b.select(next(o for o in b.options if o.startswith("47.088"))).run()
     assert not at.exception, _errors(at)
@@ -390,6 +391,56 @@ def test_band_change_after_opening_a_project_redesigns_the_feed(isolated, monkey
     assert ss["f_ghz"] == 47.088 and ss["overrides"] == {} and not ss["wall"]
     assert not any("Quote dal progetto aperto" in i.value for i in at.info)
     assert any("progetto scaricato, quote ricalcolate per 47.088 GHz" in w.value for w in at.warning)
-    old = geometry.build("axial_corrugated", 10.368, fD=0.45, wall=3.0, **over)
+    old = geometry.build("axial_corrugated", 24.048, fD=0.45, wall=3.0, **over)
     txt = " ".join(m.value for m in at.markdown)
-    assert "Lunghezza totale" in txt and f"{old.length:.2f} mm" not in txt   # not the 10 GHz feed any more
+    assert "Lunghezza totale" in txt and f"{old.length:.2f} mm" not in txt   # not the 24 GHz feed any more
+
+
+def test_10ghz_project_opens(isolated, monkeypatch):
+    """The 10 GHz band stays in FeedLab mm (Ivan, 2026-12-05): a 10 GHz project of FeedLab opens normally."""
+    from feedlab import public_projects
+    from feedlab_core import wizard
+    at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
+    at.run()
+    _start(at)
+    data = _project_file(10.368, "skobelev", wizard.dish_from_prime(1200, 0.38), "Alluminio 6082/6061 T6", "WR-90",
+                         ("V", 21.0, 1.5, True))
+    monkeypatch.setattr(public_projects, "download", lambda path, *a, **k: data)
+    monkeypatch.setattr(public_projects, "list_projects",
+                        lambda *a, **k: [{"path": "projects/x.feedlab.json", "name": "x", "folder": ""}])
+    at.button(key="pub_list_btn").click().run()
+    at.button(key="pub_open").click().run()
+    assert not at.exception, _errors(at)
+    assert not at.error, [e.value for e in at.error]
+    assert at.session_state["f_ghz"] == 10.368 and at.session_state["feed_kind"] == "skobelev"
+    assert at.session_state["band_sel"] == "10.368 GHz (not mm-band)"
+
+
+def test_project_out_of_range_is_not_opened(isolated, monkeypatch):
+    """A project outside 10-241 GHz is refused with a clear message and the design on screen stays as it was."""
+    from feedlab import public_projects
+    from feedlab_core import wizard
+    at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
+    at.run()
+    _start(at)
+    data = _project_file(5.76, "skobelev", wizard.dish_from_prime(1200, 0.38), "Alluminio 6082/6061 T6", "WR-90",
+                         ("V", 21.0, 1.5, True))
+    monkeypatch.setattr(public_projects, "download", lambda path, *a, **k: data)
+    monkeypatch.setattr(public_projects, "list_projects",
+                        lambda *a, **k: [{"path": "projects/x.feedlab.json", "name": "x", "folder": ""}])
+    at.button(key="pub_list_btn").click().run()
+    at.button(key="pub_open").click().run()
+    assert not at.exception, _errors(at)
+    assert any("5.76 GHz" in e.value and "10–241 GHz" in e.value for e in at.error), [e.value for e in at.error]
+    assert at.session_state["f_ghz"] == 24.048 and at.session_state["feed_kind"] == "w2imu"
+
+
+def test_band_menu_10ghz_last(isolated):
+    """FeedLab mm: the millimetre bands first, 10 GHz last as «not mm-band», always selectable."""
+    at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
+    at.run()
+    b = next(s for s in at.selectbox if s.label == "Banda")
+    assert [o.split(" GHz")[0] for o in b.options[:-1]] == ["24.048", "47.088", "76.032", "122.25", "134.928",
+                                                             "241.92", "10.368"]
+    assert b.options[-2] == "10.368 GHz (not mm-band)"
+    assert not at.exception, _errors(at)

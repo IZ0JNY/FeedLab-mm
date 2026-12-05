@@ -3,7 +3,8 @@ Usage: python tools/synth/run_cg.py <f_ghz> <out.json> [maxiter] [popsize]"""
 import json, sys, time
 sys.path.insert(0, ".")
 from scipy.optimize import differential_evolution
-from feedlab import synth
+import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = FeedLab mm)
+from feedlab_core import synth
 
 SC = dict(dish_kind="offset", D_mm=2400, fD=0.6905, elev_deg=30, t_rx_K=90, surface_rms_mm=0.4)   # Channel Master 243
 

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from feedlab import geometry, sim_export
+from feedlab_core import geometry, sim_export
 
 FAKE = Path(__file__).resolve().parent / "fake_openems"
 KINDS = ["w2imu", "pickett_potter", "ve4ma", "chaparral", "conical", "axial_corrugated", "iz0jny"]
@@ -39,7 +39,7 @@ def test_openems_zip_with_plate_and_wr(tmp_path, sym):
     """whole stack WR | λ/4 plate | feed: rectangular TE10 port in the WR (TE01 in openEMS axes, E along x),
     plate box and the λ/4 aperture cut out; the guide in front of the port is long enough"""
     import json
-    from feedlab import openems_sim, plate
+    from feedlab_core import openems_sim, plate
     geo = geometry.build("skobelev", 10.368, fD=0.6)
     pl = openems_sim.plate_payload(plate.design_plate(10.368, "WR-90", 2 * geo.r_input, "V"))
     assert pl["wg"] == "WR-90" and pl["wr_a"] == pytest.approx(22.86) and 0 < pl["thickness"] <= pl["body_t"]

@@ -1,15 +1,21 @@
-# FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde
+# FeedLab mm — Laboratorio di Progettazione di feed/illuminatori a microonde, da 10 a 241 GHz
 
-*(repository: [IZ0JNY/FeedLab](https://github.com/IZ0JNY/FeedLab))*
+*(repository: [IZ0JNY/FeedLab-mm](https://github.com/IZ0JNY/FeedLab-mm), nato da [FeedLab](https://github.com/IZ0JNY/FeedLab) 1.1.0)*
 
-Software per **progettare e simulare illuminatori (feed) per parabole a microonde, da 10 a 241 GHz**.
+Software per **progettare e simulare illuminatori (feed) per parabole a microonde, da 10 a 241 GHz**
+(24, 47, 76, 122, 134 e 241 GHz; i 10 GHz restano disponibili, in fondo all'elenco delle bande).
+
+**Motore comune:** geometria, mode matching, openEMS, meccanica, 3D, disegni PDF/STEP e testi IT/EN sono nel
+repository [FeedLab-core](https://github.com/IZ0JNY/FeedLab-core) (pacchetto `feedlab_core`), incluso qui come
+*git submodule* nella cartella `core/`: una correzione fatta lì arriva a tutti i programmi FeedLab.
+Dopo il clone: `git submodule update --init`.
 
 Le basi di conoscenza sono:
 - il *W1GHZ Online Microwave Antenna Book* e gli articoli di Paul W1GHZ;
 - le design guide e le simulazioni openEMS/GRASP di Gerald OE2IGL;
 - la teoria classica: Kildal, Milligan, Baars, Silver, Balanis.
 
-> Stato: **v1.1.0**, software libero con licenza **GPLv3**, senza scadenza. Programma per Windows (installer, interfaccia e manuale PDF in italiano e inglese), interfaccia grafica, simulatore a mode matching, CAD/STEP, disegno PDF, catalogo parabole, materiali, piastrina WR e **deep analysis openEMS opzionale** con installazione guidata.
+> Stato: **v0.4.0 in sviluppo** (nessuna release pubblicata), software libero con licenza **GPLv3**, senza scadenza. Programma per Windows (installer, interfaccia e manuale PDF in italiano e inglese), interfaccia grafica, simulatore a mode matching, CAD/STEP, disegno PDF, catalogo parabole, materiali, piastrina WR e **deep analysis openEMS opzionale** con installazione guidata.
 
 ## Cosa fa oggi
 | Modulo | Funzioni |
@@ -112,7 +118,7 @@ pytest -q
 python examples/design_report.py
 ```
 ```python
-from feedlab import horns, patterns, efficiency
+from feedlab_core import horns, patterns, efficiency
 print(horns.skobelev(122.25, fD=0.7))
 p = patterns.circular_aperture_pattern(1.7, {"TE11": 1, "TM11": 0.2})
 print(efficiency.best_fD(p))
@@ -159,8 +165,8 @@ Prove, misure, segnalazioni e codice sono benvenuti: le regole sono in [CONTRIBU
 ## Crediti e licenze delle fonti
 - Algoritmi e dati da Paul W1GHZ (w1ghz.org). Il suo materiale è gratuito per uso radioamatoriale; per uso commerciale chiede un contributo all'ARRL Foundation.
 - Design guide di Gerald OE2IGL (wettersat.bplaced.net), incluso il *High performance axial corrugated feed* v1.4 (foglio di calcolo e presentazione, Dorsten 2026) → tipo di feed `axial_corrugated`.
-- C. A. Balanis, *Antenna Theory: Analysis and Design*, Wiley (4ª ed. 2016): formule chiuse di horn e riflettori usate come verifica (`feedlab.balanis`).
-- Flann Microwave, *Waveguide and Flange Data*; MIL-DTL-3922/67C: foratura delle flange standard (`feedlab.flanges`).
+- C. A. Balanis, *Antenna Theory: Analysis and Design*, Wiley (4ª ed. 2016): formule chiuse di horn e riflettori usate come verifica (`feedlab_core.balanis`).
+- Flann Microwave, *Waveguide and Flange Data*; MIL-DTL-3922/67C: foratura delle flange standard (`feedlab_core.flanges`).
 - Ivan IZ0JNY, feed W2IMU a 24 GHz (https://www.iz0jny.it/24ghz-feedhorn-w2imu/): schema di accoppiamento piastra WR-42 / feed, riprodotto in `tests/test_flanges.py`.
 - Jeff WA6KBL, *Easy to Manufacture and Extremely High Performance Dual Mode Feedhorns with Direct Waveguide Input For the 10GHz and 24GHz Bands*, DUBUS: criterio TM11 ≈ 15% per il Pickett-Potter (controllo in Simulazione e nei consigli del Laboratorio), avvertenza sulle quote Skobelev.
 - Sergei RW3BP, *EME antenna and Jupiter noise on 77 GHz* (EME 2014); Luis CT1DMK, *EME and Radio Astronomy*; Luis CT1DMK e Willi LX1DB, *Circular Polarized antenna feed* (5.7/10 GHz): verifiche in `tests/test_eme_refs.py`.

@@ -4,11 +4,12 @@ Texts are Italian; the streamlit proxy (`i18n.wrap`) translates them through `i1
 """
 from __future__ import annotations
 
-from . import __version__, dishes
+from . import __version__
+from feedlab_core import dishes
 
 AUTHOR = "Ivan De Cesaris, IZ0JNY"
 EMAIL = "ivan@iz0jny.it"
-REPO = "https://github.com/IZ0JNY/FeedLab"
+REPO = "https://github.com/IZ0JNY/FeedLab-mm"
 COPYRIGHT = "© 2026 Ivan De Cesaris, IZ0JNY"
 LICENSE_NAME = "GNU General Public License v3.0 o successiva (GPL-3.0-or-later)"
 LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
@@ -87,9 +88,9 @@ def issue_url(feed_kind: str = "", f_ghz=None) -> str:
     """GitHub 'new issue' page with version, system and current design filled in."""
     import platform
     from urllib.parse import urlencode
-    from . import i18n
+    from feedlab_core import i18n
     T = i18n.tr
-    body = (f"**{T('Versione FeedLab:')}** {__version__}\n**{T('Sistema:')}** {platform.system()} {platform.release()}\n"
+    body = (f"**{T('Versione FeedLab mm:')}** {__version__}\n**{T('Sistema:')}** {platform.system()} {platform.release()}\n"
             f"**{T('Feed / frequenza:')}** {feed_kind} {f_ghz if f_ghz is not None else ''} GHz\n\n"
             f"**{T('Info diagnostica:')}** {T('incolla qui il testo del pulsante 🩺 Info diagnostica (barra laterale)')}\n\n"
             f"**{T('Cosa è successo:')}**\n\n**{T('Cosa ti aspettavi:')}**\n\n**{T('Passi per riprodurre:')}**\n1. \n")
@@ -103,11 +104,12 @@ def dish_sources() -> list[str]:
 def render(st, header: bool = True) -> None:
     if header:
         st.header("ℹ️ Credits")
-    st.markdown(f"**FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde**  \n"
+    st.markdown(f"**FeedLab mm — Laboratorio di Progettazione di feed/illuminatori a microonde**  \n"
                 f"Versione **{__version__}**")
     st.markdown(f"Software sviluppato da **{AUTHOR}**  \n"
                 f"✉️ [{EMAIL}](mailto:{EMAIL}) · GitHub: [{REPO.split('//')[1]}]({REPO})")
-    from . import donate, i18n
+    from . import donate
+    from feedlab_core import i18n
     _lang = i18n.get_lang()
     if donate.account():   # «Sostieni FeedLab» box: choose the level below, then the big PayPal button above
         _key = "donate_box_tab" if header else "donate_box_dlg"

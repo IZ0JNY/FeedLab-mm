@@ -3,12 +3,12 @@
 """One openEMS evaluation of a feed geometry, with a disk cache, and the illuminator figure of merit.
 
 Figure of merit (FOM) for a dish of given (prime or offset-equivalent) f/D:
-    eta_ill(f) = spillover x taper x phase x cross-pol  (Kildal/W1GHZ, feedlab.efficiency)
+    eta_ill(f) = spillover x taper x phase x cross-pol  (Kildal/W1GHZ, feedlab_core.efficiency)
                  with the feed at ONE phase centre, found at f0 and kept for the whole band
     eta(f)     = eta_ill(f) x (1 - |S11(f)|^2)
     FOM        = mean of eta(f) over the far-field frequencies (default f0*(1-b), f0, f0*(1+b))
                  minus penalties (S11 above the limit, length above the limit).
-Everything is computed from the openEMS far field (NF2FF) of feedlab.openems_sim; nothing from the fast models.
+Everything is computed from the openEMS far field (NF2FF) of feedlab_core.openems_sim; nothing from the fast models.
 """
 from __future__ import annotations
 
@@ -24,8 +24,9 @@ from pathlib import Path
 
 import numpy as np
 
-from feedlab import deep_analysis, efficiency, openems_sim
-from feedlab.waveguide import wavelength_mm
+import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = FeedLab mm)
+from feedlab_core import deep_analysis, efficiency, openems_sim
+from feedlab_core.waveguide import wavelength_mm
 
 RUNS = Path(os.environ.get("FDTD_RUNS", Path(__file__).resolve().parent / "runs"))
 PY = os.environ.get("OPENEMS_PYTHON", "/opt/openEMS/venv/bin/python")

@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from feedlab import efficiency, farfield, patterns
+from feedlab_core import efficiency, farfield, patterns
 
 REF = patterns.circular_aperture_pattern(1.6, {"TE11": 1.0, "TM11": 0.4}, slant_radius_lambda=4.0, n_theta=181)
 
@@ -129,7 +129,8 @@ def test_swap_width_and_errors():
 def _ui_script():
     import streamlit as st
     from pathlib import Path
-    from feedlab import app_measure, geometry, wizard, patterns
+    from feedlab import app_measure
+    from feedlab_core import geometry, wizard, patterns
     data = Path(st.session_state["ff_path"]).read_bytes()
 
     class Up:
