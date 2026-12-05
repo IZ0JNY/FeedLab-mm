@@ -1,1 +1,1 @@
-verify_plate_joint.py pickett_potter:76.032:WR-12
+verify_plate_joint.py pickett_potter:122.25:WR-8
