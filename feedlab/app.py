@@ -2814,7 +2814,7 @@ with tabs[7], contextlib.suppress(_Skip):
         else:
             st.caption(i18n.tr("La piastrina della formula è calcolata per un feed perfettamente adattato: il riflesso "
                                "del feed resta tutto. Per calcolarla insieme al feed (S11 totale molto più basso): scheda "
-                               "⚡ Full-wave openEMS → Nuova analisi → «Piastrina ottimizzata con il feed»."))
+                               "🖥️ Full-wave openEMS → Nuova analisi → «Piastrina ottimizzata con il feed»."))
         _mu = S.get("mount_ui") or {}
         holes_on, system = bool(_mu.get("holes")), _mu.get("system", "metric")
         base_holes, hole_dia, thread = _mu.get("base_holes", "flange"), _mu.get("hole_dia"), _mu.get("thread")

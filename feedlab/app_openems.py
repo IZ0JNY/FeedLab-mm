@@ -399,8 +399,9 @@ def _new_section(S, geo, dish):
         return
     est = [openems_sim.mesh_estimate(g, cf) for _, g, cf in plan]
     k_time, n_cal = openems_local.time_calibration()
+    n_runs = openems_local.PLATE_OPT_RUNS if mode == "Piastrina ottimizzata con il feed" else 1
     for e in est:
-        e["time_min"] *= k_time
+        e["time_min"] *= k_time * n_runs         # plate + feed: the whole stack ~7 times
     rows = [{"Simulazione": lab or "singola", "Celle (M)": f"{e['cells'] / 1e6:.2f}", "RAM ~": f"{e['ram_mb']:.0f} MB",
              "Durata stimata": _fmt_time(e["time_min"] * 60)} for (lab, _, _), e in zip(plan, est)]
     st.dataframe(rows, hide_index=True, width="stretch")
@@ -410,6 +411,9 @@ def _new_section(S, geo, dish):
              i18n.tr("su un PC desktop tipico (stima indicativa: dipende da CPU e memoria; si calibra da sola dopo le prime simulazioni)"))
     st.caption(f"Totale stimato ≈ {_fmt_time(tot)}, {calib}. "
                "Le simulazioni girano una dopo l'altra in background: puoi continuare a usare FeedLab o chiuderlo.")
+    if n_runs > 1:
+        st.caption(i18n.tr("Durata per circa {n} simulazioni dell'assieme guida WR + piastrina + feed (da 5 a 10, si "
+                           "ferma appena l'S11 totale a f0 è sotto −40 dB).").format(n=n_runs))
     study = {"Singola simulazione": "", "Convergenza della mesh": "convergenza",
              "Sweep di un parametro": f"sweep {sweep[0] if sweep else ''}",
              "Piastrina ottimizzata con il feed": "piastrina + feed"}[mode]
