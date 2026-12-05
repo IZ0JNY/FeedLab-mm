@@ -1152,8 +1152,9 @@ def _apply_project(p: dict):
     from feedlab_core import project as _project
     from feedlab_core.waveguide import suggest_rect_wg as _sug
     _f = float(p.get("inputs", {}).get("f_ghz") or 0)
-    if not feedlab.F_MIN_GHZ <= _f <= feedlab.F_MAX_GHZ:      # outside 10-241 GHz: nothing is changed
-        raise ValueError(_T("progetto a {f:g} GHz: fuori dalla gamma di mm-FeedLab (10–241 GHz)", f=_f))
+    if not feedlab.F_MIN_GHZ <= _f <= feedlab.F_MAX_GHZ:      # e.g. a 5.76 GHz project: nothing is changed
+        raise ValueError(_T("progetto a {f:g} GHz: fuori dalle bande di mm-FeedLab "
+                            "(i progetti a 1.3, 2.4, 3.4 e 5.7 GHz si aprono con FeedLab cm)", f=_f))
     _project.apply(S, p)             # clean session first; also maps a feed type no longer in the list to its base type
     i = p["inputs"]
     f = float(i["f_ghz"])

@@ -417,13 +417,14 @@ def test_10ghz_project_opens(isolated, monkeypatch):
 
 
 def test_project_out_of_range_is_not_opened(isolated, monkeypatch):
-    """A project outside 10-241 GHz is refused with a clear message and the design on screen stays as it was."""
+    """A project below the mm-FeedLab bands (here 5.76 GHz) is refused with a clear message (FeedLab cm covers
+    1.3 to 10 GHz) and the design on screen stays as it was."""
     from feedlab import public_projects
     from feedlab_core import wizard
     at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
     at.run()
     _start(at)
-    data = _project_file(5.76, "skobelev", wizard.dish_from_prime(1200, 0.38), "Alluminio 6082/6061 T6", "WR-90",
+    data = _project_file(5.76, "skobelev", wizard.dish_from_prime(1200, 0.38), "Alluminio 6082/6061 T6", "WR-159",
                          ("V", 21.0, 1.5, True))
     monkeypatch.setattr(public_projects, "download", lambda path, *a, **k: data)
     monkeypatch.setattr(public_projects, "list_projects",
@@ -431,7 +432,7 @@ def test_project_out_of_range_is_not_opened(isolated, monkeypatch):
     at.button(key="pub_list_btn").click().run()
     at.button(key="pub_open").click().run()
     assert not at.exception, _errors(at)
-    assert any("5.76 GHz" in e.value and "10–241 GHz" in e.value for e in at.error), [e.value for e in at.error]
+    assert any("5.76 GHz" in e.value and "FeedLab cm" in e.value for e in at.error), [e.value for e in at.error]
     assert at.session_state["f_ghz"] == 24.048 and at.session_state["feed_kind"] == "w2imu"
 
 

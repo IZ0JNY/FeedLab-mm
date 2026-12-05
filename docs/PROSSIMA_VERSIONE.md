@@ -9,7 +9,7 @@ di app, manuali e tutorial, e parte solo da un tag `v0.4.0` (il bump su main non
 |---|---|---|
 | M1 | **Motore comune FeedLab-core** (pacchetto `feedlab_core`, submodule `core/`): geometria, modelli RF, openEMS, meccanica, 3D, disegni, report, progetto, testi IT/EN. Nome, versione, cartella impostazioni e gamma di frequenze del programma in `feedlab_core.product` | ✅ fatto |
 | M2 | **Nome «mm-FeedLab»**, versione 0.4: titolo, Credits, finestra, installer Windows separato da FeedLab (altro AppId, cartella `Programs\mm-FeedLab`, impostazioni in `mm-FeedLab`), AppImage `mm-FeedLab-…` | ✅ fatto |
-| M3 | **Bande**: 24, 47, 76, 122, 134 e 241 GHz, poi in fondo «10.368 GHz (not mm-band)», sempre selezionabile; «Altra frequenza» 10–260 GHz; i progetti a 10 GHz si aprono normalmente | ✅ fatto |
+| M3 | **Bande**: 24, 47, 76, 122, 134 e 241 GHz, poi in fondo «10.368 GHz (not mm-band)», sempre selezionabile; «Altra frequenza» 8–260 GHz; FeedLab cm (1.3, 2.4, 3.4, 5.7 e 10 GHz) prenderà i 10 GHz quando arriva alla 1.0; i progetti a 10 GHz si aprono normalmente | ✅ fatto |
 | M4 | 241 GHz (WR-4/WR-3, PR #1) ✅; eventuale frequenza sperimentale oltre 275 GHz | da fare |
 | M5 | Manuali IT/EN e tutorial di mm-FeedLab (oggi sono ancora quelli di FeedLab 1.1.0), testi dell'interfaccia che dicono ancora «FeedLab» | da fare per la release |
 
