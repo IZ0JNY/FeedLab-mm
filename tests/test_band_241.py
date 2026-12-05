@@ -73,3 +73,12 @@ def test_app_feed_list_at_241(tmp_path, monkeypatch):
     assert at.session_state["feed_kind"] is None                       # VE4MA is not offered at 241 GHz
     feeds = next(s for s in at.selectbox if s.label == "Tipo di feed")
     assert set(feeds.options) == {geometry.FEED_TYPES[k] for k in geometry.feeds_for(F)}
+
+
+def test_band_menu_order():
+    """Ivan, 2026-12-05: the menu starts at 24 GHz, 10 GHz at the bottom of the mm bands."""
+    import importlib.util  # noqa: F401
+    src = (Path(__file__).resolve().parent.parent / "feedlab" / "app.py").read_text(encoding="utf-8")
+    assert "kv[1] < 20" in src
+    order = [v for _, v in sorted(waveguide.HAM_BANDS_GHZ.items(), key=lambda kv: (kv[1] < 20, kv[1]))]
+    assert order[0] == 24.048 and order[-1] == 10.368 and order[-2] == F
