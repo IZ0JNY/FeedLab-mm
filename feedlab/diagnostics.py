@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Ivan De Cesaris, IZ0JNY
-"""Diagnostics: a log file of FeedLab's errors and a text with everything a bug report needs.
+"""Diagnostics: a log file of mm-FeedLab's errors and a text with everything a bug report needs.
 
 `setup()` writes the errors to ``<config>/FeedLab/logs/feedlab.log`` (APPDATA on Windows, ~/.config on Linux;
 rotated at 1 MB, three old copies kept). Uncaught errors of the app, of background threads and the errors that
-FeedLab catches on purpose (`log_exc`) all go there, so an error that the interface only shows as a short
+mm-FeedLab catches on purpose (`log_exc`) all go there, so an error that the interface only shows as a short
 message, or not at all, can still be found.
 
-`report()` is the text of the «🩺 Info diagnostica» button: FeedLab version, system, Python and packages,
+`report()` is the text of the «🩺 Info diagnostica» button: mm-FeedLab version, system, Python and packages,
 openEMS, the current design and the last lines of the log. Nothing is sent anywhere: the user copies it into
 a GitHub issue or an e-mail.
 """

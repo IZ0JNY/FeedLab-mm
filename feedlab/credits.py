@@ -1,4 +1,4 @@
-"""Credits tab: author, version and every source used by FeedLab.
+"""Credits tab: author, version and every source used by mm-FeedLab.
 
 Texts are Italian; the streamlit proxy (`i18n.wrap`) translates them through `i18n_catalog`.
 """
@@ -111,7 +111,7 @@ def render(st, header: bool = True) -> None:
     from . import donate
     from feedlab_core import i18n
     _lang = i18n.get_lang()
-    if donate.account():   # «Sostieni FeedLab» box: choose the level below, then the big PayPal button above
+    if donate.account():   # «Sostieni mm-FeedLab» box: choose the level below, then the big PayPal button above
         _key = "donate_box_tab" if header else "donate_box_dlg"
         st.markdown(donate.BOX_CSS.format(key=_key), unsafe_allow_html=True)
         _en = _lang == "en"
@@ -134,16 +134,16 @@ def render(st, header: bool = True) -> None:
             _i = st.session_state[_sk]
             _btn.link_button(donate.button_label(_lv[_i][1], _lv[_i][2], _lang), donate.url(_lv[_i][3]), type="primary")
     st.subheader("Licenza")
-    st.markdown(f"{COPYRIGHT}  \nFeedLab è software libero: puoi ridistribuirlo e modificarlo secondo i termini della "
+    st.markdown(f"{COPYRIGHT}  \nmm-FeedLab è software libero: puoi ridistribuirlo e modificarlo secondo i termini della "
                 f"[{LICENSE_NAME}]({LICENSE_URL}), pubblicata dalla Free Software Foundation. "
                 f"Il testo completo è nel file LICENSE del programma e del [repository]({REPO}/blob/main/LICENSE).")
-    st.caption("FeedLab è distribuito nella speranza che sia utile, ma SENZA ALCUNA GARANZIA, nemmeno implicita di "
+    st.caption("mm-FeedLab è distribuito nella speranza che sia utile, ma SENZA ALCUNA GARANZIA, nemmeno implicita di "
                "commerciabilità o di idoneità a uno scopo particolare. Chi lo modifica e lo ridistribuisce deve "
                "pubblicarne il codice sorgente con la stessa licenza e citare l'autore originale.")
     st.subheader("Contributori e beta tester")
     if CONTRIBUTORS:
         st.markdown("\n".join(f"- **{who}** — {what}" for who, what in CONTRIBUTORS))
-    st.caption("Grazie a chi prova FeedLab, segnala errori e condivide misure: chi contribuisce viene citato qui e nel "
+    st.caption("Grazie a chi prova mm-FeedLab, segnala errori e condivide misure: chi contribuisce viene citato qui e nel "
                "file CONTRIBUTORS.md del repository (regole in CONTRIBUTING.md).")
     st.subheader("Fonti tecniche")
     lines = []
@@ -164,6 +164,6 @@ def render(st, header: bool = True) -> None:
     st.subheader("Librerie software")
     st.markdown(" · ".join(f"[{n}]({u}) ({lic})" for n, u, lic in LIBRARIES))
     st.caption("Ogni libreria resta coperta dalla propria licenza. openEMS si installa a parte, come programma esterno.")
-    st.caption("FeedLab è una reimplementazione indipendente: non contiene codice né file di dati originali delle fonti "
+    st.caption("mm-FeedLab è una reimplementazione indipendente: non contiene codice né file di dati originali delle fonti "
                "citate. I risultati sono stime di progetto: verificarli con simulazione full-wave e misure prima della "
                "produzione.")
