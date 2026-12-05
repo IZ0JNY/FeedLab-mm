@@ -395,9 +395,28 @@ def test_band_change_after_opening_a_project_redesigns_the_feed(isolated, monkey
     assert "Lunghezza totale" in txt and f"{old.length:.2f} mm" not in txt   # not the 24 GHz feed any more
 
 
-def test_10ghz_project_is_not_opened(isolated, monkeypatch):
-    """FeedLab mm starts at 24 GHz: a 10 GHz project of FeedLab is refused with a clear message (FeedLab cm covers
-    23–3 cm) and the design on screen stays as it was."""
+def test_low_band_project_is_not_opened(isolated, monkeypatch):
+    """A project below the FeedLab mm bands (here 5.76 GHz) is refused with a clear message (FeedLab cm covers
+    23 to 3 cm) and the design on screen stays as it was."""
+    from feedlab import public_projects
+    from feedlab_core import wizard
+    at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
+    at.run()
+    _start(at)
+    data = _project_file(5.76, "skobelev", wizard.dish_from_prime(1200, 0.38), "Alluminio 6082/6061 T6", "WR-159",
+                         ("V", 21.0, 1.5, True))
+    monkeypatch.setattr(public_projects, "download", lambda path, *a, **k: data)
+    monkeypatch.setattr(public_projects, "list_projects",
+                        lambda *a, **k: [{"path": "projects/x.feedlab.json", "name": "x", "folder": ""}])
+    at.button(key="pub_list_btn").click().run()
+    at.button(key="pub_open").click().run()
+    assert not at.exception, _errors(at)
+    assert any("5.76 GHz" in e.value and "FeedLab cm" in e.value for e in at.error), [e.value for e in at.error]
+    assert at.session_state["f_ghz"] == 24.048 and at.session_state["feed_kind"] == "w2imu"
+
+
+def test_10ghz_project_opens(isolated, monkeypatch):
+    """10 GHz stays in FeedLab mm until FeedLab cm reaches 1.0 (Ivan 2026-12-05): a 10.368 GHz project opens."""
     from feedlab import public_projects
     from feedlab_core import wizard
     at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
@@ -411,14 +430,16 @@ def test_10ghz_project_is_not_opened(isolated, monkeypatch):
     at.button(key="pub_list_btn").click().run()
     at.button(key="pub_open").click().run()
     assert not at.exception, _errors(at)
-    assert any("10.368 GHz" in e.value and "FeedLab cm" in e.value for e in at.error), [e.value for e in at.error]
-    assert at.session_state["f_ghz"] == 24.048 and at.session_state["feed_kind"] == "w2imu"
+    assert not at.error, [e.value for e in at.error]
+    assert at.session_state["f_ghz"] == 10.368 and at.session_state["feed_kind"] == "skobelev"
+    assert at.session_state["band_sel"] == "10.368 GHz (not mm-band)"
 
 
-def test_no_10ghz_band(isolated):
-    """FeedLab mm: bands from 24 GHz up, no 10 GHz (FeedLab cm covers 23–3 cm)."""
+def test_10ghz_band_at_the_bottom(isolated):
+    """FeedLab mm: millimetre bands first, then «10.368 GHz (not mm-band)» (until FeedLab cm reaches 1.0)."""
     at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
     at.run()
     b = next(s for s in at.selectbox if s.label == "Banda")
-    assert [o.split(" GHz")[0] for o in b.options[:-1]] == ["24.048", "47.088", "76.032", "122.25", "134.928"]
+    assert [o.split(" GHz")[0] for o in b.options[:-1]] == ["24.048", "47.088", "76.032", "122.25", "134.928", "10.368"]
+    assert b.options[-2] == "10.368 GHz (not mm-band)"
     assert not at.exception, _errors(at)
