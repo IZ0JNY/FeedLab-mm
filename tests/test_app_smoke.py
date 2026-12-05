@@ -373,7 +373,8 @@ def test_project_outputs_saved_to_output_folder(isolated, monkeypatch):
 def test_band_change_after_opening_a_project_redesigns_the_feed(isolated, monkeypatch):
     """A 24 GHz project opened, then 47 GHz chosen: the 24 GHz dimensions must not stay with the new frequency
     (Ivan: you could not tell whether the dimensions came from the project or from the band). The sidebar says
-    where the dimensions come from, and after the band change that they were recomputed."""
+    where the dimensions come from, and after the band change that the project was closed and the guided
+    procedure starts again."""
     from feedlab_core import geometry, wizard
     at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
     at.run()
@@ -389,7 +390,11 @@ def test_band_change_after_opening_a_project_redesigns_the_feed(isolated, monkey
     ss = at.session_state
     assert ss["f_ghz"] == 47.088 and ss["overrides"] == {} and not ss["wall"]
     assert not any("Quote dal progetto aperto" in i.value for i in at.info)
-    assert any("progetto scaricato, quote ricalcolate per 47.088 GHz" in w.value for w in at.warning)
+    assert ss["feed_kind"] is None                   # a new band starts again from the guided procedure
+    assert any("progetto chiuso, si riparte dalla Procedura guidata" in w.value and "a 47.088 GHz" in w.value
+               for w in at.warning)
+    next(s for s in at.selectbox if s.label == "Tipo di feed").select("axial_corrugated").run()
+    assert not at.exception, _errors(at)
     old = geometry.build("axial_corrugated", 24.048, fD=0.45, wall=3.0, **over)
     txt = " ".join(m.value for m in at.markdown)
     assert "Lunghezza totale" in txt and f"{old.length:.2f} mm" not in txt   # not the 24 GHz feed any more
