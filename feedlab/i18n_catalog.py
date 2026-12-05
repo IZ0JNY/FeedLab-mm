@@ -1005,6 +1005,8 @@ ENTRIES = [
     ('lobo posteriore alto: più rumore dal terreno in RX', 'high back lobe: more ground noise in RX'),
     ('Geometria modificata in modo significativo rispetto al progetto di partenza ({keys}): il simulatore rapido resta indicativo, è consigliabile verificarla con una simulazione openEMS (scheda Full-wave openEMS) prima di costruire.', 'Geometry changed significantly from the starting design ({keys}): the fast simulator is only indicative, it is advisable to check it with an openEMS simulation (Full-wave openEMS tab) before building.'),
     ('Software progettato da Ivan IZ0JNY', 'Software designed by Ivan IZ0JNY'),
+    ('A 241 GHz per ora solo W2IMU e Skobelev, che non sono adatti a questa parabola (f/D troppo basso): usa una parabola con f/D di almeno 0.5 circa o un offset.', 'At 241 GHz only W2IMU and Skobelev for now, and neither suits this dish (f/D too low): use a dish with an f/D of about 0.5 or more, or an offset dish.'),
+    ('A {f:g} GHz per ora solo W2IMU e Skobelev: scegli di nuovo il tipo di feed.', 'At {f:g} GHz only W2IMU and Skobelev for now: choose the feed type again.'),
     ('Seleziona frequenza', 'Select frequency'),
     ('Seleziona parabola', 'Select dish'),
     ('Seleziona tipo di feed', 'Select feed type'),

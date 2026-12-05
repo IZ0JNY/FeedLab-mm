@@ -963,6 +963,10 @@ with st.sidebar:
         S.pop("proj_loaded", None)
     if S.f_ghz:
         S["overrides_f"] = S.f_ghz
+    if S.f_ghz and S.get("feed_kind") and S.feed_kind not in geometry.feeds_for(S.f_ghz):
+        # 241 GHz offers only the W2IMU family and the Skobelev (Ivan, 2026-12-05): another feed is dropped
+        st.warning(_T("A {f:g} GHz per ora solo W2IMU e Skobelev: scegli di nuovo il tipo di feed.", f=S.f_ghz))
+        S.feed_kind = None
     _bn = next((_band_name(k) for k, v in HAM_BANDS_GHZ.items() if S.f_ghz and abs(v - S.f_ghz) < 1e-6), None)
     if _bn:                          # the rounded ham band name, not the exact λ (Ivan 2026-12-05)
         st.metric("Banda", _bn)
@@ -1375,6 +1379,10 @@ with tabs[0]:
             S.cands = wizard.recommend(dish, S.f_ghz, "circular" if pol == "Circolare" else "linear",
                                        _prio_k, "sheet" if "lamiera" in tools else "lathe", quick,
                                        fd_factor=_ill["factor"])
+    if S.get("cands") == [] and S.f_ghz and S.f_ghz >= 200:
+        # 241 GHz: only W2IMU and Skobelev for now (Ivan), none of them fits a deep dish
+        st.warning("A 241 GHz per ora solo W2IMU e Skobelev, che non sono adatti a questa parabola (f/D troppo "
+                   "basso): usa una parabola con f/D di almeno 0.5 circa o un offset.")
     if S.cands:
         rows = []
         for i, c in enumerate(S.cands):
@@ -1394,7 +1402,7 @@ with tabs[0]:
 # ---------------------------------------------------------------- 2 design
 with tabs[1], contextlib.suppress(_Skip):
     st.header("Progetto del feed")
-    kinds = sorted(geometry.FEED_TYPES, key=lambda k: i18n.tr(geometry.FEED_TYPES[k]).lower())   # alphabetical
+    kinds = sorted(geometry.feeds_for(S.f_ghz), key=lambda k: i18n.tr(geometry.FEED_TYPES[k]).lower())   # alphabetical
     _kind = st.selectbox("Tipo di feed", kinds, index=kinds.index(S.feed_kind) if S.feed_kind in kinds else None,
                          placeholder="Seleziona tipo di feed", format_func=lambda k: geometry.FEED_TYPES[k])
     if _kind is not None and _kind != S.feed_kind:   # rerun so the sidebar summary shows the new feed at once
