@@ -125,7 +125,10 @@ def _band_name(k: str) -> str:
     return re.sub(r"(?<=\d)(cm|mm)$", r" \1", k)
 
 
-BANDS = {f"{v:g} GHz ({_band_name(k)})": v for k, v in HAM_BANDS_GHZ.items()}
+# FeedLab mm: the millimetre bands first, 10 GHz at the bottom of the list (Ivan, 2026-12-05)
+# (all of 10 GHz stays: feeds, plate, screws, texts — only its place and label in the menu change)
+BANDS = {(f"{v:g} GHz (not mm-band)" if v < 20 else f"{v:g} GHz ({_band_name(k)})"): v
+         for k, v in sorted(HAM_BANDS_GHZ.items(), key=lambda kv: (kv[1] < 20, kv[1]))}
 
 
 # ---------------------------------------------------------------- helpers
