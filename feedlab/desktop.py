@@ -46,7 +46,7 @@ def python_exe() -> str:
 # shows their icon), icon file and name used in messages
 APPS = {
     "feedlab": dict(main="feedlab_main.py", title="mm-FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde",
-                    app_id="IZ0JNY.mm-FeedLab", ico="feedlab.ico", name="mm-FeedLab", emoji="📡"),
+                    app_id="IZ0JNY.FeedLab-mm", ico="feedlab.ico", name="mm-FeedLab", emoji="📡"),
 }
 APP = APPS["feedlab"]
 APP_ID = APP["app_id"]
