@@ -124,7 +124,10 @@ def _band_name(k: str) -> str:
     return re.sub(r"(?<=\d)(cm|mm)$", r" \1", k)
 
 
-BANDS = {f"{v:g} GHz ({_band_name(k)})": v for k, v in HAM_BANDS_GHZ.items() if v <= 140}
+# FeedLab mm: the millimetre bands first, 10 GHz at the bottom of the list (Ivan, 2026-12-05)
+# (all of 10 GHz stays: feeds, plate, screws, texts — only its place and label in the menu change)
+BANDS = {(f"{v:g} GHz (not mm-band)" if v < 20 else f"{v:g} GHz ({_band_name(k)})"): v
+         for k, v in sorted(HAM_BANDS_GHZ.items(), key=lambda kv: (kv[1] < 20, kv[1]))}
 
 
 # ---------------------------------------------------------------- helpers
@@ -928,13 +931,13 @@ _band_guard()
 with st.sidebar:
     st.title(f"📡 FeedLab {feedlab.__version__}")
     st.subheader("Laboratorio di Progettazione di feed/illuminatori a microonde")
-    st.caption("10–134 GHz · Software progettato da Ivan IZ0JNY")
+    st.caption("10–241 GHz · Software progettato da Ivan IZ0JNY")
     _bands = list(BANDS) + ["Altra frequenza…"]
     band = st.selectbox("Banda", _bands, index=None, placeholder="Seleziona frequenza", key="band_sel")
     if band is None:
         S.f_ghz = None
     elif band == "Altra frequenza…":
-        S.f_ghz = st.number_input("Frequenza (GHz)", 10.0, 140.0, float(S.get("f_other") or 10.368), 0.001,
+        S.f_ghz = st.number_input("Frequenza (GHz)", 10.0, 260.0, float(S.get("f_other") or 10.368), 0.001,
                                   format="%.3f", key="f_other")
     else:
         S.f_ghz = BANDS[band]
@@ -974,6 +977,10 @@ with st.sidebar:
         S.pop("proj_loaded", None)
     if S.f_ghz:
         S["overrides_f"] = S.f_ghz
+    if S.f_ghz and S.get("feed_kind") and S.feed_kind not in geometry.feeds_for(S.f_ghz):
+        # 241 GHz offers only the W2IMU family and the Skobelev (Ivan, 2026-12-05): another feed is dropped
+        st.warning(_T("A {f:g} GHz per ora solo W2IMU e Skobelev: scegli di nuovo il tipo di feed.", f=S.f_ghz))
+        S.feed_kind = None
     _bn = next((_band_name(k) for k, v in HAM_BANDS_GHZ.items() if S.f_ghz and abs(v - S.f_ghz) < 1e-6), None)
     if _bn:                          # the rounded ham band name, not the exact λ (Ivan 2026-12-05)
         st.metric("Banda", _bn)
@@ -1387,6 +1394,10 @@ with tabs[0]:
             S.cands = wizard.recommend(dish, S.f_ghz, "circular" if pol == "Circolare" else "linear",
                                        _prio_k, "sheet" if "lamiera" in tools else "lathe", quick,
                                        fd_factor=_ill["factor"])
+    if S.get("cands") == [] and S.f_ghz and S.f_ghz >= 200:
+        # 241 GHz: only W2IMU and Skobelev for now (Ivan), none of them fits a deep dish
+        st.warning("A 241 GHz per ora solo W2IMU e Skobelev, che non sono adatti a questa parabola (f/D troppo "
+                   "basso): usa una parabola con f/D di almeno 0.5 circa o un offset.")
     if S.cands:
         rows = []
         for i, c in enumerate(S.cands):
@@ -1406,7 +1417,7 @@ with tabs[0]:
 # ---------------------------------------------------------------- 2 design
 with tabs[1], contextlib.suppress(_Skip):
     st.header("Progetto del feed")
-    kinds = sorted(geometry.FEED_TYPES, key=lambda k: i18n.tr(geometry.FEED_TYPES[k]).lower())   # alphabetical
+    kinds = sorted(geometry.feeds_for(S.f_ghz), key=lambda k: i18n.tr(geometry.FEED_TYPES[k]).lower())   # alphabetical
     _kind = st.selectbox("Tipo di feed", kinds, index=kinds.index(S.feed_kind) if S.feed_kind in kinds else None,
                          placeholder="Seleziona tipo di feed", format_func=lambda k: geometry.FEED_TYPES[k])
     if _kind is not None and _kind != S.feed_kind:   # rerun so the sidebar summary shows the new feed at once
@@ -1820,7 +1831,7 @@ with tabs[8], contextlib.suppress(_Skip):
                            key=f"tol_general_{_tol_rec}",
                            help="scritta nel cartiglio del PDF del feed e della piastrina; i fori hanno le loro "
                                 "tolleranze (filetti 6H, spine H7, passanti +0.1/0). Consigliata OE2IGL: ±0.1 mm sotto "
-                                "30 GHz, ±0.05 sotto 55 GHz, ±0.02 sotto 80 GHz, ±0.01 oltre")
+                                "30 GHz, ±0.05 sotto 55 GHz, ±0.02 sotto 80 GHz, ±0.01 sotto 200 GHz, ±0.005 a 241 GHz")
     if drawing.TOLERANCE.get("general") != _tol:
         drawing.TOLERANCE["general"] = _tol
         for _k in ("pdf", "plate_pdf"):
@@ -2060,7 +2071,7 @@ with tabs[2], contextlib.suppress(_Skip):
             line = c[3].number_input("Perdita linea (dB)", 0.0, 10.0, 0.1, 0.05, key="lab_sc_line",
                                      help="perdita della linea feed → LNA (RX) o PA → feed (TX)")
             rms = c[4].number_input("RMS superficie (mm)", 0.0, 3.0, 0.1, 0.01, key="lab_sc_rms")
-            azen = c[5].number_input("Att. zenitale (dB)", 0.0, 10.0, 0.1 if S.f_ghz < 20 else 0.3 if S.f_ghz < 60 else 1.0, 0.05,
+            azen = c[5].number_input("Att. zenitale (dB)", 0.0, 10.0, 0.1 if S.f_ghz < 20 else 0.3 if S.f_ghz < 60 else 1.0 if S.f_ghz < 200 else 2.0, 0.05,
                                      key="lab_sc_azen")
         sc = explore.Scenario(dish.kind, dish.D_mm, dish.fD, max(elev, 1), noise.receiver_temp(nf), azen, 290.0, rms, line,
                               material=S.material)
