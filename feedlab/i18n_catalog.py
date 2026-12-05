@@ -1187,6 +1187,12 @@ ENTRIES = [
     ('Fori filettati nella flangia; nel file STEP sono modellati al diametro di preforo.', 'Threaded holes in the flange; in the STEP file they are modelled at the tap drill diameter.'),
     ('Allineare piastrina e guida con le spine prima di serrare.', 'Align plate and waveguide with the pins before tightening.'),
     ('ATTENZIONE:', 'WARNING:'),
+    ("ATTENZIONE: il W2IMU classico non arriva a questo f/D: l'apertura richiesta è sotto il taglio del TM11, quindi è usata "
+     "l'apertura minima e la parabola sarà sotto-illuminata. Per f/D più corti scegli un altro feed (VE4MA, Chaparral, "
+     "guida circolare aperta)",
+     'WARNING: the classic W2IMU cannot reach this f/D: the aperture it needs is below the TM11 cut-off, so the smallest '
+     'aperture is used and the dish will be under-illuminated. For shorter f/D choose another feed (VE4MA, Chaparral, '
+     'open circular guide)'),
     ('Fonte foratura:', 'Drilling source:'),
     ('FORATURA flangia {wg} {name}', 'DRILLING flange {wg} {name}'),
     ('(viti guida {screw} passanti, avvitate nella base del feed; coordinate dal centro)', '(waveguide screws {screw} through, screwed into the feed base; coordinates from the centre)'),

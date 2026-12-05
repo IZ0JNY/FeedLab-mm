@@ -106,3 +106,14 @@ def test_system_panel_in_the_app(tmp_path, monkeypatch):
     assert not at.exception, [e.value for e in at.exception]
     cap = " ".join(c.value for c in at.caption)
     assert "Perdite reali" in cap and "Tsys" in cap
+
+
+def test_w2imu_on_a_deep_prime_focus_dish_warns_instead_of_crashing():
+    from feedlab import geometry, i18n
+    g = geometry.build("w2imu", 122.25, fD=0.38)
+    warn = [n for n in g.notes if n.startswith("ATTENZIONE")]
+    assert warn and "TM11" in warn[0]
+    assert g.params["B_aperture"] == pytest.approx(1.22 * ds.wavelength_mm(122.25), rel=1e-6)
+    assert i18n.tr(warn[0], "en").startswith("WARNING: the classic W2IMU")
+    g6 = geometry.build("w2imu", 10.368, fD=0.6)          # normal case unchanged: no warning
+    assert not any(n.startswith("ATTENZIONE") for n in g6.notes)
