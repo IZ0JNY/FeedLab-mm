@@ -41,3 +41,35 @@ def test_choke_rings_follow_the_lengthened_input(kind):
     for poly in g.polygons[1:]:                     # wall first, then the ring cups ((r, z) points)
         z_open = max(z for _, z in poly)
         assert z_end - 0.5 < z_open <= z_end + 1e-9, (z_open, z_end)
+
+
+def test_only_w2imu_and_skobelev_at_241():
+    """Ivan, 2026-12-05: «per ora a 241 GHz metti solo W2IMU e Skobelev»."""
+    assert set(geometry.feeds_for(F)) == {"w2imu", "w2imu_oe2igl", "large_w2imu", "skobelev"}
+    assert geometry.feeds_for(134.928) == list(geometry.FEED_TYPES)
+    from feedlab import wizard
+    assert wizard.recommend(wizard.dish_from_prime(300, 0.4), F, quick_sim=False) == []   # deep dish: none
+    d = wizard.dish_from_prime(300, 0.7)
+    kinds = {c.kind for c in wizard.recommend(d, F, quick_sim=False)}
+    assert kinds and kinds <= set(geometry.feeds_for(F))
+
+
+def test_app_feed_list_at_241(tmp_path, monkeypatch):
+    from streamlit.testing.v1 import AppTest
+    from test_app_smoke import ROOT, _start
+    for k, v in {"FEEDLAB_CONFIG": "cfg", "FEEDLAB_HOME": "home", "FEEDLAB_DOWNLOADS": "dl"}.items():
+        monkeypatch.setenv(k, str(tmp_path / v))
+    monkeypatch.setenv("FEEDLAB_LANG", "it")
+    monkeypatch.setenv("FEEDLAB_NO_UPDATE_CHECK", "1")
+    monkeypatch.delenv("OPENEMS_INSTALL_PATH", raising=False)
+    monkeypatch.chdir(ROOT)
+    at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
+    at.run()
+    _start(at, "24.048", "ve4ma")
+    assert at.session_state["feed_kind"] == "ve4ma"
+    b = next(s for s in at.selectbox if s.label == "Banda")
+    b.select(next(o for o in b.options if o.startswith("241.92"))).run()
+    assert not at.exception
+    assert at.session_state["feed_kind"] is None                       # VE4MA is not offered at 241 GHz
+    feeds = next(s for s in at.selectbox if s.label == "Tipo di feed")
+    assert set(feeds.options) == {geometry.FEED_TYPES[k] for k in geometry.feeds_for(F)}
