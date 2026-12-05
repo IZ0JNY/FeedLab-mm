@@ -2401,4 +2401,12 @@ ENTRIES = [
     ("Finestre dei gradini, ingrandite", "Step windows, enlarged"),
     ("Tratteggio grigio: Ø guida circolare del feed · punteggiato blu: guida WR.",
      "Dashed grey: Ø of the feed's circular guide · dotted blue: WR guide."),
+    ("Gradini in 3D (spaccato di un quarto, ruotabile)", "Steps in 3D (quarter cut-away, rotatable)"),
+    ("Esploso (mm)", "Exploded (mm)"),
+    ("distanza tra le piastrine impilate (il pezzo unico resta intero)",
+     "gap between the stacked plates (the one-piece plate stays whole)"),
+    ("In alto il lato WR, in basso il lato feed. Il pezzo è ritagliato attorno alle finestre e aperto di un quarto per vedere i gradini.",
+     "WR side on top, feed side at the bottom. The part is trimmed around the windows and opened by a quarter to show the steps."),
+    ("Colori: piastrina 1 (lato WR), 2, 3 (lato feed).", "Colours: plate 1 (WR side), 2, 3 (feed side)."),
+    ("Pezzo unico: gradino 1 fresato dal lato WR, gradino 2 dal lato feed.", "One piece: step 1 milled from the WR side, step 2 from the feed side."),
 ]

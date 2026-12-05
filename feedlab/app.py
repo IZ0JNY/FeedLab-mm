@@ -3050,6 +3050,44 @@ with tabs[7], contextlib.suppress(_Skip):
             except Exception as ex_:
                 _diag.log_exc("3D view")
                 v2.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
+            if pl.steps > 1:                          # the steps in 3D: opened by a quarter, rotatable, exploded
+                st.subheader(i18n.tr("Gradini in 3D (spaccato di un quarto, ruotabile)"))
+                _tmax = max(q_["t"] for q_ in pl.sections)
+                _ex = st.slider(i18n.tr("Esploso (mm)"), 0.0, round(2 * _tmax, 2), round(0.25 * _tmax, 2),
+                                step=round(_tmax / 20, 3), key="plate_w_explode",
+                                help=i18n.tr("distanza tra le piastrine impilate (il pezzo unico resta intero)"),
+                                disabled=pl.build != "stack")
+                try:
+                    from feedlab import view3d as _v3
+                    _R, _parts = plate.steps_detail(pl)
+                    _cols = ["#d4af37", "#b8bcc4", "#d98c3a"]
+                    _tr = []
+                    for k_, (pv_, pf_) in enumerate(_parts):
+                        dz_ = (_ex if pl.build == "stack" else 0.0) * (len(_parts) - 1 - k_)
+                        pv_ = pv_ + np.array([0.0, 0.0, dz_])
+                        if pl.polarization == "H":
+                            pv_ = pv_[:, [1, 0, 2]] * np.array([-1.0, 1.0, 1.0])
+                        _c = _cols[k_ % 3] if len(_parts) > 1 else materials.color(S.get("material", ""))
+                        _tr.append(go.Mesh3d(x=pv_[:, 0], y=pv_[:, 1], z=pv_[:, 2], i=pf_[:, 0], j=pf_[:, 1],
+                                             k=pf_[:, 2], hoverinfo="skip", **_v3.surface(pv_, pf_, _c, (1.3, -1.6, 1.0))))
+                        _e = _v3.edge_trace(pv_, pf_)
+                        if _e is not None:
+                            _tr.append(_e)
+                    f3 = go.Figure(_tr)
+                    f3.update_layout(height=520, margin=dict(l=0, r=0, t=30, b=0), showlegend=False,
+                                     scene=dict(aspectmode="data", xaxis_title="mm", yaxis_title="mm", zaxis_title="mm",
+                                                camera=dict(eye=dict(x=1.3, y=-1.6, z=1.0))))
+                    g1, g2 = st.columns([3, 2])
+                    g1.plotly_chart(f3, width="stretch", config=_NO_WHEEL)
+                    _zoom_hint(g1)
+                    g2.caption(i18n.tr("In alto il lato WR, in basso il lato feed. Il pezzo è ritagliato attorno alle "
+                                       "finestre e aperto di un quarto per vedere i gradini.")
+                               + " " + (i18n.tr("Colori: piastrina 1 (lato WR), 2, 3 (lato feed).")
+                                        if pl.build == "stack" else
+                                        i18n.tr("Pezzo unico: gradino 1 fresato dal lato WR, gradino 2 dal lato feed.")))
+                except Exception as ex_:
+                    _diag.log_exc("3D steps")
+                    st.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
             _gb = current_geometry()                  # the feed base, drilled like the plate: check the counterbores
             if holes_on and getattr(_gb, "mount", None) is not None:
                 st.subheader("Feed con la base forata (3D, ruotabile)")

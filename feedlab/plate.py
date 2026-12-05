@@ -378,6 +378,30 @@ def _plate_mesh(p, tol):
     return np.array([(v.x, v.y, v.z) for v in verts]), np.array(tris, dtype=int)
 
 
+def steps_detail(p: MatchingPlate, tol: float = 0.003):
+    """The windows in 3D (Ivan 2026-12-05): each piece cut to a disc around the windows (1.1 × the largest of the
+    windows, the WR guide and the circular Ø) and opened by a quarter (x > 0, y < 0 removed) to show the steps.
+    Returns (R, [(vertices, triangles), ...]) with the pieces WR side first, z = 0 feed side."""
+    from .cad import _memo
+    return _memo("plate_steps", _steps_detail, p, tol)
+
+
+def _steps_detail(p, tol):
+    import numpy as np
+    import cadquery as cq
+    from .view3d import FINE_ANGLE
+    w = RECT_WG[p.wg]
+    R = 1.1 * max(max(max(q["a"], q["b"]) for q in p.sections), p.circ_diam, w.a_mm)
+    T = p.body_t or p.thickness
+    out = []
+    for wp in plate_solids(p):
+        disc = cq.Workplane("XY").workplane(offset=-1).circle(R).extrude(T + 2)
+        quarter = cq.Workplane("XY").workplane(offset=-1).center(R, -R).rect(2 * R, 2 * R).extrude(T + 2)
+        verts, tris = wp.intersect(disc).cut(quarter).val().tessellate(tol, FINE_ANGLE)
+        out.append((np.array([(v.x, v.y, v.z) for v in verts]), np.array(tris, dtype=int)))
+    return R, out
+
+
 def export_step(p: MatchingPlate, path):
     import cadquery as cq
     cq.exporters.export(plate_solid(p), str(path), exportType="STEP")
