@@ -25,6 +25,7 @@ from feedlab import outdir as _outdir
 from feedlab import sim_export as _sim_export
 
 from feedlab import i18n
+from feedlab import project as _projmod
 from feedlab import diagnostics as _diag
 from feedlab import section_marks
 from feedlab import flanges as flanges_mod
@@ -273,7 +274,34 @@ def _plate_rf_now(geo, wg):
     rf = ("H" if S.get("plate_w_pol") == "Orizzontale" else "V", float(S["plate_w_dcirc"]),
           float(S["plate_w_rr"]), bool(S.get("plate_w_opt", True)))
     S["plate_rf"] = rf
+    _plate_joint_find(geo, wg, rf)
     return rf
+
+
+def _plate_joint_find(geo, wg, rf):
+    """The plate sized together with this feed by openEMS («Piastrina ottimizzata con il feed» in the openEMS tab):
+    the newest finished job for this feed, band, guide and standard plate goes to S["plate_joint"], which the plate
+    tab, drawing, STEP and the openEMS stack use (project.plate_joint checks that it fits). A project opened on
+    another PC keeps the one saved in it."""
+    from feedlab.waveguide import RECT_WG as _rw
+    if wg not in _rw:
+        return
+    try:
+        std = plate.design_plate(S.f_ghz, wg, rf[1], rf[0], rf[2], rf[3])
+    except Exception:
+        return
+    body = round(float(((S.get("mount_ui") or {}).get("plate_t")) or 0.0), 3)
+    sig = [wg, round(float(S.f_ghz), 6), round(float(rf[1]), 4), round(float(rf[2]), 4), bool(rf[3]), body]
+    try:
+        jobs = openems_local.plate_opt_jobs(geo.kind, S.f_ghz, geo.params, openems_sim.plate_payload(std))
+    except Exception:
+        jobs = []
+    jobs = [j for j in jobs if abs(float((j.get("params") or {}).get("body_min") or 0.0) - body) < 1e-3]
+    if jobs:
+        j = jobs[0]
+        S["plate_joint"] = {"a": float(j["a"]), "thickness": float(j["thickness"]), "s11_f0_db": float(j["s11_f0_db"]),
+                            "std_s11_f0_db": float(j["std_s11_f0_db"]), "sig": sig, "label": j.get("label"),
+                            "cells_per_lambda": j.get("cells_per_lambda"), "runs": len(j.get("runs") or [])}
 
 
 def _plate_rf_sync(geo):
@@ -2680,7 +2708,7 @@ with tabs[6], contextlib.suppress(_Skip):
                                      pins=d["pins"], plate_t=d["plate_t"], plate_head=d["plate_head"], plate_tap=d["plate_tap"],
                                      outer_mm=d["outer_mm"], outer_r=d["outer_r"], plate_hole_dia=d["plate_hole_dia"],
                                      plate_cb_dia=d.get("plate_cb_dia"), plate_cb_depth=d.get("plate_cb_depth"),
-                                     guide_screw=d.get("guide_screw"))
+                                     guide_screw=d.get("guide_screw"), joint=_projmod.plate_joint(S, S.f_ghz))
             cfg = {"wg": wg if d["holes"] else None, "system": system, "pol": pol0, "plate_screw": d["plate_screw"],
                    "plate_t": plv.body_t if d["holes"] else None, "base_holes": d["base_holes"], "hole_dia": d["hole_dia"],
                    "thread": d["thread"], "cbore": d["cbore"], "cb_depth": d["cb_depth"], "cb_dia": d["cb_dia"],
@@ -2775,6 +2803,18 @@ with tabs[7], contextlib.suppress(_Skip):
         opt = st.checkbox("Versione ottimizzata (b e spessore corretti con openEMS)", True, key="plate_w_opt")
         from feedlab import flanges
         S["plate_rf"] = ("V" if pol_ == "Verticale" else "H", float(dcirc), float(rr), bool(opt))
+        _plate_joint_find(geo, wg, S["plate_rf"])
+        _pj = S.get("plate_joint")
+        _pj_ok = bool(_pj) and _projmod.plate_joint(S, S.f_ghz, any_switch=True) is not None
+        if _pj_ok:
+            st.checkbox("Usa la piastrina ottimizzata con il feed (openEMS)", True, key="plate_w_joint",
+                        help="apertura a e spessore trovati da openEMS simulando guida WR + piastrina + feed come un "
+                             "unico sistema: il riflesso della piastrina compensa quello del feed. Spento: la piastrina "
+                             "della formula, che vale per un feed perfettamente adattato")
+        else:
+            st.caption(i18n.tr("La piastrina della formula è calcolata per un feed perfettamente adattato: il riflesso "
+                               "del feed resta tutto. Per calcolarla insieme al feed (S11 totale molto più basso): scheda "
+                               "⚡ Full-wave openEMS → Nuova analisi → «Piastrina ottimizzata con il feed»."))
         _mu = S.get("mount_ui") or {}
         holes_on, system = bool(_mu.get("holes")), _mu.get("system", "metric")
         base_holes, hole_dia, thread = _mu.get("base_holes", "flange"), _mu.get("hole_dia"), _mu.get("thread")
@@ -2796,7 +2836,8 @@ with tabs[7], contextlib.suppress(_Skip):
                                     cbore=_cbore, cb_depth=cb_depth, cb_dia=cb_dia, pins=pins, plate_t=_pt,
                                     plate_head=plate_head, plate_tap=plate_tap, outer_mm=_outer, outer_r=_outer_r,
                                     plate_hole_dia=_mu.get("plate_hole_dia"), plate_cb_dia=_mu.get("plate_cb_dia"),
-                                    plate_cb_depth=_mu.get("plate_cb_depth"), guide_screw=_mu.get("guide_screw"))
+                                    plate_cb_depth=_mu.get("plate_cb_depth"), guide_screw=_mu.get("guide_screw"),
+                                    joint=_projmod.plate_joint(S, S.f_ghz))
             new_cfg = {"wg": wg if holes_on else None, "system": system, "pol": pol_c, "plate_screw": pscrew,
                        "plate_t": pl.body_t if holes_on else None, "base_holes": base_holes, "hole_dia": hole_dia,
                        "thread": thread, "cbore": _cbore, "cb_depth": cb_depth, "cb_dia": cb_dia, "pins": pins,
@@ -2821,6 +2862,14 @@ with tabs[7], contextlib.suppress(_Skip):
             m1.metric("Apertura a", f"{pl.a:.3f} mm"); m2.metric("Apertura b", f"{pl.b:.3f} mm")
             m3.metric("Spessore", f"{pl.thickness:.3f} mm", f"± {pl.tolerance:.3f} mm", **_INFO_DELTA)
             m4.metric("Z0 intermedia", f"{pl.z0:.0f} Ω")
+            if pl.std:
+                _j = _projmod.plate_joint(S, S.f_ghz)
+                st.success(_T("**Piastrina ottimizzata con il feed (openEMS, {c} celle/λ, {n} simulazioni):** S11 totale a "
+                              "{f:g} GHz **{s1:.1f} dB** invece di {s0:.1f} dB con la piastrina della formula "
+                              "(apertura a {a0:.3f} → {a1:.3f} mm, spessore {t0:.3f} → {t1:.3f} mm).",
+                              c=_j.get("cells_per_lambda") or "?", n=_j.get("runs") or "?", f=S.f_ghz,
+                              s1=_j["s11_f0_db"], s0=_j["std_s11_f0_db"], a0=pl.std["a"], a1=pl.a,
+                              t0=pl.std["thickness"], t1=pl.thickness))
             w = RECT_WG[wg]
             st.write(f"{wg}: {w.a_mm} × {w.b_mm} mm (fc TE10 {w.fc_te10_ghz:.2f} GHz) · guida circolare Ø{dcirc:.3f} mm "
                      f"(fc TE11 {299.792458 / (1.706 * dcirc):.2f} GHz)")

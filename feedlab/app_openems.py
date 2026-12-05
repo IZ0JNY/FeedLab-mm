@@ -286,6 +286,23 @@ def _plate_option(S, f0, key: str = "oems_plate") -> dict:
     return openems_sim.plate_payload(pl)
 
 
+def _plate_joint_option(S, f0) -> dict:
+    """The plate of the WR plate tab as the starting point of the plate-and-feed optimisation ({} if none)."""
+    from feedlab import project
+    try:
+        pl = project.plate_obj(S, f0, standard=True)
+    except Exception:
+        pl = None
+    if pl is None:
+        st.warning(i18n.tr("Per ottimizzare la piastrina con il feed scegli la guida d'onda nella barra laterale."))
+        return {}
+    st.info(i18n.tr("Si parte dalla piastrina standard per {wg} (apertura {a:.2f} × {b:.2f} mm, spessore λ/4 {t:.2f} mm, "
+                    "Ø guida circolare {d:.2f} mm). openEMS cambia solo apertura a e spessore; b, raggio degli angoli e "
+                    "forma restano quelli della scheda 🔲 Piastrina WR. Durata: da 5 a 10 simulazioni dell'assieme completo."
+                    ).format(wg=pl.wg, a=pl.a, b=pl.b, t=pl.thickness, d=pl.circ_diam))
+    return openems_sim.plate_payload(pl)
+
+
 def _new_section(S, geo, dish):
     env = _env_state(S)
     if isinstance(geo, geometry.RectHornGeometry):
@@ -295,8 +312,13 @@ def _new_section(S, geo, dish):
     st.markdown(i18n.tr("**Feed:** {name} a {f:g} GHz · apertura Ø{d:.2f} mm · lunghezza {l:.1f} mm — quote dalla "
                         "scheda *Progetto feed* / *Laboratorio*.").format(name=i18n.tr(geometry.FEED_TYPES[geo.kind]),
                                                                         f=f0, d=2 * geo.r_aperture, l=geo.z_aperture))
-    mode = st.radio("Tipo di analisi", ["Singola simulazione", "Convergenza della mesh", "Sweep di un parametro"],
-                    horizontal=True, key="oems_mode")
+    mode = st.radio("Tipo di analisi", ["Singola simulazione", "Convergenza della mesh", "Sweep di un parametro",
+                                        "Piastrina ottimizzata con il feed"],
+                    horizontal=True, key="oems_mode",
+                    help="Piastrina ottimizzata con il feed: piastrina λ/4 e feed come un unico sistema. openEMS simula "
+                         "guida WR + piastrina + feed più volte (di solito 5-7, al massimo 10) e corregge apertura a e "
+                         "spessore della piastrina finché l'S11 totale a f0 scende sotto −40 dB: il riflesso della "
+                         "piastrina compensa quello del feed. La piastrina trovata compare nella scheda 🔲 Piastrina WR")
     c = st.columns(4, vertical_alignment="bottom")
     bw = c[0].slider("Banda ± %", 2, 25, 10, key="oems_bw2")
     nff = c[1].select_slider("Frequenze del lobo", [1, 3, 5, 7], 3, key="oems_nff")
@@ -326,7 +348,12 @@ def _new_section(S, geo, dish):
                          help="feed a simmetria di rotazione eccitati in TE11: il mezzo modello dimezza RAM e tempo "
                               "con lo stesso risultato (entro 0.1 punti di efficienza); il quarto li divide per 4 ma "
                               "la parete PMC sposta il risultato di circa mezzo punto")
-    pl_cfg = _plate_option(S, f0)
+    if mode == "Piastrina ottimizzata con il feed":
+        pl_cfg = _plate_joint_option(S, f0)
+        if not pl_cfg:
+            return
+    else:
+        pl_cfg = _plate_option(S, f0)
     sweep = None
     if mode == "Sweep di un parametro":
         tun = explore.TUNABLE.get(geo.kind)
@@ -363,7 +390,8 @@ def _new_section(S, geo, dish):
         for cl in sorted(cells_list):
             plan.append((f"{cl} {i18n.tr('celle/λ')}" if mode != "Singola simulazione" else "", geo, cfg_for(cl)))
     if pl_cfg:                                   # the stack WR | plate | feed: say it in the name of every run
-        plan = [(" · ".join(x for x in (lab, f"{pl_cfg['wg']} + λ/4") if x), g, cf) for lab, g, cf in plan]
+        tag = f"{pl_cfg['wg']} + λ/4" + (" " + i18n.tr("ottimizzata con il feed") if mode == "Piastrina ottimizzata con il feed" else "")
+        plan = [(" · ".join(x for x in (lab, tag) if x), g, cf) for lab, g, cf in plan]
     ul = (user_label or "").strip()
     if ul:
         plan = [(" · ".join(x for x in (ul, lab) if x), g, cf) for lab, g, cf in plan]
@@ -383,7 +411,10 @@ def _new_section(S, geo, dish):
     st.caption(f"Totale stimato ≈ {_fmt_time(tot)}, {calib}. "
                "Le simulazioni girano una dopo l'altra in background: puoi continuare a usare FeedLab o chiuderlo.")
     study = {"Singola simulazione": "", "Convergenza della mesh": "convergenza",
-             "Sweep di un parametro": f"sweep {sweep[0] if sweep else ''}"}[mode]
+             "Sweep di un parametro": f"sweep {sweep[0] if sweep else ''}",
+             "Piastrina ottimizzata con il feed": "piastrina + feed"}[mode]
+    popt = {"body_min": float(((S.get("mount_ui") or {}).get("plate_t")) or 0.0)} \
+        if mode == "Piastrina ottimizzata con il feed" else None
     project = {"dish": {"kind": dish.kind, "D_mm": dish.D_mm, "fD": dish.fD}, "material": S.get("material")}
     c = st.columns(3)
     old_oems = bool(env["py"]) and not env["py"].get("circ_port", True)
@@ -391,7 +422,8 @@ def _new_section(S, geo, dish):
         st.error(OLD_OPENEMS)
     can_run = bool(env["py"]) and not old_oems
     if c[0].button("▶️ Avvia in background", type="primary", disabled=not can_run, key="oems_go"):
-        jobs = [openems_local.create_job(g, cf, label=lab, study=study, project=project) for lab, g, cf in plan]
+        jobs = [openems_local.create_job(g, cf, label=lab, study=study, project=project, plate_opt=popt)
+                for lab, g, cf in plan]
         openems_local.start_batch(jobs, env["py"]["python"], env["inst"])
         st.success(f"Avviate {len(jobs)} simulazioni. Seguile in **Simulazioni**.")
     if not can_run and not old_oems:
@@ -400,8 +432,9 @@ def _new_section(S, geo, dish):
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
             for i, (lab, g, cf) in enumerate(plan):
-                jd = openems_local.create_job(g, cf, label=lab, study=study, project=project)
-                for f in ("feed.json", "job.json", json.loads((jd / "job.json").read_text())["script"]):
+                jd = openems_local.create_job(g, cf, label=lab, study=study, project=project, plate_opt=popt)
+                for f in ("feed.json", "job.json", json.loads((jd / "job.json").read_text())["script"]) + \
+                        (("_sim_template.py",) if popt is not None else ()):
                     z.write(jd / f, f"{jd.name}/{f}")
             z.writestr("LEGGIMI_README.txt",
                        "Per ogni cartella: python -u sim_<feed>.py  (serve openEMS con i binding Python).\n"
