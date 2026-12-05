@@ -1,1 +1,1 @@
-verify_fine_zone.py pickett_potter:76.032:WR-12
+verify_plate_joint.py w2imu:241.92:WR-4:2
