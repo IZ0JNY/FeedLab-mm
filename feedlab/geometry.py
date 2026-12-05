@@ -680,6 +680,9 @@ def _finish_impl(kind, f, params, profile, t, extra_polys=None, notes=None, desi
             d = fl_t + t + 0.5 - z_first
             rest = profile[2:] if z_first > 0 else profile[1:]
             profile = [(0.0, r0), (z_first + d, r0)] + [(z + d, r) for z, r in rest]
+            # rings and cups (VE4MA, Chaparral) move with the horn: at 241 GHz the 3.8 mm base is longer than the
+            # whole choke feed and the ring was left buried in the base, closed (polygons are (r, z))
+            extra_polys = [[(r, z + d) for r, z in poly] for poly in extra_polys] if extra_polys else extra_polys
             if "input_length" in params:
                 params = {**params, "input_length": params["input_length"] + d}
             notes = list(notes or []) + [f"guida d'ingresso allungata di {d:.2f} mm per la flangia forata"]

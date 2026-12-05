@@ -1808,7 +1808,7 @@ with tabs[8], contextlib.suppress(_Skip):
                            key=f"tol_general_{_tol_rec}",
                            help="scritta nel cartiglio del PDF del feed e della piastrina; i fori hanno le loro "
                                 "tolleranze (filetti 6H, spine H7, passanti +0.1/0). Consigliata OE2IGL: ±0.1 mm sotto "
-                                "30 GHz, ±0.05 sotto 55 GHz, ±0.02 sotto 80 GHz, ±0.01 oltre")
+                                "30 GHz, ±0.05 sotto 55 GHz, ±0.02 sotto 80 GHz, ±0.01 sotto 200 GHz, ±0.005 a 241 GHz")
     if drawing.TOLERANCE.get("general") != _tol:
         drawing.TOLERANCE["general"] = _tol
         for _k in ("pdf", "plate_pdf"):
@@ -2048,7 +2048,7 @@ with tabs[2], contextlib.suppress(_Skip):
             line = c[3].number_input("Perdita linea (dB)", 0.0, 10.0, 0.1, 0.05, key="lab_sc_line",
                                      help="perdita della linea feed → LNA (RX) o PA → feed (TX)")
             rms = c[4].number_input("RMS superficie (mm)", 0.0, 3.0, 0.1, 0.01, key="lab_sc_rms")
-            azen = c[5].number_input("Att. zenitale (dB)", 0.0, 10.0, 0.1 if S.f_ghz < 20 else 0.3 if S.f_ghz < 60 else 1.0, 0.05,
+            azen = c[5].number_input("Att. zenitale (dB)", 0.0, 10.0, 0.1 if S.f_ghz < 20 else 0.3 if S.f_ghz < 60 else 1.0 if S.f_ghz < 200 else 2.0, 0.05,
                                      key="lab_sc_azen")
         sc = explore.Scenario(dish.kind, dish.D_mm, dish.fD, max(elev, 1), noise.receiver_temp(nf), azen, 290.0, rms, line,
                               material=S.material)

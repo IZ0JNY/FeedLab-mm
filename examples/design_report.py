@@ -1,4 +1,4 @@
-"""Example: feed designs for an offset dish (f/D eq. 0.7) on 10-134 GHz and efficiency curves."""
+"""Example: feed designs for an offset dish (f/D eq. 0.7) on 10-241 GHz and efficiency curves."""
 import math
 import numpy as np
 import matplotlib
