@@ -87,9 +87,22 @@ def status(stage, **kw):
     os.replace(os.path.join(HERE, "status.json.tmp"), os.path.join(HERE, "status.json"))
 
 RUNS = []
+CACHE = list(P.get("cache") or [])                    # runs of an earlier, interrupted job: replayed, not re-run
+LAST = [0.0]                                          # duration of the last openEMS run (s)
+
+class OutOfTime(Exception):
+    pass
 
 def evaluate(a, t):
     n = len(RUNS) + 1
+    for c in CACHE:
+        if abs(c["a"] - a) < 1e-9 and abs(c["t"] - t) < 1e-9:
+            RUNS.append(dict(c, n=n, dir=None, cached=True))
+            print("FEEDLAB:PLATE run %d a=%.4f t=%.4f (from the earlier job)" % (n, a, t), flush=True)
+            return complex(c["s11_re"], c["s11_im"])
+    if P.get("deadline") and time.time() + 1.1 * LAST[0] > P["deadline"]:
+        raise OutOfTime()
+    t_start = time.time()
     d = os.path.join(HERE, "plate_%02d" % n)
     os.makedirs(d, exist_ok=True)
     cfg = json.loads(P["config"])                     # the whole payload: geometry + config
@@ -102,6 +115,7 @@ def evaluate(a, t):
     status("fdtd", part="plate %d / max %d" % (n, P["max_runs"]), plate_a=a, plate_t=t)
     print("FEEDLAB:PLATE run %d a=%.4f t=%.4f" % (n, a, t), flush=True)
     rc = subprocess.call([sys.executable, "-u", "sim.py"], cwd=d)
+    LAST[0] = time.time() - t_start
     if rc != 0 or not os.path.exists(os.path.join(d, "results.json")):
         raise RuntimeError("openEMS run %d failed (rc %s)" % (n, rc))
     r = json.load(open(os.path.join(d, "results.json")))
@@ -121,10 +135,11 @@ def evaluate(a, t):
 try:
     a, t, g, hist = solve(evaluate, P["a0"], P["t0"], P["target_db"], P["max_runs"])
     bestrun = min(RUNS, key=lambda r: abs(complex(r["s11_re"], r["s11_im"])))
-    res = json.load(open(os.path.join(bestrun["dir"], "results.json")))
-    res.setdefault("meta", {})["plate_opt"] = {"a": a, "thickness": t, "s11_f0_db": bestrun["s11_db"]}
-    with open(os.path.join(HERE, "results.json"), "w") as fh:
-        json.dump(res, fh)
+    if bestrun.get("dir"):
+        res = json.load(open(os.path.join(bestrun["dir"], "results.json")))
+        res.setdefault("meta", {})["plate_opt"] = {"a": a, "thickness": t, "s11_f0_db": bestrun["s11_db"]}
+        with open(os.path.join(HERE, "results.json"), "w") as fh:
+            json.dump(res, fh)
     out = {"runs": RUNS, "params": P, "done": True, "a": a, "thickness": t, "body_t": max(t, P["body_min"]),
            "s11_f0_db": bestrun["s11_db"], "std_s11_f0_db": RUNS[0]["s11_db"]}
     with open(os.path.join(HERE, "plate_opt.json"), "w") as fh:
@@ -132,6 +147,14 @@ try:
     status("done", s11_f0_db=bestrun["s11_db"], plate_a=a, plate_t=t)
     print("plate: a %.4f mm, t %.4f mm, S11 at f0 %.1f dB (standard plate %.1f dB)"
           % (a, t, bestrun["s11_db"], RUNS[0]["s11_db"]), flush=True)
+except OutOfTime:
+    # time budget over (CI job limit): the runs made so far go into plate_opt.json; a new job with them in
+    # P["cache"] replays them and goes on from there
+    with open(os.path.join(HERE, "plate_opt.json"), "w") as fh:
+        json.dump({"runs": RUNS, "params": P, "done": False, "partial": True}, fh, indent=1)
+    status("partial", runs=len(RUNS))
+    print("FEEDLAB:PLATE out of time after %d runs: resume with these as cache" % len(RUNS), flush=True)
+    sys.exit(3)
 except Exception as e:
     status("error", error=str(e))
     raise
@@ -139,16 +162,19 @@ except Exception as e:
 
 
 def driver_script(job_dir: Path, sim_script: Path, f0: float, plate: dict, *, body_min: float = 0.0,
-                  target_db: float = -40.0, max_runs: int = 10, name: str = "plate_opt.py") -> Path:
+                  target_db: float = -40.0, max_runs: int = 10, name: str = "plate_opt.py",
+                  cache: list | None = None, deadline: float = 0.0) -> Path:
     """Turn the deep-analysis script just written in job_dir (stack WR | plate | feed, config embedded) into a
-    template and write the driver that runs it for each plate. Returns the driver's path."""
+    template and write the driver that runs it for each plate. Returns the driver's path.
+    cache: runs of an interrupted job ({a, t, s11_re, s11_im, s11_db}), replayed instead of simulated again;
+    deadline: epoch seconds after which no new run starts (the driver stops with exit code 3 and done False)."""
     from .openems_sim import config_of_script
     src = Path(sim_script).read_text(encoding="utf-8")
     cfg_json, tpl = config_of_script(src)
     (Path(job_dir) / "_sim_template.py").write_text(tpl, encoding="utf-8")
     params = {"config": cfg_json, "f0": float(f0), "a0": float(plate["a"]), "t0": float(plate["thickness"]),
               "body_min": float(body_min), "target_db": float(target_db), "max_runs": int(max_runs),
-              "plate": plate}
+              "plate": plate, "cache": list(cache or []), "deadline": float(deadline or 0.0)}
     drv = _DRIVER.replace("@@PARAMS@@", repr(json.dumps(params))).replace("@@SOLVE@@", inspect.getsource(solve))
     p = Path(job_dir) / name
     p.write_text(drv, encoding="utf-8")

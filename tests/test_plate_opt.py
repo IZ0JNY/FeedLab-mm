@@ -93,3 +93,53 @@ def test_project_uses_the_joint_plate_only_when_it_fits():
     assert project.plate_obj(S, 10.368).std is None
     S["plate_rf"] = ("V", 29.378, 2.0, True)
     assert project.plate_obj(S, 10.45).std is None                 # another frequency
+
+
+def test_driver_resumes_from_an_interrupted_job(tmp_path, monkeypatch):
+    """CI jobs stop at 6 h: a driver past its deadline stops with exit code 3 and the runs made so far; a new driver
+    with those runs as cache replays them (no new openEMS run) and goes on to the same plate."""
+    import time
+    geo = geometry.build("pickett_potter", 241.92, fD=0.6)
+    std = plate.design_plate(241.92, "WR-4", 2 * geo.r_input, "V")
+    pl = openems_sim.plate_payload(std)
+    cfg = openems_sim.DeepConfig(cells_per_lambda=15, sphere=False, ff_freqs=[241.92], plate=pl)
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(FAKE)]), FAKE_RUN_SECONDS="0")
+
+    def job(name, **kw):
+        jd = tmp_path / name
+        s = openems_sim.make_deep_script(geo, jd, cfg, name="sim.py")
+        plate_opt.driver_script(jd, s, 241.92, pl, **kw)
+        r = subprocess.run([sys.executable, "-u", "plate_opt.py"], cwd=jd, capture_output=True, text=True, env=env,
+                           timeout=600)
+        return jd, r, json.loads((jd / "plate_opt.json").read_text())
+
+    _, r, full = job("full")
+    assert r.returncode == 0 and full["done"]
+    # a far deadline changes nothing; one already past stops before the first run
+    _, r, part = job("part", deadline=time.time() + 1e6)
+    assert part["done"] and part["a"] == pytest.approx(full["a"])
+    jd, r, part = job("late", deadline=time.time() - 1.0)
+    assert r.returncode == 3 and not part["done"] and part["partial"] and part["runs"] == []
+    cache = [{k: x[k] for k in ("a", "t", "s11_re", "s11_im", "s11_db")} for x in full["runs"][:3]]
+    jd, r, res = job("resume", cache=cache)
+    assert r.returncode == 0 and res["done"]
+    assert [x.get("cached", False) for x in res["runs"][:3]] == [True] * 3
+    assert not any(x.get("cached") for x in res["runs"][3:])
+    assert res["a"] == pytest.approx(full["a"]) and res["thickness"] == pytest.approx(full["thickness"])
+    assert not (jd / "plate_01").exists()
+
+
+def test_fine_zone_mm_bands():
+    """From 40 GHz the fine mesh covers only the air the field fills: walls and flanges of fixed size are several
+    wavelengths thick there. 10 and 24 GHz keep the whole feed fine (the runs verified so far)."""
+    for f, kind in ((10.368, "skobelev"), (24.048, "pickett_potter"), (10.368, "ve4ma")):
+        assert openems_sim.fine_zone_of(openems_sim.DeepConfig(), f) == "feed"
+    geo = geometry.build("pickett_potter", 241.92, fD=0.6)
+    assert openems_sim.fine_zone_of(openems_sim.DeepConfig(), 241.92) == "inner"
+    rf = openems_sim.fine_radius(geo)
+    assert geo.r_aperture < rf < geo.outer_radius
+    pl = openems_sim.plate_payload(plate.design_plate(241.92, "WR-4", 2 * geo.r_input, "V"))
+    inner = openems_sim.mesh_estimate(geo, openems_sim.DeepConfig(plate=pl, symmetry=4))
+    whole = openems_sim.mesh_estimate(geo, openems_sim.DeepConfig(plate=pl, symmetry=4, fine_zone="feed"))
+    assert inner["cells"] < 0.3 * whole["cells"]
+    assert openems_sim.DeepConfig().cells_per_lambda == 100       # still 100 cells/λ in the feed

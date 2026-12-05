@@ -125,7 +125,7 @@ def _band_name(k: str) -> str:
     return re.sub(r"(?<=\d)(cm|mm)$", r" \1", k)
 
 
-BANDS = {f"{v:g} GHz ({_band_name(k)})": v for k, v in HAM_BANDS_GHZ.items() if v <= 140}
+BANDS = {f"{v:g} GHz ({_band_name(k)})": v for k, v in HAM_BANDS_GHZ.items()}
 
 
 # ---------------------------------------------------------------- helpers
@@ -933,7 +933,7 @@ with st.sidebar:
     if band is None:
         S.f_ghz = None
     elif band == "Altra frequenza…":
-        S.f_ghz = st.number_input("Frequenza (GHz)", 10.0, 140.0, float(S.get("f_other") or 10.368), 0.001,
+        S.f_ghz = st.number_input("Frequenza (GHz)", 10.0, 260.0, float(S.get("f_other") or 10.368), 0.001,
                                   format="%.3f", key="f_other")
     else:
         S.f_ghz = BANDS[band]
