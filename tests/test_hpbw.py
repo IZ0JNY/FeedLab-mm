@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from feedlab import efficiency, patterns, reflector
+from feedlab_core import efficiency, patterns, reflector
 
 
 def test_beam_factor_matches_numerical_pedestal():

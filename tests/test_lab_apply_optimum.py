@@ -9,7 +9,7 @@ from test_app_smoke import ROOT, _errors, _start, isolated  # noqa: F401
 
 
 def test_apply_optimum_carries_dimensions(isolated):  # noqa: F811
-    from feedlab import explore
+    from feedlab_core import explore
     at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
     at.run()
     _start(at)

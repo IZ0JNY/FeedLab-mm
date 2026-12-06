@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from feedlab import dishes, geometry, materials, modematch, plate, explore
+from feedlab_core import dishes, geometry, materials, modematch, plate, explore
 
 
 def test_modematch_energy_conservation():
@@ -49,7 +49,7 @@ def test_material_ordering():
 
 
 def test_step_export_and_evaluate(tmp_path):
-    from feedlab import cad
+    from feedlab_core import cad
     g = geometry.build("pickett_potter", 76.032, fD=0.7)
     p = cad.export_step(g, tmp_path / "pp.step")
     assert p.read_text()[:13] == "ISO-10303-21;"

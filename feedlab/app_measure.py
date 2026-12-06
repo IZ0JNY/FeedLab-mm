@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Ivan De Cesaris, IZ0JNY
 """Tab "Measurements vs simulation": the S11 of a VNA, the radiation pattern measured in the E and H planes and
-the sun noise / cold sky Y factor, each laid over what FeedLab simulates for the same feed and dish.
+the sun noise / cold sky Y factor, each laid over what mm-FeedLab simulates for the same feed and dish.
 
 The measured data go in S["measurements"] and are saved in the project file (.json)."""
 from __future__ import annotations
@@ -12,9 +12,9 @@ import numpy as np
 import plotly.graph_objects as go
 import streamlit as _st
 
-from feedlab import efficiency, i18n, measure, noise, reflector
+from feedlab_core import efficiency, i18n, measure, noise, reflector
 from feedlab.measure_guide import GUIDE
-from feedlab.waveguide import wavelength_mm
+from feedlab_core.waveguide import wavelength_mm
 
 st = i18n.wrap(_st)
 
@@ -218,9 +218,9 @@ def _pattern_section(S, geo, dish, f0, sim_pattern):
 
 # ---------------------------------------------------------------- 4. pattern from another simulator
 def _external_section(S, geo, dish, f0, sim_pattern):
-    """Feed pattern exported by CST, HFSS or GRASP against FeedLab's simulation: lobes, widths, efficiency."""
-    from feedlab import farfield
-    st.markdown("Carica il lobo del feed esportato da un altro simulatore: FeedLab lo confronta con la propria "
+    """Feed pattern exported by CST, HFSS or GRASP against mm-FeedLab's simulation: lobes, widths, efficiency."""
+    from feedlab_core import farfield
+    st.markdown("Carica il lobo del feed esportato da un altro simulatore: mm-FeedLab lo confronta con la propria "
                 "simulazione dello stesso feed e calcola l'efficienza sulla tua parabola con le stesse formule.")
     with st.expander("📘 Formati accettati"):
         st.markdown("- **CST Studio**: Farfield → *Export → ASCII* (.txt), con Abs/Phase di Theta e Phi oppure Copol\n"
@@ -234,7 +234,7 @@ def _external_section(S, geo, dish, f0, sim_pattern):
                           key="ext_ff_file")
     swap = c2.checkbox("Feed polarizzato lungo y (scambia i piani E e H)", key="ext_ff_swap")
     if up is None:
-        st.info("Carica un file esportato da CST, HFSS o GRASP per confrontarlo con FeedLab.")
+        st.info("Carica un file esportato da CST, HFSS o GRASP per confrontarlo con mm-FeedLab.")
         return None
     try:
         ext = farfield.read(up.getvalue(), up.name)
@@ -261,7 +261,7 @@ def _external_section(S, geo, dish, f0, sim_pattern):
                                  line=dict(color="#1f77b4", dash="dash")))
     fig.add_vline(x=psi0, line_dash="dot", line_color="gray")
     fig.add_hline(y=-10, line_dash="dot", line_color="gray")
-    fig.update_layout(title=_T("Lobo importato e simulazione FeedLab (bordo parabola {a:.0f}°)", a=psi0), height=420,
+    fig.update_layout(title=_T("Lobo importato e simulazione mm-FeedLab (bordo parabola {a:.0f}°)", a=psi0), height=420,
                       xaxis_title="θ (°)", yaxis_title="dB", yaxis_range=[-40, 1], xaxis_range=[0, 180],
                       legend=dict(orientation="h", y=-0.25))
     st.plotly_chart(fig, width="stretch")
@@ -400,7 +400,7 @@ def _noise_section(S, geo, dish, f0, sim_pattern):
 def render(S, geo, dish, f0, sim_s11, sim_pattern):
     """sim_s11(f_lo, f_hi) -> [(name, f_ghz, s11_db)]; sim_pattern() -> (Pattern | None, source name)."""
     st.header("Misure reali e simulazione a confronto")
-    st.caption("Carica le misure fatte sul feed e sulla stazione: FeedLab le sovrappone alla simulazione dello "
+    st.caption("Carica le misure fatte sul feed e sulla stazione: mm-FeedLab le sovrappone alla simulazione dello "
                "stesso feed sulla stessa parabola. Le misure vengono salvate nel file di progetto (.json).")
     t = st.tabs(["① S11 / ROS", "② Diagramma di radiazione", "③ Sole e cielo freddo", "④ Lobo da CST / HFSS / GRASP"])
     summary = {}

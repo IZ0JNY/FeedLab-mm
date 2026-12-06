@@ -9,7 +9,7 @@ import pytest
 
 from test_app_smoke import _errors, _start, isolated  # noqa: F401  (fixture)
 
-from feedlab import plate
+from feedlab_core import plate
 
 
 def _band(at, band):

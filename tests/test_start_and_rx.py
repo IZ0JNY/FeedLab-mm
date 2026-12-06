@@ -1,5 +1,5 @@
 """0.4.17: RX objective in the wizard, counterbores in the feed base for every flange."""
-from feedlab import cad, flanges, geometry, wizard
+from feedlab_core import cad, flanges, geometry, wizard
 
 
 def test_rx_objective_prefers_low_noise_feeds():
@@ -46,7 +46,7 @@ def test_feed_through_holes_without_counterbore():
 
 def test_illumination_edge_taper():
     """User edge taper → design f/D; 10–11 dB gives the classic ~81 % (cos^q, Balanis); more taper → less spillover."""
-    from feedlab import illumination as I
+    from feedlab_core import illumination as I
     for fD in (0.35, 0.6, 0.69):
         for t in (8.0, 11.0, 16.0):
             s = I.setting(fD, "gain", t)
