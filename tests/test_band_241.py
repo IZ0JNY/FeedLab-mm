@@ -7,7 +7,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_production import _build, _no_mount  # noqa: E402,F401  (fixture reused)
 
-from feedlab import drawing, flanges, geometry, waveguide  # noqa: E402
+from feedlab import waveguide  # noqa: E402
+from feedlab_core import drawing, flanges, geometry
 
 F = 241.92
 
@@ -47,7 +48,7 @@ def test_only_w2imu_and_skobelev_at_241():
     """Ivan, 2026-12-05: «per ora a 241 GHz metti solo W2IMU e Skobelev»."""
     assert set(geometry.feeds_for(F)) == {"w2imu", "w2imu_oe2igl", "large_w2imu", "skobelev"}
     assert geometry.feeds_for(134.928) == list(geometry.FEED_TYPES)
-    from feedlab import wizard
+    from feedlab_core import wizard
     assert wizard.recommend(wizard.dish_from_prime(300, 0.4), F, quick_sim=False) == []   # deep dish: none
     d = wizard.dish_from_prime(300, 0.7)
     kinds = {c.kind for c in wizard.recommend(d, F, quick_sim=False)}
@@ -76,10 +77,8 @@ def test_app_feed_list_at_241(tmp_path, monkeypatch):
 
 
 def test_band_menu_order():
-    """Ivan, 2026-12-05: the menu starts at 24 GHz, 10 GHz at the bottom of the mm bands."""
-    import importlib.util  # noqa: F401
+    """Ivan, 2026-12-05: all bands in frequency order, 10 GHz first as «10.368 GHz (3 cm)» like the others."""
     src = (Path(__file__).resolve().parent.parent / "feedlab" / "app.py").read_text(encoding="utf-8")
-    assert "kv[1] < 20" in src
-    order = [v for _, v in sorted(waveguide.HAM_BANDS_GHZ.items(), key=lambda kv: (kv[1] < 20, kv[1]))]
-    assert order[0] == 24.048 and order[-1] == 10.368 and order[-2] == F
-    assert '"{v:g} GHz (not mm-band)" if v < 20' in src      # «10.368 GHz (not mm-band)» (Ivan)
+    order = [v for _, v in sorted(waveguide.HAM_BANDS_GHZ.items(), key=lambda kv: kv[1])]
+    assert order[0] == 10.368 and order[1] == 24.048 and order[-1] == F
+    assert "not mm-band" not in src

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from feedlab import cad, geometry, i18n
+from feedlab_core import cad, geometry, i18n
 
 ROOT = Path(__file__).resolve().parent.parent
 

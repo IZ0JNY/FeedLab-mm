@@ -32,12 +32,9 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-try:                                   # FeedLab mm with the engine in the FeedLab-core submodule
-    from feedlab_core import efficiency, materials, noise, reflector
-    from feedlab_core.waveguide import RECT_WG, wavelength_mm
-except ImportError:                    # engine still inside this package
-    from feedlab import efficiency, materials, noise, reflector
-    from feedlab.waveguide import RECT_WG, wavelength_mm
+import feedlab  # noqa: F401  (puts FeedLab-core on the path)
+from feedlab_core import efficiency, materials, noise, reflector
+from feedlab_core.waveguide import RECT_WG, wavelength_mm
 
 MU0 = 4e-7 * math.pi
 ETA0 = 376.730313

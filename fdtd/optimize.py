@@ -25,8 +25,10 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fdtd_eval as fe  # noqa: E402
 
-from feedlab import geometry, horns, synth  # noqa: E402
-from feedlab.waveguide import wavelength_mm  # noqa: E402
+import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = mm-FeedLab)
+from feedlab_core import synth  # noqa: E402
+from feedlab_core import geometry, horns
+from feedlab_core.waveguide import wavelength_mm  # noqa: E402
 
 RESULTS = Path(__file__).resolve().parent / "results"
 
@@ -78,7 +80,7 @@ class W2IMU(Family):
 
 
 class DualFlare(Family):
-    """Step + cone 1 + phasing cylinder + cone 2 (feedlab.geometry 'iz0jny')."""
+    """Step + cone 1 + phasing cylinder + cone 2 (feedlab_core.geometry 'iz0jny')."""
     name = "dualflare"
     keys = list(synth.DF_KEYS)
     bounds = [(0.70, 0.80), (0.80, 1.25), (0.0, 0.6), (1.2, 2.0), (0.1, 1.5), (0.3, 2.5), (1.2, 2.6), (0.3, 3.0)]
@@ -94,7 +96,7 @@ class DualFlare(Family):
 
 
 class ProfileFamily(Family):
-    """Free monotone PCHIP profile with an optional input step (feedlab.synth)."""
+    """Free monotone PCHIP profile with an optional input step (feedlab_core.synth)."""
     name = "profile"
     keys = ["Di", "Ds", "Ls", "L", "Dap"] + [f"s{i}" for i in range(synth.K)]
     bounds = list(synth.BOUNDS)
@@ -239,17 +241,17 @@ def main(argv=None):
 
 
 def mm_seed(fD: float, f0: float):
-    """Quick global search with the fast mode-matching solver (feedlab.synth) as the FDTD start point."""
+    """Quick global search with the fast mode-matching solver (feedlab_core.synth) as the FDTD start point."""
     from scipy import optimize
 
     def c(x):
         try:
             geo = synth.geometry_for(synth.vec_to_profile(x), f0)
-            from feedlab import modematch
+            from feedlab_core import modematch
             lam = wavelength_mm(f0)
             r = modematch.simulate(geo.staircase(lam / 20), [f0], n_modes=10)
             pat = modematch.aperture_pattern(r, 0, f0, n_rho=24, n_phi=24, n_theta=181)
-            from feedlab import efficiency
+            from feedlab_core import efficiency
             d, e = efficiency.phase_center_by_efficiency(pat, fD, span_lambda=2.0, step=0.05)
             g = 10 ** (float(r.s11_db[0]) / 20)
             return -e * (1 - g * g)

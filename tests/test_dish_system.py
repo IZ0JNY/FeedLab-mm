@@ -4,7 +4,7 @@ import math
 import pytest
 
 from feedlab import dish_system as ds
-from feedlab import patterns
+from feedlab_core import patterns
 
 
 def test_smooth_copper_wr10_matches_handbook():
@@ -109,7 +109,7 @@ def test_system_panel_in_the_app(tmp_path, monkeypatch):
 
 
 def test_w2imu_on_a_deep_prime_focus_dish_warns_instead_of_crashing():
-    from feedlab import geometry, i18n
+    from feedlab_core import geometry, i18n
     g = geometry.build("w2imu", 122.25, fD=0.38)
     warn = [n for n in g.notes if n.startswith("ATTENZIONE")]
     assert warn and "TM11" in warn[0]

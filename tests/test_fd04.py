@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from feedlab import geometry, project
+from feedlab_core import geometry, project
 
 FILES = sorted((Path(__file__).resolve().parent.parent / "fdtd" / "results" / "feedlab").glob("*fD0.40*.feedlab.json"))
 

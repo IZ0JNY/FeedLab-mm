@@ -1,11 +1,11 @@
-"""Workshop files (feedlab.cam): DXF readable and in mm, G-code that stays inside the part, advice per band."""
+"""Workshop files (feedlab_core.cam): DXF readable and in mm, G-code that stays inside the part, advice per band."""
 import io
 import math
 import re
 
 import pytest
 
-from feedlab import cam, geometry, i18n, plate
+from feedlab_core import cam, geometry, i18n, plate
 
 ezdxf = pytest.importorskip("ezdxf")
 MAT = "Ottone CuZn39Pb3"
@@ -139,7 +139,7 @@ def test_holes_drilled_where_the_flange_wants_them():
 
 
 def test_advice_per_band(monkeypatch):
-    from feedlab import drawing
+    from feedlab_core import drawing
     monkeypatch.setitem(drawing.TOLERANCE, "general", None)       # the app tests may have set one
     lo = cam.advice(_feed("w2imu", 10.368), None, MAT, 10.368)
     hi = cam.advice(_feed("skobelev", 122.25), _plate(122.25, "WR-8", _feed("skobelev", 122.25)), MAT, 122.25)

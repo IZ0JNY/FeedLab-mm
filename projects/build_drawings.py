@@ -9,7 +9,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from feedlab import cad, drawing, geometry  # noqa: E402
+import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = mm-FeedLab)
+from feedlab_core import geometry  # noqa: E402
+from feedlab_core import cad, drawing
 
 for p in sorted((ROOT / "projects").rglob("*.feedlab.json")):
     inp = json.loads(p.read_text(encoding="utf-8"))["inputs"]

@@ -1,7 +1,7 @@
 """Axial Corrugated Feedhorn CT1DMK, parametric calculation OE2IGL, v1.4 spreadsheet, as a FeedLab feed type."""
 import pytest
 
-from feedlab import geometry, wizard
+from feedlab_core import geometry, wizard
 
 
 def test_axial_corrugated_matches_spreadsheet_47ghz():
@@ -46,7 +46,7 @@ def test_axial_corrugated_circular_guide_section_and_base():
 
 
 def test_short_title_band_and_no_feedhorn():
-    from feedlab import geometry
+    from feedlab_core import geometry
     t = geometry.short_title(geometry.FEED_TYPES["w2imu_oe2igl"], 24.048)
     assert t == "W2IMU Dual-Mode, parametric calculation OE2IGL 24 GHz"
     assert geometry.band_label(10.368) == "10" and geometry.band_label(75.976) == "76"

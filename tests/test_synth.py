@@ -1,5 +1,5 @@
 """Feed synthesis helpers: profiled, Dual-Flare family and corrugated geometries are valid and simulate."""
-from feedlab import explore, synth
+from feedlab_core import explore, synth
 
 SC = dict(dish_kind="offset", D_mm=2400, fD=0.6905, elev_deg=30, t_rx_K=90, surface_rms_mm=0.4)
 
