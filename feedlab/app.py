@@ -63,7 +63,7 @@ def _orbit_patch():
 _orbit_patch()
 
 from feedlab import app_mmtol, app_openems, app_platemeas, plate_meas
-from feedlab_core import cad, dishes, glossary, drawing, efficiency, explore, materials, plate, geometry, modematch, noise, openems_local, openems_sim, openems_why, patterns, tolerance, reflector, wizard
+from feedlab_core import cad, dishes, drawing, efficiency, explore, materials, plate, geometry, modematch, noise, openems_local, openems_sim, openems_why, glossary, patterns, tolerance, reflector, wizard
 from feedlab_core.waveguide import HAM_BANDS_GHZ, wavelength_mm
 
 S = st.session_state
@@ -102,8 +102,8 @@ if _bst["expiry"]:                                 # 30-day test builds only (of
                         unsafe_allow_html=True)
 
         _beta_popup()
-from feedlab_core import updates as _updates     # new version of mm-FeedLab or of cm-FeedLab: once per launch
-_updates.startup_notice(_st, i18n.get_lang())
+from feedlab_core import updates as _core_updates   # new versions of mm-FeedLab and of cm-FeedLab (core)
+_core_updates.startup_notice(_st, i18n.get_lang())
 WORK = Path(tempfile.gettempdir()) / "feedlab_work"
 WORK.mkdir(exist_ok=True)
 
@@ -1198,7 +1198,7 @@ with st.sidebar:
                  on_change=_set_lang)       # chosen in the installer; here for the portable version
     if st.button("ℹ️ Credits", key="credits_btn", help="Autore, versione e tutte le fonti"):
         _credits_dialog()
-    _updates.sidebar_check(_st, i18n.get_lang())   # mm-FeedLab and cm-FeedLab
+    _core_updates.sidebar_check(_st, i18n.get_lang())
     _mdir = Path(feedlab.__file__).resolve().parent.parent / "docs" / "manual"
     _man = _mdir / i18n.MANUALS.get(i18n.get_lang(), i18n.MANUALS["en"])
     if not _man.exists():
@@ -1987,7 +1987,7 @@ with tabs[3], contextlib.suppress(_Skip):
     _need()
     st.header("Simulazione rapida: S11, contenuto modale, lobo, efficienza")
     openems_why.render_short(st)             # fast-model values: check the final design with openEMS
-    glossary.render(st)                      # what the terms on this page mean (FeedLab-core)
+    glossary.render(st)                      # «📖 Glossario»: the terms of this page explained (FeedLab-core)
     geo = current_geometry()
     is_rect = isinstance(geo, geometry.RectHornGeometry)
     if not is_rect and not _fast_ok(geo):

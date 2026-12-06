@@ -245,8 +245,18 @@ def _slug(text: str, used: set) -> str:
     return s
 
 
+def glossary_md(lang: str) -> str:
+    """§2.10 «Richiamo di teoria: i termini usati»: text and figures from FeedLab-core (feedlab_core.glossary),
+    the same as the 📖 Glossario box of the Simulation tab, never copied by hand."""
+    from feedlab_core import glossary
+    glossary.write_figures(HERE / "img" / lang, lang)
+    md = glossary.markdown(lang, img_dir="{IMG}", level=3)
+    return re.sub(r"^### ", "### 2.10 ", md, count=1)
+
+
 def body_html(lang: str) -> tuple[str, list]:
     src = (HERE / SOURCES[lang]).read_text(encoding="utf-8")
+    src = src.replace("{GLOSSARY}", glossary_md(lang))
     src = src.replace("{VERSION}", __version__).replace("{IMG}", (HERE / "img" / lang).as_uri())
     src = re.sub(r"(?ms)^##+ (Indice|Contents)\s*\n.*?(?=^## )", "", src)       # the PDF builds its own contents
     body = markdown.markdown(_normalise(src), extensions=["tables", "fenced_code", "attr_list"])

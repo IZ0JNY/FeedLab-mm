@@ -55,7 +55,7 @@ mm-FeedLab {VERSION} is the **first version** of mm-FeedLab. It has every functi
 
 | New | Where | Section |
 |---|---|---|
-| **Millimetre-wave bands from 24 to 241 GHz** (24.048, 47.088, 76.032, 122.25, 134.928, 241.92 GHz) with the **IEEE Std 521-2019** designation; **10.368 GHz** at the bottom of the list as «not mm-band» | sidebar · ℹ️ Credits | §1.6, §6.1 |
+| **Millimetre-wave bands from 24 to 241 GHz** (24.048, 47.088, 76.032, 122.25, 134.928, 241.92 GHz) with the **IEEE Std 521-2019** designation; **10.368 GHz** at the top of the list as «10.368 GHz (3 cm)» | sidebar · ℹ️ Credits | §1.6, §6.1 |
 | **241 GHz** with the **WR-4** and **WR-3** waveguides on a round **UG-387/U mod.** flange; for now only the **W2IMU** (three variants) and **Skobelev** feeds | sidebar · 🧭 Guided procedure | §6.1, §7.7 |
 | **Band locked once the feed is chosen**: a band change is refused with a warning and the **🧭 Start again from the Guided procedure** button | sidebar | §6.5 |
 | **Plate optimised together with the feed**: openEMS simulates WR waveguide + plate + feed as a single system and corrects the plate until the **total S11** is below −40 dB | 🔲 WR plate · 🖥️ Full-wave openEMS | §14.2, §16.3 |
@@ -77,7 +77,7 @@ Everything FeedLab 1.1.0 could do is in mm-FeedLab, with the same tabs: dish cat
 
 ### 1.6 Bands and IEEE designation
 
-mm-FeedLab works on the amateur bands below. Each band also has the name given by **IEEE Std 521-2019** (*Standard Letter Designations for Radar-Frequency Bands*). Above 110 GHz the standard uses no letters: 110 to 300 GHz is the «mm» band. 10 GHz stays selectable at the bottom of the list, but it is not a millimetre-wave band. The same table is in ℹ️ Credits.
+mm-FeedLab works on the amateur bands below. Each band also has the name given by **IEEE Std 521-2019** (*Standard Letter Designations for Radar-Frequency Bands*). Above 110 GHz the standard uses no letters: 110 to 300 GHz is the «mm» band. 10 GHz stays selectable at the top of the list, but it is not a millimetre-wave band. The same table is in ℹ️ Credits.
 
 | Band | Frequency | IEEE band | IEEE range | WR guides | Flange |
 |---|---|---|---|---|---|
@@ -216,13 +216,15 @@ The feed rules are the same at 24 and at 241 GHz, because dimensions scale with 
 | **Plate** | the mismatch of the plate and that of the feed add up: optimising them together gives total S11 below −40 dB | §14.2 |
 | **Cutter** | below 200 GHz the smallest cutter is Ø0.3 mm, above it Ø0.2 mm: corner radii and steps must respect it | §14.3, §22.5 |
 
+{GLOSSARY}
+
 ## 3. Every function at a glance
 
 This chapter lists **every function** of mm-FeedLab, tab by tab. Each entry points to the chapter that explains it in detail.
 
 ### 3.1 Sidebar (§6)
 
-- Choice of the amateur **band** (24.048, 47.088, 76.032, 122.25, 134.928, 241.92 GHz and, at the bottom, 10.368 GHz «not mm-band») or of **any frequency** with **Other frequency…**; the band name is shown below it (1.2 cm, 6 mm, 4 mm, 2.5 mm, 2 mm, 1.2 mm, 3 cm).
+- Choice of the amateur **band** (24.048, 47.088, 76.032, 122.25, 134.928, 241.92 GHz and, at the top, 10.368 GHz «10.368 GHz (3 cm)») or of **any frequency** with **Other frequency…**; the band name is shown below it (1.2 cm, 6 mm, 4 mm, 2.5 mm, 2 mm, 1.2 mm, 3 cm).
 - **Band locked** once the feed is chosen, with **🧭 Start again from the Guided procedure** (§6.5).
 - **Name and version** at the top of the sidebar (📡 mm-FeedLab {VERSION}), with «Feed/Illuminator Design LAB» and «for millimetre-wave bands» below it.
 - **Summary** of the chosen dish (type, D, f/D, opening angle) and feed.
@@ -327,11 +329,11 @@ The calculation engine is in the `core/` submodule (FeedLab-core): if you cloned
 
 ### 4.4 Versions
 
-**mm-FeedLab 0.4** is the first version of mm-FeedLab. It does not expire and has no usage limits; it is free software under the GPL v3 licence. The version number is at the top of the sidebar and in the ℹ️ Credits tab; quote it when you report a problem.
+**mm-FeedLab 0.5** is the second version of mm-FeedLab (the first was 0.4). It does not expire and has no usage limits; it is free software under the GPL v3 licence. The version number is at the top of the sidebar and in the ℹ️ Credits tab; quote it when you report a problem.
 
 ### 4.5 New versions
 
-At every start mm-FeedLab asks GitHub for the latest release of mm-FeedLab. If there is a newer version, the **🆕 New version available** window opens with **what's new** (in your language) and the **⬇️ Download the new version** button. At any time you can press **🔄 Check for updates** in the sidebar: it answers with the new version, with "You already have the latest version.", or with the exact reason why GitHub does not answer.
+At every start mm-FeedLab asks GitHub for the latest release of mm-FeedLab and that of **cm-FeedLab**, the twin program for the centimetre bands (23 to 3 cm, 1.2–10 GHz). If there is a newer version of mm-FeedLab, the **🆕 New version available** window opens with **what's new** (in your language) and the **⬇️ Download the new version** button. If a new version of cm-FeedLab is out, the same window says "**cm-FeedLab** … is out" with the **⬇️ Download cm-FeedLab** button; each version of cm-FeedLab is announced only once. At any time you can press **🔄 Check for updates** in the sidebar: it answers with the new version, with "You already have the latest mm-FeedLab.", or with the exact reason why GitHub does not answer, and below it also gives the latest version of cm-FeedLab.
 
 GitHub's certificate is checked by **the operating system**, as the browser does: the check also works with antivirus programs that inspect HTTPS connections. No personal data is sent.
 
@@ -398,7 +400,7 @@ While a calculation is running, Streamlit's indicator appears at the top right; 
 | Field | What it is | Notes |
 |---|---|---|
 | **📡 mm-FeedLab {VERSION}** | program name and **version**, at the top of the sidebar, with «Feed/Illuminator Design LAB» and «for millimetre-wave bands» below it | quote it when you report a problem |
-| **Band** | operating frequency | 24.048, 47.088, 76.032, 122.25, 134.928, 241.92 GHz; at the bottom **10.368 GHz (not mm-band)**, always selectable; or **Other frequency…** (field **Frequency (GHz)**, to the MHz, up to 260 GHz). Once the feed is chosen the band stays fixed (§6.5) |
+| **Band** | operating frequency | at the top **10.368 GHz (3 cm)**, always selectable, then 24.048, 47.088, 76.032, 122.25, 134.928, 241.92 GHz; or **Other frequency…** (field **Frequency (GHz)**, to the MHz, up to 260 GHz). Once the feed is chosen the band stays fixed (§6.5) |
 | **Band** (below the list) | ham name of the band: 1.2 cm, 6 mm, 4 mm, 2.5 mm, 2 mm, 1.2 mm, 3 cm | not shown with **Other frequency…** |
 | **Dish / Feed** | summary of the dish (offset or prime focus, D, f/D, opening angle) and of the feed | appears once chosen |
 | **ℹ️ About materials** | comparison table of the materials | see §6.2 |
@@ -754,6 +756,8 @@ The result gives the **yield** (parts with S11 and gain within the limits), the 
 
 ![Fast simulation: S11 and mode content]({IMG}/s16_sim.jpg)
 
+Every term of this tab (S11, VSWR, taper, spillover, phase centre, HPBW, G/T…) is explained in the **📖 Glossary** box under the title, with figures, and in §2.10.
+
 ### 10.1 Controls
 
 | Control | Meaning |
@@ -1016,6 +1020,17 @@ From then on PDF drawing, STEP, CNC files, Monte Carlo (§9.7) and report use th
 | VE4MA 10.368 GHz, WR-90 | S11 −15.4 dB | **−56.1 dB** |
 
 The checks on the bands from 47 to 241 GHz are in the file `fdtd/RISULTATI_piastrina_feed.md` of the repository.
+
+#### Plate corrected from the measured S11
+
+Once the plate is built, the measurement says what is really left. In the 🔲 WR plate tab, below the green box, open **📡 Correct the plate from the measured S11** (with 1 step, after the optimisation together with the feed):
+
+1. Mount the feed with the plate shown and calibrate the VNA at the WR flange.
+2. Measure the complex S11 (magnitude **and phase**) and save it as Touchstone .s1p (or .s2p).
+3. Load the file and enter aperture *a* and thickness of the measured plate: mm-FeedLab computes the **new aperture** and the **new thickness** that cancel S11 at f0, with the sensitivity found by openEMS in the plate + feed job (at least 3 simulations). A chart and a table compare measurement and prediction at f0, ±0.5 % and ±2 %; a large correction is limited to 15 %.
+4. **Use this plate (pass 1)**: drawing, STEP and CNC files use the corrected plate, saved in the project. Mill, measure again and repeat: every pass also corrects machining and assembly errors.
+
+A CSV or a file with dB only is not enough: the phase is needed.
 
 ### 14.3 1, 2 or 3-step transformer
 
@@ -1412,7 +1427,7 @@ Whoever tests mm-FeedLab, reports bugs and shares measurements is credited here 
 
 ### 19.1 💙 Support mm-FeedLab
 
-At the top of Credits there is the light-blue **💙 Support mm-FeedLab** box: «mm-FeedLab is the result of hundreds of hours of design and development. If you use it and find it useful, please consider a small donation towards its continued development. mm-FeedLab will be grateful!» Below the button there are six little feeds, each coloured in the metal of its level: **Aluminium €5**, **Brass €10**, **Copper €20**, **Silver €50**, **Gold €100** and **Platinum**, which is any amount (selected when the window opens). Press the button under a feed to choose that level: the chosen feed has a blue frame. The large **💳 Donate with PayPal** button shows the chosen level and opens the PayPal donation page in the browser with that amount (with Platinum you type the amount yourself). The same levels are at the bottom of the download page on GitHub.
+At the top of Credits there is the light-blue **💙 Support mm-FeedLab** box: «mm-FeedLab is the result of hundreds of hours of design and development. If you use it and find it useful, please consider a small donation towards its continued development. mm-FeedLab will be grateful!» Below, with "Choose a level, then press the button:", there are six little feeds, each coloured in the metal of its level: **Aluminium €5**, **Brass €10**, **Copper €20**, **Silver €50**, **Gold €100** and **Platinum**, which is any amount (selected when the window opens). Press the button under a feed to choose that level: the chosen feed has a blue frame. The large **💳 Donate with PayPal** button shows the chosen level and opens IZ0JNY's **PayPal.me** page (paypal.me/IZ0JNY) in the browser with that amount in euros (with Platinum you type the amount yourself). The same levels are at the bottom of the download page on GitHub.
 
 ## 20. Complete example: 24 GHz EME feed for a 2.4 m offset dish
 
@@ -1585,6 +1600,8 @@ The page also has a **Measurements** table to be filled with the results of amat
 3. Paste the diagnostic text, describe what you did and, if you can, attach the project file (**📦 Project outputs → 💾 Project file**).
 
 ## 25. Glossary
+
+Full explanation of the terms, with formulas and figures: §2.10.
 
 | Term | Meaning |
 |---|---|

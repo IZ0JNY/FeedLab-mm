@@ -61,5 +61,22 @@ tutto il feed («feed»), stessa piastrina della formula (`fdtd/verify_fine_zone
 |---|---|---|---|---|---|---|
 {chr(10).join(fz)}
 """
+cv = []
+for p in sorted(HERE.glob("results/converge_*db.json")):
+    d = json.loads(p.read_text())
+    cv.append(f"| {NAMES.get(d['kind'], d['kind'])} {d['f0_ghz']:g} GHz, {d['wg']} | {d['ref_s11_f0_db']:.1f} / {d['s11_f0_db']:.1f} dB | "
+              f"{d['ref_s11_05pct_db']:.1f} / {d['s11_05pct_db']:.1f} dB | {d['ref_s11_2pct_db']:.1f} / {d['s11_2pct_db']:.1f} dB | "
+              f"{d['diff_complex_db']:.1f} dB |")
+if cv:
+    txt += f"""
+## Convergenza: energia finale −60 dB invece di −40
+
+La piastrina ottimizzata rifatta a 100 celle/λ con la simulazione che continua fino a −60 dB di energia residua
+(`fdtd/verify_converge.py`): il valore regge.
+
+| Feed | S11 a f0 (−40 / −60 dB) | max ±0,5 % | max ±2 % | Differenza complessa |
+|---|---|---|---|---|
+{chr(10).join(cv)}
+"""
 (HERE / "RISULTATI_piastrina_feed.md").write_text(txt)
 print(txt)

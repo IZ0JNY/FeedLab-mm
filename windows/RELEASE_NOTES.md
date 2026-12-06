@@ -1,3 +1,23 @@
+## mm-FeedLab 0.5 per Windows e Linux / for Windows and Linux
+
+**Installazione / Installation:** Windows: `mm-FeedLab-Setup-0.5.exe` (senza diritti di amministratore / no admin rights) oppure / or `mm-FeedLab-0.5-portable.zip`. Linux: `mm-FeedLab-0.5-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
+
+### 🇮🇹 Novità
+- **Piastrina corretta dall'S11 misurato**: nella scheda Piastrina WR carichi la misura Touchstone (.s1p con fase) del feed con la piastrina montata e mm-FeedLab calcola la nuova apertura e il nuovo spessore che annullano l'S11 a f0, con la sensibilità openEMS del calcolo piastrina + feed. Passaggi ripetibili: fresi, rimisuri, ripeti (manuale §14.2).
+- **📖 Glossario nella scheda Simulazione & S11**: tutti i termini (S11, ROS, taper, spillover, lobi, G/T…) spiegati con figure, e nuovo capitolo §2.10 di richiamo di teoria nei manuali.
+- **Sostieni mm-FeedLab**: riquadro con i pulsanti PayPal.me.
+- **Avviso nuove versioni**: segnala anche quelle di cm-FeedLab.
+- **Release automatica**: ogni nuova versione esce da sola su GitHub, con file e note, quando entra nel ramo principale.
+
+### 🇬🇧 What's new
+- **Plate corrected from the measured S11**: in the WR plate tab load the Touchstone measurement (.s1p with phase) of the feed with the plate mounted, and mm-FeedLab computes the new aperture and thickness that cancel S11 at f0, with the openEMS sensitivity of the plate + feed job. Repeatable passes: mill, measure again, repeat (manual §14.2).
+- **📖 Glossary in the Simulation & S11 tab**: every term (S11, VSWR, taper, spillover, lobes, G/T…) explained with figures, plus a new theory refresher chapter §2.10 in the manuals.
+- **Support mm-FeedLab**: box with PayPal.me buttons.
+- **New-version notice**: now also announces new releases of cm-FeedLab.
+- **Automatic release**: every new version is published on GitHub by itself, with files and notes, when it reaches the main branch.
+
+---
+
 ## mm-FeedLab 0.4 per Windows e Linux / for Windows and Linux
 
 **Installazione / Installation:** Windows: `mm-FeedLab-Setup-0.4.exe` (senza diritti di amministratore / no admin rights) oppure / or `mm-FeedLab-0.4-portable.zip`. Linux: `mm-FeedLab-0.4-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.

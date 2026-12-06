@@ -5,13 +5,13 @@
 The engine (geometry, mode matching, openEMS, mechanics, 3D, drawings, IT/EN texts) is FeedLab-core, the
 package `feedlab_core` shared with the other FeedLab programs: here it is the git submodule `core/` (in the
 installed program it sits next to this package). This package is the program around it: the interface,
-credits, updates, packaging. Knowledge base: docs/KNOWLEDGE_BASE.md.
+credits, packaging (new-version notice, donation box and glossary come from the core). Knowledge base: docs/KNOWLEDGE_BASE.md.
 """
 import sys as _sys
 from pathlib import Path as _Path
 
 NAME = "mm-FeedLab"
-__version__ = "0.4"
+__version__ = "0.5"
 REPO = "IZ0JNY/FeedLab-mm"
 F_MIN_GHZ, F_MAX_GHZ = 8.0, 260.0           # 24 to 241 GHz, plus 10 GHz until FeedLab cm 1.0 (Ivan 2026-12-05)
 
