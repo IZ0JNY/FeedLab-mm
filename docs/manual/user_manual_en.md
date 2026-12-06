@@ -216,6 +216,8 @@ The feed rules are the same at 24 and at 241 GHz, because dimensions scale with 
 | **Plate** | the mismatch of the plate and that of the feed add up: optimising them together gives total S11 below −40 dB | §14.2 |
 | **Cutter** | below 200 GHz the smallest cutter is Ø0.3 mm, above it Ø0.2 mm: corner radii and steps must respect it | §14.3, §22.5 |
 
+{GLOSSARY}
+
 ## 3. Every function at a glance
 
 This chapter lists **every function** of mm-FeedLab, tab by tab. Each entry points to the chapter that explains it in detail.
@@ -753,6 +755,8 @@ The result gives the **yield** (parts with S11 and gain within the limits), the 
 ## 10. 📈 Simulation & S11
 
 ![Fast simulation: S11 and mode content]({IMG}/s16_sim.jpg)
+
+Every term of this tab (S11, VSWR, taper, spillover, phase centre, HPBW, G/T…) is explained in the **📖 Glossary** box under the title, with figures, and in §2.10.
 
 ### 10.1 Controls
 
@@ -1580,6 +1584,8 @@ The page also has a **Measurements** table to be filled with the results of amat
 3. Paste the diagnostic text, describe what you did and, if you can, attach the project file (**📦 Project outputs → 💾 Project file**).
 
 ## 25. Glossary
+
+Full explanation of the terms, with formulas and figures: §2.10.
 
 | Term | Meaning |
 |---|---|

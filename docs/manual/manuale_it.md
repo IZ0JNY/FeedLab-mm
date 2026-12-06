@@ -216,6 +216,8 @@ Le regole dei feed sono le stesse a 24 e a 241 GHz, perché le quote si scalano 
 | **Piastrina** | l'adattamento della piastrina e quello del feed si sommano: ottimizzarli insieme dà S11 totali sotto −40 dB | §14.2 |
 | **Fresa** | sotto i 200 GHz la fresa più piccola è Ø0.3 mm, sopra Ø0.2 mm: raggi degli angoli e gradini devono rispettarla | §14.3, §22.5 |
 
+{GLOSSARY}
+
 ## 3. Tutte le funzioni in un colpo d'occhio
 
 Questo capitolo elenca **ogni funzione** di mm-FeedLab, scheda per scheda. Ogni voce rimanda al capitolo che la spiega in dettaglio.
@@ -753,6 +755,8 @@ Il risultato dà la **resa** (pezzi con S11 e guadagno entro i limiti), l'**S11 
 ## 10. 📈 Simulazione & S11
 
 ![Simulazione rapida: S11 e contenuto modale]({IMG}/s16_sim.jpg)
+
+Tutti i termini di questa scheda (S11, ROS, taper, spillover, centro di fase, HPBW, G/T…) sono spiegati nel riquadro **📖 Glossario** sotto il titolo, con le figure, e nel §2.10.
 
 ### 10.1 Comandi
 
@@ -1578,6 +1582,8 @@ La pagina ha anche una tabella **Misure** da riempire con i risultati dei radioa
 3. Incolla il testo diagnostico, descrivi cosa hai fatto e allega, se puoi, il file di progetto (**📦 Output di progetto → 💾 File di progetto**).
 
 ## 25. Glossario
+
+Spiegazione completa dei termini, con formule e figure: §2.10.
 
 | Termine | Significato |
 |---|---|
