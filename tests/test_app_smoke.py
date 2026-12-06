@@ -372,7 +372,8 @@ def test_project_outputs_saved_to_output_folder(isolated, monkeypatch):
 
 
 def test_band_change_after_opening_a_project_redesigns_the_feed(isolated, monkeypatch):
-    """A 24 GHz project opened, then 47 GHz chosen: the 24 GHz dimensions must not stay with the new frequency
+    """A 24 GHz project opened: 47 GHz is refused until «Riparti dalla procedura guidata» (Ivan, 2026-12-05), then
+    the 24 GHz dimensions must not stay with the new frequency
     (Ivan: you could not tell whether the dimensions came from the project or from the band). The sidebar says
     where the dimensions come from, and after the band change that they were recomputed."""
     from feedlab_core import geometry, wizard
@@ -387,10 +388,17 @@ def test_band_change_after_opening_a_project_redesigns_the_feed(isolated, monkey
     b = at.selectbox(key="band_sel")
     b.select(next(o for o in b.options if o.startswith("47.088"))).run()
     assert not at.exception, _errors(at)
+    assert at.session_state["f_ghz"] == 24.048    # the project keeps its band (Ivan, 2026-12-05)
+    assert any("Cambio banda non ammesso" in w.value for w in at.warning)
+    next(b_ for b_ in at.button if b_.label == "🧭 Riparti dalla procedura guidata").click().run()
+    b = at.selectbox(key="band_sel")
+    b.select(next(o for o in b.options if o.startswith("47.088"))).run()
+    assert not at.exception, _errors(at)
     ss = at.session_state
     assert ss["f_ghz"] == 47.088 and ss["overrides"] == {} and not ss["wall"]
     assert not any("Quote dal progetto aperto" in i.value for i in at.info)
-    assert any("progetto scaricato, quote ricalcolate per 47.088 GHz" in w.value for w in at.warning)
+    assert any("quote ricalcolate per 47.088 GHz" in w.value for w in at.warning)
+    next(s for s in at.selectbox if s.label == "Tipo di feed").select("axial_corrugated").run()
     old = geometry.build("axial_corrugated", 24.048, fD=0.45, wall=3.0, **over)
     txt = " ".join(m.value for m in at.markdown)
     assert "Lunghezza totale" in txt and f"{old.length:.2f} mm" not in txt   # not the 24 GHz feed any more

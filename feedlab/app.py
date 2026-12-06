@@ -897,6 +897,35 @@ def _diag_dialog():
     st.caption(_T("File di log: {p}", p=_diag.log_path()))
 
 
+def _band_guard():
+    """The band is chosen once, with the dish, in the guided procedure and belongs to the whole project: once a feed
+    is being designed, a band or frequency changed in the sidebar is refused and put back, with a notice under the
+    menu (Ivan, 2026-12-05: «cambio banda non ammesso, per cambiare riparti dalla procedura guidata»). Runs before
+    the band widgets exist, so their value can still be put back in this run."""
+    last = S.get("band_last")                    # band and frequency of the previous run
+    if not (S.get("feed_kind") and last and last[0]):    # no band yet: the first choice is always free
+        return
+    now = (S.get("band_sel"), S.get("f_other") if S.get("band_sel") == "Altra frequenza…" else None)
+    if now != last:
+        S["band_sel"] = last[0]
+        if last[1] is not None:
+            S["f_other"] = last[1]
+        S["band_refused"] = True
+
+
+def _restart_wizard():
+    """«Riparti dalla procedura guidata»: the project lets go of its feed, so the band can be chosen again."""
+    S.feed_kind = None
+    S["cands"] = None
+    S.pop("proj_loaded", None)
+    S.pop("band_last", None)
+    S.pop("band_refused", None)
+    S["to_wizard"] = S.get("to_wizard", 0) + 1     # the page goes back to the first tab
+
+
+_band_guard()
+
+
 with st.sidebar:
     st.title(f"📡 mm-FeedLab {feedlab.__version__}")
     st.subheader("Laboratorio di Progettazione di feed/illuminatori a microonde")
@@ -910,6 +939,16 @@ with st.sidebar:
                                   format="%.3f", key="f_other")
     else:
         S.f_ghz = BANDS[band]
+    S["band_last"] = (S.get("band_sel"), S.get("f_other") if S.get("band_sel") == "Altra frequenza…" else None)
+    if S.get("band_refused"):                    # stays until «Riparti», so the button stays at hand
+        st.warning(_T("Cambio banda non ammesso: la frequenza resta {f:g} GHz per tutto il progetto. Per cambiarla "
+                      "riparti dalla procedura guidata.", f=S.f_ghz))
+        st.button("🧭 Riparti dalla procedura guidata", key="restart_wizard", on_click=_restart_wizard, width="stretch",
+                  help="il feed scelto viene lasciato: scegli di nuovo banda, parabola e feed")
+    if S.get("to_wizard"):                       # one click on the first tab, once per «Riparti»
+        _components.html(f"<script>/* {S['to_wizard']} */ const t = window.parent.document.querySelector("
+                         "'[data-testid=\"stTabs\"] [role=\"tab\"]'); if (t) t.click();</script>", height=0)
+        S.pop("to_wizard")
     _of = S.get("overrides_f")
     if S.f_ghz and _of and abs(S.f_ghz - _of) > 0.005 * _of:
         # another band: the dimensions of the old one (an opened project, the user's edits) never stay with the new
@@ -1161,6 +1200,7 @@ def _apply_project(p: dict):
     if lab is None:
         S["f_other"] = f
     S["overrides_f"] = f                 # the project's dimensions belong to its frequency (see the band change)
+    S.pop("band_last", None)             # an opened project brings its own band: not a refused change
     S["proj_loaded"] = {"name": i.get("feed_name") or i["feed_kind"], "f": f}
     S.pop("band_reset", None)
     S["material_sel"] = i.get("material") or DEFAULT_MATERIAL
