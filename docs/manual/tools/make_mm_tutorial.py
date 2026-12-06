@@ -18,7 +18,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
-from feedlab import i18n  # noqa: E402
+import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = mm-FeedLab)
+from feedlab_core import i18n  # noqa: E402
 try:  # registers the mm-tolerance texts in the catalogue
     import feedlab.app_mmtol  # noqa: E402,F401
 except Exception:  # pragma: no cover

@@ -89,20 +89,6 @@ mm-FeedLab lavora sulle bande radioamatoriali qui sotto. Ogni banda ha anche il 
 | 1.2 mm | 241.92 GHz | **mm** | 110–300 GHz | WR-4, WR-3 | rotonda UG-387/U mod. |
 | 3 cm (non millimetrica) | 10.368 GHz | **X** | 8–12 GHz | WR-90, WR-75 | quadrata |
 
-### 1.6 Le bande e la designazione IEEE
-
-mm-FeedLab lavora sulle bande radioamatoriali qui sotto. Ogni banda ha anche il nome della norma **IEEE Std 521-2019** (*Standard Letter Designations for Radar-Frequency Bands*). Sopra i 110 GHz la norma non usa lettere: da 110 a 300 GHz è la banda «mm». I 10 GHz (banda X) restano selezionabili, ma non sono una banda millimetrica. La stessa tabella è in ℹ️ Credits.
-
-| Banda | Frequenza | Banda IEEE | Intervallo IEEE |
-|---|---|---|---|
-| 3 cm (non millimetrica) | 10.368 GHz | **X** | 8–12 GHz |
-| 1.2 cm | 24.048 GHz | **K** | 18–27 GHz |
-| 6 mm | 47.088 GHz | **V** | 40–75 GHz |
-| 4 mm | 76.032 GHz | **W** | 75–110 GHz |
-| 2.5 mm | 122.25 GHz | **mm** | 110–300 GHz |
-| 2 mm | 134.928 GHz | **mm** | 110–300 GHz |
-| 1.2 mm | 241.92 GHz | **mm** | 110–300 GHz |
-
 ## 2. Teoria dei feed in breve
 
 Questo capitolo spiega in poche pagine cosa deve fare un feed (illuminatore) e come si leggono i numeri che mm-FeedLab mostra in tutte le schede: f/D, taper al bordo, spillover, efficienza, centro di fase, cross-pol, S11, G/T. Poi descrive i feed più citati nella letteratura radioamatoriale e quelli che mm-FeedLab sa progettare. Le curve sono calcolate con gli stessi modelli dell'app.
@@ -305,13 +291,13 @@ Questo capitolo elenca **ogni funzione** di mm-FeedLab, scheda per scheda. Ogni 
 
 1. Apri la pagina **Releases** del repository GitHub **IZ0JNY/FeedLab-mm** e scarica l'ultima versione.
 2. Scegli uno dei due pacchetti:
-   - **Installer** `FeedLab-mm-Setup-x.y.z.exe` — non servono diritti di amministratore; mm-FeedLab compare nel menu Start con due voci: **mm-FeedLab** (finestra propria) e **mm-FeedLab (nel browser)**. La **lingua** si sceglie durante l'installazione.
-   - **Portable** `FeedLab-mm-x.y.z-portable.zip` — estrai in una cartella qualsiasi e fai doppio clic su `mm-FeedLab.bat`. Non installa nulla; la lingua segue Windows e si cambia nella barra laterale.
+   - **Installer** `mm-FeedLab-Setup-x.y.exe` — non servono diritti di amministratore; mm-FeedLab compare nel menu Start con due voci: **mm-FeedLab** (finestra propria) e **mm-FeedLab (nel browser)**. La **lingua** si sceglie durante l'installazione.
+   - **Portable** `mm-FeedLab-x.y-portable.zip` — estrai in una cartella qualsiasi e fai doppio clic su `mm-FeedLab.bat`. Non installa nulla; la lingua segue Windows e si cambia nella barra laterale.
 3. Facoltativo: controlla il file scaricato con `SHA256SUMS.txt`, pubblicato con la release.
 
 **mm-FeedLab accanto a FeedLab.** mm-FeedLab è un programma a sé: si installa in `%LOCALAPPDATA%\Programs\mm-FeedLab`, ha le sue voci nel menu Start, la sua icona e le sue impostazioni. Se hai già FeedLab o FeedLab cm, restano dove sono e funzionano come prima.
 
-**Avviso SmartScreen.** Finché l'installer non è firmato digitalmente, Windows **SmartScreen** può dire "Windows ha protetto il PC": clicca **Ulteriori informazioni → Esegui comunque**. La firma è predisposta: quando arriverà il certificato (SignPath Foundation), `FeedLab-mm-Setup-x.y.z.exe` uscirà firmato con editore verificato e l'avviso sparirà. Lo zip portable e l'AppImage non sono firmati.
+**Avviso SmartScreen.** Finché l'installer non è firmato digitalmente, Windows **SmartScreen** può dire "Windows ha protetto il PC": clicca **Ulteriori informazioni → Esegui comunque**. La firma è predisposta: quando arriverà il certificato (SignPath Foundation), `mm-FeedLab-Setup-x.y.exe` uscirà firmato con editore verificato e l'avviso sparirà. Lo zip portable e l'AppImage non sono firmati.
 
 mm-FeedLab si apre nella sua finestra (Microsoft Edge WebView2, compreso in Windows 10 e 11). Senza WebView2 si apre nel browser predefinito.
 
@@ -319,11 +305,11 @@ mm-FeedLab si apre nella sua finestra (Microsoft Edge WebView2, compreso in Wind
 
 ### 4.2 Linux (AppImage)
 
-Ogni release contiene anche `FeedLab-mm-x.y.z-x86_64.AppImage`, con Python e tutte le librerie già dentro:
+Ogni release contiene anche `mm-FeedLab-x.y-x86_64.AppImage`, con Python e tutte le librerie già dentro:
 
 ```
-chmod +x FeedLab-mm-x.y.z-x86_64.AppImage
-./FeedLab-mm-x.y.z-x86_64.AppImage
+chmod +x mm-FeedLab-x.y-x86_64.AppImage
+./mm-FeedLab-x.y-x86_64.AppImage
 ```
 
 La finestra nativa usa GTK/WebKit2 (presenti in quasi tutte le distribuzioni desktop); se mancano, mm-FeedLab si apre nel browser.
@@ -1157,7 +1143,7 @@ Il lobo e l'efficienza non cambiano: cambia solo l'adattamento visto dalla guida
 
 ### 16.2 ① Installazione openEMS
 
-- **Stato**: "openEMS trovato in …" con versione e provenienza, e "Binding Python funzionanti: openEMS …, CSXCAD … · Python …". Se i binding non si importano, **Installa i binding Python in FeedLab** installa le wheel incluse in openEMS.
+- **Stato**: "openEMS trovato in …" con versione e provenienza, e "Binding Python funzionanti: openEMS …, CSXCAD … · Python …". Se i binding non si importano, **Installa i binding Python in mm-FeedLab** installa le wheel incluse in openEMS.
 - **Controllo della versione di Python.** Le wheel Python di openEMS esistono solo per certe versioni di Python a 64 bit. mm-FeedLab confronta il proprio Python con le wheel incluse e dice chiaramente cosa fare: Python troppo vecchio o troppo nuovo, a 32 bit, versione senza wheel, oppure tutto a posto; elenca anche i Python adatti già presenti sul PC. Così non si fanno installazioni inutili.
 - **Procedura guidata di installazione** (Windows): **Cartella di installazione** (nella cartella utente, senza diritti di amministratore), sorgente **Scarica da GitHub** (con **🔎 Mostra l'ultima versione disponibile**), **Zip già scaricato** (percorso dello zip `openEMS_win…zip`) oppure **Cartella esistente** (**Usa questa cartella** con la cartella che contiene `openEMS.exe`). **Esegui la simulazione di prova al termine** verifica che tutto funzioni. **⬇️ Installa openEMS** avvia la procedura: barra di avanzamento, MB scaricati, **Dettagli** con il log, **Riprova** in caso di errore. mm-FeedLab imposta `OPENEMS_INSTALL_PATH` e i binding da solo.
 - Su **Linux/macOS** installa openEMS dal gestore di pacchetti o compilalo, poi indica la cartella.
@@ -1298,9 +1284,9 @@ Il file `.feedlab.json` contiene banda, parabola, feed, quote modificate, materi
 
 ![Apri un progetto, progetti pubblici]({IMG}/s35_output2.jpg)
 
-**📂 Apri un file di progetto**: carica un `.feedlab.json` in **File di progetto FeedLab (.json)** e premi **📂 Apri progetto**: ritrovi tutto come quando l'hai salvato.
+**📂 Apri un file di progetto**: carica un `.feedlab.json` in **File di progetto mm-FeedLab (.json)** e premi **📂 Apri progetto**: ritrovi tutto come quando l'hai salvato.
 
-**📁 Apri dai miei feed**: accanto, mm-FeedLab elenca i progetti `.feedlab.json` che ha salvato nella cartella output (§17.1), i più recenti in cima, con data e ora. Scegli un progetto e premi **📂 Apri in FeedLab**, senza cercare il file. I tre modi di aprire un progetto (file, miei feed, repository pubblico) stanno affiancati in tre colonne; nelle finestre strette vanno a capo.
+**📁 Apri dai miei feed**: accanto, mm-FeedLab elenca i progetti `.feedlab.json` che ha salvato nella cartella output (§17.1), i più recenti in cima, con data e ora. Scegli un progetto e premi **📂 Apri in mm-FeedLab**, senza cercare il file. I tre modi di aprire un progetto (file, miei feed, repository pubblico) stanno affiancati in tre colonne; nelle finestre strette vanno a capo.
 
 Un progetto salvato con un tipo di feed tolto dalla lista (per esempio una tromba) non si apre: mm-FeedLab lo dice con un messaggio.
 
@@ -1308,7 +1294,7 @@ Un progetto salvato con un tipo di feed tolto dalla lista (per esempio una tromb
 
 ### 17.4 Progetti dal repository pubblico
 
-**🌐 Progetti dal repository pubblico** → **🌐 Mostra i progetti** elenca i progetti pronti della cartella `projects/` su GitHub (serve la rete). Scegli un nome e premi **📂 Apri in FeedLab**, oppure apri il **disegno PDF** e il **🧊 Modello STEP**. I nuovi progetti pubblicati compaiono lì senza aggiornare mm-FeedLab. Senza rete compaiono un messaggio e il link alla cartella.
+**🌐 Progetti dal repository pubblico** → **🌐 Mostra i progetti** elenca i progetti pronti della cartella `projects/` su GitHub (serve la rete). Scegli un nome e premi **📂 Apri in mm-FeedLab**, oppure apri il **disegno PDF** e il **🧊 Modello STEP**. I nuovi progetti pubblicati compaiono lì senza aggiornare mm-FeedLab. Senza rete compaiono un messaggio e il link alla cartella.
 
 ### 17.5 📊 Confronta progetti
 
@@ -1389,7 +1375,7 @@ Ogni sottoscheda termina con "**…: accordo buono / discreto / scarso**" e un e
 
 ### 18.5 ④ Lobo da CST / HFSS / GRASP
 
-![④ Lobo da CST / HFSS / GRASP con un file GRASP .cut: lobo importato (linee piene) contro FeedLab (tratteggio)]({IMG}/s43_measure_cst.jpg)
+![④ Lobo da CST / HFSS / GRASP con un file GRASP .cut: lobo importato (linee piene) contro mm-FeedLab (tratteggio)]({IMG}/s43_measure_cst.jpg)
 
 ![La tabella «File importato / FeedLab / Differenza»]({IMG}/s44_measure_cst2.jpg)
 
@@ -1406,7 +1392,7 @@ Questa sottoscheda importa un **lobo simulato con un altro programma** e lo conf
 
 **Feed polarizzato lungo y (scambia i piani E e H)**: spuntala se nel tuo modello il campo E è lungo y.
 
-mm-FeedLab mostra la riga "Letto come …; angoli fino a …°; fase: sì/no", il grafico con il **lobo importato** (linee piene) e la **simulazione FeedLab** (tratteggio) nei piani E e H con il bordo della parabola, e la tabella **File importato / FeedLab / Differenza**: larghezza a −10 dB (E e H), livello al bordo (E e H), efficienza d'apertura, spillover, illuminazione, fase, cross-pol e centro di fase (mm, + verso la parabola). L'efficienza è calcolata sulla parabola scelta con le stesse formule di mm-FeedLab.
+mm-FeedLab mostra la riga "Letto come …; angoli fino a …°; fase: sì/no", il grafico con il **lobo importato** (linee piene) e la **simulazione mm-FeedLab** (tratteggio) nei piani E e H con il bordo della parabola, e la tabella **File importato / FeedLab / Differenza**: larghezza a −10 dB (E e H), livello al bordo (E e H), efficienza d'apertura, spillover, illuminazione, fase, cross-pol e centro di fase (mm, + verso la parabola). L'efficienza è calcolata sulla parabola scelta con le stesse formule di mm-FeedLab.
 
 **Limiti.** Il feed è considerato polarizzato lungo x (piano E = φ 0°, piano H = φ 90°). Senza la fase nel file l'efficienza di fase vale 100 % e il centro di fase non si calcola. Oltre l'angolo massimo esportato il lobo è preso a −60 dB.
 
@@ -1418,9 +1404,9 @@ La scheda riporta autore e versione, la **tabella delle bande con la designazion
 
 Chi prova mm-FeedLab, segnala errori e condivide misure viene citato qui e nel file `CONTRIBUTORS.md` del repository.
 
-### 19.1 💙 Sostieni FeedLab
+### 19.1 💙 Sostieni mm-FeedLab
 
-In cima ai Credits c'è il riquadro azzurro **💙 Sostieni FeedLab**: «FeedLab è il frutto di centinaia di ore di progettazione e sviluppo. Se lo usi e lo apprezzi, considera una piccola donazione per il suo continuo sviluppo. FeedLab te ne sarà grato!» Sotto il pulsante ci sono sei piccoli feed, ognuno colorato nel metallo del suo livello: **Alluminio 5 €**, **Ottone 10 €**, **Rame 20 €**, **Argento 50 €**, **Oro 100 €** e **Platino**, che è l'offerta libera (scelto all'apertura). Premi il pulsante sotto il feed per scegliere il livello: il feed scelto ha la cornice blu. Il pulsante grande **💳 Dona con PayPal** mostra il livello scelto e apre nel browser la pagina di donazione PayPal con quell'importo (con Platino l'importo lo scrivi tu). Gli stessi livelli sono in fondo alla pagina di download su GitHub.
+In cima ai Credits c'è il riquadro azzurro **💙 Sostieni mm-FeedLab**: «mm-FeedLab è il frutto di centinaia di ore di progettazione e sviluppo. Se lo usi e lo apprezzi, considera una piccola donazione per il suo continuo sviluppo. mm-FeedLab te ne sarà grato!» Sotto il pulsante ci sono sei piccoli feed, ognuno colorato nel metallo del suo livello: **Alluminio 5 €**, **Ottone 10 €**, **Rame 20 €**, **Argento 50 €**, **Oro 100 €** e **Platino**, che è l'offerta libera (scelto all'apertura). Premi il pulsante sotto il feed per scegliere il livello: il feed scelto ha la cornice blu. Il pulsante grande **💳 Dona con PayPal** mostra il livello scelto e apre nel browser la pagina di donazione PayPal con quell'importo (con Platino l'importo lo scrivi tu). Gli stessi livelli sono in fondo alla pagina di download su GitHub.
 
 ## 20. Esempio completo: feed EME a 24 GHz per una offset da 2.4 m
 
