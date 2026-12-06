@@ -3,7 +3,8 @@ import importlib.util
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from feedlab import donate, i18n
+from feedlab import donate
+from feedlab_core import i18n
 
 _spec = importlib.util.spec_from_file_location(
     "release_notes_donate", Path(__file__).resolve().parent.parent / "tools" / "release_notes_donate.py")

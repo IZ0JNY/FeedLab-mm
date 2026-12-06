@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT))
 from feedlab import __version__  # noqa: E402
 
 __version__ = os.environ.get("FEEDLAB_MANUAL_VERSION") or __version__   # build the manual of the coming release
-from feedlab.i18n import MANUALS  # noqa: E402
+from feedlab_core.i18n import MANUALS  # noqa: E402
 
 SOURCES = {"it": "manuale_it.md", "en": "user_manual_en.md"}
 TITLES = {"it": "Manuale d’uso", "en": "User Manual"}

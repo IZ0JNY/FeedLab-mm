@@ -3,8 +3,8 @@ fillets. The inner (RF) surface never changes and the wall never gets thinner th
 import numpy as np
 import pytest
 
-from feedlab import geometry
-from feedlab.geometry import _seg_dist
+from feedlab_core import geometry
+from feedlab_core.geometry import _seg_dist
 
 KINDS = [k for k in geometry.FEED_TYPES if k not in geometry.RECT_KINDS and k not in geometry.CORRUGATED_KINDS]
 
@@ -61,7 +61,7 @@ def test_corrugated_unchanged_with_feed_side_screws():
 def test_corrugated_body_options(f, wg):
     """Axial Corrugated (Ivan, 2026-12-04): option 1 = solid body as wide as the base, option 2 = cone from the base
     to the corrugated disc; the corrugated head and the bore never change; valid 3D solids."""
-    from feedlab import mounting
+    from feedlab_core import mounting
     d = mounting.defaults("plate_screwed" if f < 30 else "round_guide_side", wg, f, "metric")
     d.pop("holes")
     out = {}
@@ -91,7 +91,7 @@ def test_options_that_change_nothing_are_the_same_part(kind):
 
 def test_base_thickness_ignored_when_merged_into_the_cylinder():
     """Option 1 down to the bottom: the base is the bottom of the cylinder, a typed thickness is not used."""
-    from feedlab import mounting
+    from feedlab_core import mounting
     d = mounting.defaults("plate_screwed", "WR-42", 24.048, "metric"); d.pop("holes")
     geometry.MOUNT.clear(); geometry.MOUNT.update({"wg": "WR-42", "system": "metric", "pol": "V", **d})
     geometry.OUTER_PROFILE.update(mode="cone1"); geometry.BASE.update(shape="square", wg="WR-42", thickness=5.0)
@@ -107,7 +107,7 @@ def test_base_thickness_ignored_when_merged_into_the_cylinder():
 def test_filleted_3d_model_is_valid(kind):
     """The rounded outside goes into the 3D model / STEP: a valid solid, slightly different volume."""
     pytest.importorskip("cadquery")
-    from feedlab import cad
+    from feedlab_core import cad
     s0, s1 = cad.solid(_build(kind)).val(), cad.solid(_build(kind, "hull", 1.0)).val()
     assert s1.isValid()
     assert abs(s1.Volume() - s0.Volume()) > 1e-3
@@ -129,7 +129,7 @@ def test_solid_cylinder_like_iz0jny_w2imu_24ghz():
     """IZ0JNY's 24 GHz W2IMU: one Ø cylinder, base = its bottom, square plate as wide, 4 M2.5 from below in blind
     holes 12 mm deep at radius 9 on the axes."""
     pytest.importorskip("cadquery")
-    from feedlab import cad
+    from feedlab_core import cad
     geometry.BASE.update({"shape": "square", "wg": "WR-42", "thickness": 3.0})
     geometry.MOUNT.update({"wg": "WR-42", "system": "metric", "pol": "V", "plate_screw": "M2.5", "plate_t": 3.59,
                            "base_holes": "none", "plate_tap": True})

@@ -1,4 +1,4 @@
-"""Ready-made FeedLab projects in the public GitHub repository (folder projects/): list and download them.
+"""Ready-made mm-FeedLab projects in the public GitHub repository (folder projects/): list and download them.
 Network errors are raised to the caller (the app shows a message and the plain link)."""
 from __future__ import annotations
 

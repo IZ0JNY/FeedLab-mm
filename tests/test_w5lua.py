@@ -8,7 +8,7 @@ import math
 import numpy as np
 import pytest
 
-from feedlab import efficiency, modematch, noise
+from feedlab_core import efficiency, modematch, noise
 
 F = 24.048
 LAM = 299.792458 / F            # mm
