@@ -1,16 +1,12 @@
 """«Sostieni mm-FeedLab»: PayPal donation box and buttons (free amount + sponsor tiers named after feed metals).
 
 Used by the Credits window and by tools/release_notes_donate.py (which loads this file directly, so it must
-import only the standard library). The PayPal account is never written in the repository: it comes from
-the FEEDLAB_PAYPAL environment variable or from feedlab/paypal.txt, written by the release build from the
-PAYPAL_ACCOUNT repository variable. No account = no buttons.
+import only the standard library). Every link goes to Ivan's PayPal.me page,
+PAYPAL_ME (Ivan, 2026-12-06): no account to set on GitHub, the box always shows.
 """
 from __future__ import annotations
 
 import html
-import os
-from pathlib import Path
-from urllib.parse import urlencode
 
 # (Italian label, English label, colour, amount in EUR — shown on the buttons since 1.1.0; None = free amount)
 TIERS = [("Alluminio", "Aluminium", "#8a949c", 5),
@@ -38,22 +34,21 @@ TIERS_EN = "Choose a level, then press the button:"
 SPONSORS_URL = "https://github.com/IZ0JNY/FeedLab/blob/main/SPONSORS.md"
 
 
+# donations go to Ivan's PayPal.me page (Ivan, 2026-12-06); a level adds its amount, e.g. .../IZ0JNY/5EUR
+PAYPAL_ME = "https://paypal.me/IZ0JNY"
+
+
 def account() -> str:
-    acc = os.environ.get("FEEDLAB_PAYPAL", "").strip()
-    if not acc:
-        try:
-            acc = Path(__file__).with_name("paypal.txt").read_text(encoding="utf-8").strip()
-        except OSError:
-            acc = ""
-    return acc
+    """Where the donations go: always PAYPAL_ME (kept as a function for the Credits and the release notes)."""
+    return PAYPAL_ME
 
 
 def url(amount: int | None, acc: str | None = None) -> str:
-    acc = account() if acc is None else acc
-    if not acc:
-        return ""
-    q = {"business": acc, "amount": amount, "currency_code": "EUR", "item_name": "FeedLab"}
-    return "https://www.paypal.com/donate/?" + urlencode({k: v for k, v in q.items() if v is not None})
+    """PayPal.me link of a level: amount in EUR, or the bare page for the free amount (Platinum)."""
+    base = (acc or PAYPAL_ME).rstrip("/")
+    if not base.startswith("https://"):
+        base = PAYPAL_ME
+    return f"{base}/{amount}EUR" if amount else base
 
 
 def tier_label(it: str, en: str, amount: int | None, lang: str = "it") -> str:
