@@ -67,7 +67,7 @@ mm-FeedLab {VERSION} is the **first version** of mm-FeedLab. It has every functi
 | **Recommended tolerance ±0.005 mm at 241 GHz**, smallest cutter per band, starting zenith attenuation 2 dB above 200 GHz | various | §22.2, §22.5 |
 | **New icon** of mm-FeedLab (the dish with the feed and the «mm» badge) and a program separate from FeedLab: it installs **next to it**, with its own folder, settings and Start menu entries | Windows · Linux | §4 |
 | **Centring step** on the waveguide side of the plate, from 47 GHz, in the contact boss of the round flange, with adjustable height | 🔲 WR plate | §14.4 |
-| **Scan of the real dish** (from 47 GHz): import the point cloud of your dish, see the surface error in colour 3D, the real focus and the Ruze loss | 📈 Simulation & S11 | §10.6 |
+| **Scan of the real dish** (every band): import the point cloud of your dish, see the surface error in colour 3D, the real focus and the Ruze loss | 📈 Simulation & S11 | §10.6 |
 | **Feed imported from a STEP file**: a feed drawn in a CAD program is analysed like the others (S11, patterns, dish + feed system, openEMS); the plate too can be imported from STEP for openEMS | 📐 Feed design · 🖥️ Full-wave openEMS | §8.4, §16.3 |
 | **Step-by-step tutorials at 122 and 241 GHz**, from the guided procedure to the files for the CNC | — | §27, §28 |
 
@@ -815,9 +815,9 @@ The result is a table of the **factors** (illumination, spillover, phase, cross-
 
 **W2IMU on a deep prime-focus dish.** If the dish asks for a smaller aperture than the W2IMU can have (f/D 0.38, for example), mm-FeedLab uses the minimum aperture (1.22 λ) and a yellow warning suggests another feed.
 
-### 10.6 📡 Scan of the real dish (from 47 GHz)
+### 10.6 📡 Scan of the real dish
 
-At millimetre waves the dish surface counts as much as the feed. From 47 GHz up, at the top of the **🛰️ Dish + feed system** box there is the optional part **📡 Scan of the real dish**: you import the 3D scan of your dish and mm-FeedLab compares it with the ideal paraboloid. Without a scan the box stays as before.
+At millimetre waves the dish surface counts as much as the feed. On every band, at the top of the **🛰️ Dish + feed system** box there is the optional part **📡 Scan of the real dish**: you import the 3D scan of your dish and mm-FeedLab compares it with the ideal paraboloid. Without a scan the box stays as before.
 
 - **Import the dish scan**: STL (binary or ASCII), PLY (ASCII or binary), OBJ, or XYZ/CSV/TXT/ASC/PTS text with x y z on each line («;» with decimal comma is fine too).
 - **File unit**: mm, cm, m or inch; mm-FeedLab proposes the most likely one.
