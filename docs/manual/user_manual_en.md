@@ -66,6 +66,7 @@ mm-FeedLab {VERSION} is the **first version** of mm-FeedLab. It has every functi
 | **openEMS on the mm bands**: always 100 cells/λ in the air of the feed, coarser mesh only in solid metal; long runs resume where they stopped | 🖥️ Full-wave openEMS | §16.3 |
 | **Recommended tolerance ±0.005 mm at 241 GHz**, smallest cutter per band, starting zenith attenuation 2 dB above 200 GHz | various | §22.2, §22.5 |
 | **New icon** of mm-FeedLab (the dish with the feed and the «mm» badge) and a program separate from FeedLab: it installs **next to it**, with its own folder, settings and Start menu entries | Windows · Linux | §4 |
+| **Feed imported from a STEP file**: a feed drawn in a CAD program is analysed like the others (S11, patterns, dish + feed system, openEMS); the plate too can be imported from STEP for openEMS | 📐 Feed design · 🖥️ Full-wave openEMS | §8.4, §16.3 |
 | **Step-by-step tutorials at 122 and 241 GHz**, from the guided procedure to the files for the CNC | — | §27, §28 |
 
 ### 1.5 Functions inherited from FeedLab
@@ -622,6 +623,18 @@ With the screws from the feed side the space above the base is needed for the sc
 
 The **inside never changes**: the electrical performance stays the same.
 
+### 8.4 Feed imported from a STEP file
+
+If you have already drawn the feed in a CAD program, choose the last entry of **Feed type**, **Feed imported from a STEP file**, and load the .stp / .step file with **Import the feed's STEP file**. mm-FeedLab analyses it like its own feeds: S11, radiation pattern, dish + feed system and above all the openEMS simulation at 100 cells/λ.
+
+- The feed must be a **body of revolution** (circular guide, cones, steps, chokes, axial corrugations) with the **input in an open circular guide**. The file units become mm; the file may be rotated, upside down or in inches.
+- mm-FeedLab puts the input at the end with the narrower guide. If the axial section shows the mouth at the wrong end, tick **Swap input and aperture**.
+- **input Ø**, **Aperture Ø**, **Length** and **overall Ø** appear. If the input guide is below the TE11 cutoff at the chosen frequency, a red warning says the feed cannot be fed.
+- A square flange, screw holes and closed cavities do not change the field inside the feed: the notes under the section say how they were handled. A file with septa, fins, screws inside the guide or a rectangular horn is refused, with the reason.
+- The **fast model** (Simulation & S11, 3D pattern) follows only the inner wall. If the feed has chokes, rings or slots the fast model is off: the reference is the 🖥️ Full-wave openEMS tab, which uses the file's whole profile.
+- The **Laboratory** has no dimensions to vary: to change the feed, edit it in the CAD program and import it again. In **Assembly** the base and the holes stay as in the file: you only choose how the plate is fixed to the waveguide.
+- The project file also contains the STEP file, so it reopens without looking for it.
+
 ## 9. 🎛️ Laboratory
 
 The Laboratory is where you play with the feed: move the dimensions and see at once whether the link gets better or worse.
@@ -1114,6 +1127,8 @@ At the top, the line with the **feed** to be simulated: type, frequency, apertur
 - The feature came from a request by **Alex HB9DRI**.
 
 **Plate optimised with the feed.** With this analysis type mm-FeedLab runs a series of simulations of the complete assembly (usually 5–7, at most 10): each one corrects the plate starting from the previous one (Newton and Broyden steps on the complex S11 at f0), until the total S11 falls below −40 dB. The name of the simulations reads «WR-xx + λ/4 optimised with the feed». The plate found appears by itself in the 🔲 WR plate tab (§14.2).
+
+**Plate from a STEP file.** For the complete assembly the **Plate** choice offers **designed by mm-FeedLab (🔲 WR plate tab)** or **imported from a STEP file**: with **Import the plate's STEP file** you compare your plate with the one mm-FeedLab sizes together with the feed. mm-FeedLab reads its a × b window, radius and length (also with several steps) and reports a boss or an off-centre window.
 
 **The mesh on the millimetre-wave bands (from 40 GHz).** Walls and flanges have fixed mechanical thicknesses: at 241 GHz they are several λ of solid metal, which need not be filled with cells. mm-FeedLab keeps **100 cells/λ in the air the field fills** (horn, aperture, chokes) and coarsens the mesh only inside solid walls, the flange and the plate outline; surfaces always stay grid lines. For example a Pickett-Potter at 241 GHz with WR-4 goes from 316 to 39 million cells with the same result. At 10 and 24 GHz the fine mesh stays on the whole feed.
 

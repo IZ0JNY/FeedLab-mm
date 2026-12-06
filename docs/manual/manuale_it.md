@@ -66,6 +66,7 @@ mm-FeedLab {VERSION} è la **prima versione** di mm-FeedLab. Contiene tutte le f
 | **openEMS sulle bande mm**: sempre 100 celle/λ nell'aria del feed, mesh più larga solo nel metallo pieno; le simulazioni lunghe riprendono da dove si sono fermate | 🖥️ Full-wave openEMS | §16.3 |
 | **Tolleranza consigliata ±0.005 mm a 241 GHz**, fresa minima per banda, attenuazione zenitale di partenza 2 dB sopra i 200 GHz | varie | §22.2, §22.5 |
 | **Nuova icona** di mm-FeedLab (la parabola con il feed e la targhetta «mm») e programma separato da mm-FeedLab: si installa **accanto**, con cartella, impostazioni e voci del menu Start proprie | Windows · Linux | §4 |
+| **Feed importato da file STEP**: un feed disegnato con un programma CAD si analizza come gli altri (S11, lobi, sistema parabola + feed, openEMS); anche la piastrina si può importare da STEP per openEMS | 📐 Progetto feed · 🖥️ Full-wave openEMS | §8.4, §16.3 |
 | **Tutorial passo passo a 122 e a 241 GHz**, dalla procedura guidata ai file per la CNC | — | §27, §28 |
 
 ### 1.5 Le funzioni ereditate da FeedLab
@@ -622,6 +623,18 @@ Con le viti dal lato del feed lo spazio sopra la base serve per le teste delle v
 
 L'**interno non cambia mai**: le prestazioni elettriche restano le stesse.
 
+### 8.4 Feed importato da file STEP
+
+Se il feed l'hai già disegnato con un programma CAD, in **Tipo di feed** scegli l'ultima voce, **Feed importato da file STEP**, e con **Importa il file STEP del feed** carica il file .stp / .step. mm-FeedLab lo analizza come i suoi feed: S11, diagramma di irradiazione, sistema parabola + feed e soprattutto la simulazione openEMS a 100 celle/λ.
+
+- Il feed deve essere **di rivoluzione** (guida circolare, coni, gradini, choke, corrugazioni assiali) con l'**ingresso in guida circolare aperta**. Le unità del file diventano mm; il file può essere ruotato, capovolto o in pollici.
+- mm-FeedLab mette l'ingresso dalla parte della guida più stretta. Se nella sezione assiale la bocca è dalla parte sbagliata, spunta **Inverti ingresso e apertura**.
+- Compaiono **Ø ingresso**, **Ø apertura**, **Lunghezza** e **Ø ingombro**. Se la guida d'ingresso è sotto il taglio del TE11 alla frequenza scelta, un avviso rosso dice che il feed non si può alimentare.
+- Flangia quadra, fori delle viti e cavità chiuse non cambiano il campo dentro il feed: le note sotto la sezione dicono come sono state trattate. Un file con setti, alette, viti dentro la guida o una tromba rettangolare viene rifiutato con il motivo.
+- Il **modello rapido** (Simulazione & S11, Lobo 3D) segue solo la parete interna. Se il feed ha choke, anelli o scanalature il modello rapido è spento: il riferimento è la scheda 🖥️ Full-wave openEMS, che usa il profilo completo del file.
+- Il **Laboratorio** non ha quote da variare: per cambiare il feed modificalo nel programma CAD e importalo di nuovo. In **Montaggio** la base e i fori restano quelli del file: scegli solo come la piastrina si fissa alla guida d'onda.
+- Il file di progetto contiene anche il file STEP, quindi si riapre senza cercarlo.
+
 ## 9. 🎛️ Laboratorio
 
 Il Laboratorio è il posto dove si gioca con il feed: muovi le quote e vedi subito se il collegamento migliora o peggiora.
@@ -1114,6 +1127,8 @@ In testa la riga con il **feed** che verrà simulato: tipo, frequenza, Ø di ape
 - La funzione è nata da una richiesta di **Alex HB9DRI**.
 
 **Piastrina ottimizzata con il feed.** Con questo tipo di analisi mm-FeedLab lancia una serie di simulazioni dell'assieme completo (di solito 5–7, al massimo 10): ognuna corregge la piastrina partendo dalla precedente (passi di Newton e di Broyden sull'S11 complesso a f0), finché l'S11 totale scende sotto −40 dB. Il nome delle simulazioni riporta «WR-xx + λ/4 ottimizzata con il feed». La piastrina trovata compare da sola nella scheda 🔲 Piastrina WR (§14.2).
+
+**Piastrina da file STEP.** Per l'assieme completo la voce **Piastrina** offre **progettata da mm-FeedLab (scheda 🔲 Piastrina WR)** oppure **importata da file STEP**: con **Importa il file STEP della piastrina** confronti la tua piastrina con quella che mm-FeedLab dimensiona insieme al feed. mm-FeedLab ne legge finestra a × b, raggio e lunghezza (anche a più gradini) e segnala una spallatura o una finestra fuori centro.
 
 **La mesh sulle bande millimetriche (da 40 GHz).** Pareti e flange hanno spessori meccanici fissi: a 241 GHz sono diverse λ di metallo pieno, che non serve riempire di celle. mm-FeedLab tiene **100 celle/λ nell'aria che il campo riempie** (tromba, bocca, choke) e allarga la mesh solo dentro le pareti piene, la flangia e il contorno della piastrina; le superfici restano sempre linee di griglia. Per esempio un Pickett-Potter a 241 GHz con WR-4 passa da 316 a 39 milioni di celle con lo stesso risultato. A 10 e 24 GHz la mesh fine resta su tutto il feed.
 
