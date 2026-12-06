@@ -1,11 +1,12 @@
-"""Example: feed designs for an offset dish (f/D eq. 0.7) on 10-134 GHz and efficiency curves."""
+"""Example: feed designs for an offset dish (f/D eq. 0.7) on 10-241 GHz and efficiency curves."""
 import math
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from feedlab import horns, patterns, efficiency, reflector, waveguide
+import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = mm-FeedLab)
+from feedlab_core import horns, patterns, efficiency, reflector, waveguide
 
 OPENING = 2 * reflector.half_angle_from_fD(0.70)      # full opening angle for f/D 0.7
 for band in ("3cm", "1.2cm", "6mm", "4mm", "2.5mm", "2mm"):

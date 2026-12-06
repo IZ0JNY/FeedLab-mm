@@ -3,7 +3,7 @@ import dataclasses
 
 import pytest
 
-from feedlab import geometry, mounting, plate, production as P
+from feedlab_core import geometry, mounting, plate, production as P
 
 
 @pytest.fixture(autouse=True)
@@ -32,7 +32,9 @@ def _build(kind, f, wg, scheme, system="metric", **over):
                                               ("w2imu", 10.368, "WR-90", "guide_side"),
                                               ("w2imu", 24.048, "WR-42", "guide_side"),
                                               ("pickett_potter", 47.088, "WR-22", "round_guide_side"),
-                                              ("w2imu", 76.032, "WR-12", "round_guide_side")])
+                                              ("w2imu", 76.032, "WR-12", "round_guide_side"),
+                                              ("w2imu", 241.92, "WR-4", "round_guide_side"),
+                                              ("skobelev", 241.92, "WR-3", "round_guide_side")])
 def test_good_assemblies_are_ready(kind, f, wg, scheme):
     items = P.check(*_build(kind, f, wg, scheme))
     assert [i.key for i in items] == list(P.TITLES)
@@ -47,7 +49,7 @@ def test_no_exact_length_takes_a_washer():
     items = {i.key: i for i in P.check(*_build("w2imu", 24.048, "WR-42", "plate_screwed", "imperial"))}
     assert not any("rondella" in p[1] for p in items["length"].problems)
     assert any("rondella" in c and '5/16"' in c for c in items["length"].checked)
-    from feedlab import flanges
+    from feedlab_core import flanges
     assert flanges.guide_screw_length("4-40 UNC", 4.6, 1.0, 0.0, "imperial") is None      # not even with a washer
 
 
@@ -75,7 +77,7 @@ def test_units_both_ways():
 
 
 def test_english_texts_have_no_italian():
-    from feedlab import i18n
+    from feedlab_core import i18n
     plv, g = _build("w2imu", 24.048, "WR-42", "plate_screwed", "imperial")
     items = P.check(plv, g, lambda s: i18n.tr(s, "en"))
     words = (" della ", " nella ", " viti ", " foro ", " fori ", " lamatura", " piastrina", " spessore", " filetto")

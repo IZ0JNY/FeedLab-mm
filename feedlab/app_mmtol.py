@@ -10,10 +10,7 @@ import streamlit as _st
 
 from feedlab import mmtol
 
-try:
-    from feedlab_core import i18n, i18n_catalog, plate
-except ImportError:
-    from feedlab import i18n, i18n_catalog, plate
+from feedlab_core import i18n, plate, product
 
 st = i18n.wrap(_st)
 
@@ -94,10 +91,11 @@ TEXTS = [
 
 
 def _register_texts():
-    have = {e[0] for e in i18n_catalog.ENTRIES}
+    """This section's texts join the program's own ones (feedlab_core.product.TEXTS)."""
+    have = {e[0] for e in product.TEXTS}
     new = [e for e in TEXTS if e[0] not in have]
     if new:
-        i18n_catalog.ENTRIES.extend(new)
+        product.TEXTS.extend(new)
         i18n._tables.clear()
         i18n._tr_cached.cache_clear()
         if i18n.get_lang() != "it":

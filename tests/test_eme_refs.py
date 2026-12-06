@@ -4,8 +4,8 @@ import math
 
 import pytest
 
-from feedlab import balanis as B
-from feedlab import noise, reflector
+from feedlab_core import balanis as B
+from feedlab_core import noise, reflector
 
 
 def test_rw3bp_ruze_and_lens():

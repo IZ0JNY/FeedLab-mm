@@ -4,7 +4,8 @@ import types
 import numpy as np
 import pytest
 
-from feedlab import explore, mmtol, plate
+from feedlab import mmtol
+from feedlab_core import explore, plate
 
 
 def test_aligned_joint_reflects_nothing():
@@ -82,7 +83,8 @@ def test_flange_report():
 
 
 def test_texts_are_translated():
-    from feedlab import app_mmtol, i18n_catalog
+    from feedlab import app_mmtol
+    from feedlab_core import i18n, i18n_catalog, product
     from tests.test_language_consistency import EN_WORDS, IT_WORDS, _rx, _strip
     en_rx, it_rx = _rx(EN_WORDS), _rx(IT_WORDS)
     for it, en in app_mmtol.TEXTS:
@@ -90,6 +92,7 @@ def test_texts_are_translated():
         assert not en_rx.search(_strip(it)), it
         assert not it_rx.search(_strip(en)), en
     have = {e[0] for e in i18n_catalog.ENTRIES}
-    assert {it for it, _ in app_mmtol.TEXTS} <= have
+    assert {it for it, _ in app_mmtol.TEXTS} <= {e[0] for e in product.TEXTS} | have
+    assert i18n.tr("Spostamento laterale (µm)", "en") == "Lateral offset (µm)"
     for it in ("Uniforme in ±t (prudente)", "S11 massimo accettato (dB)", "Normale, ±t = 3σ (CNC capace)"):
         assert it in have

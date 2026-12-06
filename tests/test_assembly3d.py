@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from feedlab import assembly3d as A, geometry, mounting, plate
+from feedlab_core import assembly3d as A, geometry, mounting, plate
 
 CASES = [("w2imu", 24.048, "WR-42", s) for s in ("feed_side", "guide_side", "plate_screwed")] + \
         [("pickett_potter", 47.088, "WR-22", s) for s in ("round_feed_side", "round_guide_side")]

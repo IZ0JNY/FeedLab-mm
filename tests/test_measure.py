@@ -4,7 +4,7 @@ import math
 import numpy as np
 import pytest
 
-from feedlab import measure, noise, patterns
+from feedlab_core import measure, noise, patterns
 
 
 def _s1p(fmt, unit="GHz"):
@@ -113,8 +113,9 @@ def test_far_field_distance():
 
 
 def test_project_keeps_the_measurements():
-    from feedlab import app_measure, project
-    from feedlab.wizard import Dish
+    from feedlab import app_measure
+    from feedlab_core import project
+    from feedlab_core.wizard import Dish
     m = {"s11": {"name": "feed.s1p", "f_ghz": [10.3, 10.4], "s11_db": [-20.0, -22.0], "cable_loss_db": 0.5},
          "pattern": {"text": "0; 0; 0"}, "noise": {"y_sun": 12.3, "nf": 0.6}}
     assert "measurements" in project.INPUT_KEYS

@@ -1,7 +1,7 @@
 """Every editable dimension of the axisymmetric feeds has its place on the axial section (hover highlight)."""
 import pytest
 
-from feedlab import geometry, section_marks
+from feedlab_core import geometry, section_marks
 
 KINDS = ["open_circular", "w2imu", "w2imu_oe2igl", "large_w2imu", "skobelev", "pickett_potter", "conical",
          "ve4ma", "chaparral", "axial_corrugated", "iz0jny"]

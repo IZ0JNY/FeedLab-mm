@@ -31,14 +31,9 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-try:                                   # FeedLab mm with the shared engine (FeedLab-core)
-    from feedlab_core import explore, geometry, modematch, tolerance
-    from feedlab_core.drawing import tolerance_mm
-    from feedlab_core.waveguide import RECT_WG, wavelength_mm
-except ImportError:                    # engine still inside this package
-    from feedlab import explore, geometry, modematch, tolerance
-    from feedlab.drawing import tolerance_mm
-    from feedlab.waveguide import RECT_WG, wavelength_mm
+from feedlab_core import explore, modematch, tolerance
+from feedlab_core.drawing import tolerance_mm
+from feedlab_core.waveguide import RECT_WG, wavelength_mm
 
 C0 = 299792458.0
 MM_BANDS_GHZ = (122.25, 134.928, 241.92)          # the bands where this analysis is offered

@@ -1,12 +1,12 @@
-"""BETA TEST builds. From 0.4.15 FeedLab no longer expires (EXPIRY = False): it is free software under the
+"""BETA TEST builds. From 0.4.15 mm-FeedLab no longer expires (EXPIRY = False): it is free software under the
 GPLv3, so the version is only labelled BETA. The 30-day mechanism below stays available but is switched off.
 
-With EXPIRY = True, every version is valid for 30 days from its installation, then FeedLab stops.
+With EXPIRY = True, every version is valid for 30 days from its installation, then mm-FeedLab stops.
 
-The first start of a version records the date (FeedLab's settings folder, beta.json, one entry per version):
+The first start of a version records the date (mm-FeedLab's settings folder, beta.json, one entry per version):
 a new release therefore gets its own 30 days. A clock moved back by more than a day counts as expired.
 
-This is a soft limit for test builds: FeedLab is open source, so it is a notice to testers, not a protection.
+This is a soft limit for test builds: mm-FeedLab is open source, so it is a notice to testers, not a protection.
 Set BETA = False to build a normal release.
 """
 from __future__ import annotations
@@ -20,11 +20,11 @@ from . import __version__
 BETA = False
 EXPIRY = False                                              # no 30-day limit (since 0.4.15)
 VALID_DAYS = 30
-RELEASES_URL = "https://github.com/IZ0JNY/FeedLab/releases"
+RELEASES_URL = "https://github.com/IZ0JNY/FeedLab-mm/releases"
 
 
 def _file():
-    from .openems_local import config_dir
+    from feedlab_core.openems_local import config_dir
     return config_dir() / "beta.json"
 
 

@@ -241,6 +241,7 @@ Rear feed (Penny, Clavin 1954, pillbox, DK2RV: dal 30 al 45%), dish con disco pi
 | 76–81 GHz | 3.85 mm | WR-12 (3.10×1.55), WR-10 | 2.7–3.1 mm |
 | 122.25 GHz | 2.45 mm | WR-8 (2.03×1.02) | 1.74–1.98 mm |
 | 134 GHz | 2.24 mm | WR-8 (fino a 140 GHz) o WR-6 (1.65×0.83) | 1.59–1.81 mm |
+| 241 GHz | 1.24 mm | WR-4 (1.09×0.55) o WR-3 (0.86×0.43), flangia UG-387 | 0.87–1.00 mm |
 
 - **Linea di alimentazione.** Sopra i 24 GHz la perdita di guida e coassiale è proibitiva, quindi apparato al feed: offset (fuori fascio) o Cassegrain (dietro il dish).
 - **Tolleranze tipiche (λ a 134 GHz = 2.24 mm):**
