@@ -135,8 +135,8 @@ def render(st, header: bool = True) -> None:
                "Bands). Sopra i 110 GHz la norma non usa lettere: 110–300 GHz è la banda «mm».")
     st.markdown(f"Software sviluppato da **{AUTHOR}**  \n"
                 f"✉️ [{EMAIL}](mailto:{EMAIL}) · GitHub: [{REPO.split('//')[1]}]({REPO})")
-    from . import donate      # «Sostieni mm-FeedLab»: the box of FeedLab-core, with mm-FeedLab's PayPal account
-    donate.core.render_box(st, "donate_box_tab" if header else "donate_box_dlg")
+    from feedlab_core import donate      # «Sostieni mm-FeedLab»: the box of FeedLab-core (PayPal.me of IZ0JNY)
+    donate.render_box(st, "donate_box_tab" if header else "donate_box_dlg")
     st.subheader("Licenza")
     st.markdown(f"{COPYRIGHT}  \nmm-FeedLab è software libero: puoi ridistribuirlo e modificarlo secondo i termini della "
                 f"[{LICENSE_NAME}]({LICENSE_URL}), pubblicata dalla Free Software Foundation. "

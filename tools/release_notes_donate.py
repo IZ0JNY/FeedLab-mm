@@ -1,15 +1,13 @@
 """Add the «buy me a coffee» PayPal buttons (sponsor tiers) at the end of release notes.
 
 Tiers and texts come from FeedLab-core (core/feedlab_core/donate.py, loaded by path: the release runner has no
-numpy), the same box as the Credits. The PayPal
-account comes from the PAYPAL_ACCOUNT environment variable (repository variable); without it the notes are
-printed unchanged. Running it again replaces the section instead of adding a second one.
+numpy), the same box as the Credits. Donations go to the PayPal.me page of FeedLab-core (donate.PAYPAL_ME):
+nothing to set. Running it again replaces the section instead of adding a second one.
 Usage: python3 tools/release_notes_donate.py NOTES.md > notes.md
 """
 from __future__ import annotations
 
 import importlib.util
-import os
 import sys
 from pathlib import Path
 from urllib.parse import quote
@@ -57,4 +55,4 @@ def with_donate(notes: str, account: str) -> str:
 
 if __name__ == "__main__":
     text = Path(sys.argv[1]).read_text(encoding="utf-8")
-    sys.stdout.write(with_donate(text, os.environ.get("PAYPAL_ACCOUNT", "").strip()))
+    sys.stdout.write(with_donate(text, donate.account()))
