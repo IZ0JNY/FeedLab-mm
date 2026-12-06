@@ -5,7 +5,7 @@ import zipfile
 
 import pytest
 
-from feedlab import dishes, geometry, project, report, wizard
+from feedlab_core import dishes, geometry, project, report, wizard
 
 
 @pytest.fixture
@@ -42,7 +42,7 @@ def test_project_apply_restores_the_design(proj_state):
 @pytest.mark.parametrize("kind", ["conical", "rect_horn", "diagonal_horn"])
 def test_project_with_retired_horn_is_refused_clearly(proj_state, kind):
     """A project saved with a horn no longer in the feed list: clear message, open design left untouched."""
-    from feedlab import i18n
+    from feedlab_core import i18n
     S, geo, p = proj_state
     old = json.loads(project.to_json(p))
     old["inputs"]["feed_kind"] = kind

@@ -1,10 +1,32 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Ivan De Cesaris, IZ0JNY
-"""FeedLab — design and analysis of microwave dish feeds, 10-134 GHz.
+"""mm-FeedLab — design and analysis of microwave dish feeds, 10-241 GHz (millimetre bands, plus 10 GHz).
 
-Knowledge base: W1GHZ Online Microwave Antenna Book (Paul W1GHZ), OE2IGL design guides (Gerald OE2IGL),
-Kildal, Milligan, Baars. See docs/KNOWLEDGE_BASE.md.
+The engine (geometry, mode matching, openEMS, mechanics, 3D, drawings, IT/EN texts) is FeedLab-core, the
+package `feedlab_core` shared with the other FeedLab programs: here it is the git submodule `core/` (in the
+installed program it sits next to this package). This package is the program around it: the interface,
+credits, updates, packaging. Knowledge base: docs/KNOWLEDGE_BASE.md.
 """
-from . import waveguide, reflector, patterns, efficiency, horns, cassegrain, noise  # noqa: F401
+import sys as _sys
+from pathlib import Path as _Path
 
-__version__ = "1.1.0"
+NAME = "mm-FeedLab"
+__version__ = "0.4"
+REPO = "IZ0JNY/FeedLab-mm"
+F_MIN_GHZ, F_MAX_GHZ = 8.0, 260.0           # 24 to 241 GHz, plus 10 GHz until FeedLab cm 1.0 (Ivan 2026-12-05)
+
+try:                                          # installed program: feedlab_core next to feedlab
+    import feedlab_core as _core
+except ImportError:                           # source checkout: the core/ submodule
+    _sub = _Path(__file__).resolve().parent.parent / "core"
+    if not (_sub / "feedlab_core" / "__init__.py").exists():
+        raise ImportError("FeedLab-core missing: run  git submodule update --init  in the mm-FeedLab folder")
+    _sys.path.insert(0, str(_sub))
+    import feedlab_core as _core
+
+_core.product.configure(name=NAME, version=__version__, dirname=NAME, repo=REPO,
+                        f_min_ghz=F_MIN_GHZ, f_max_ghz=F_MAX_GHZ)
+from feedlab import texts as _texts  # noqa: E402
+_core.product.configure(texts=_texts.ENTRIES)
+
+from feedlab_core import waveguide, reflector, patterns, efficiency, horns, cassegrain, noise  # noqa: E402,F401

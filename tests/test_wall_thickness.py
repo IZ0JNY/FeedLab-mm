@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from matplotlib.path import Path
 
-from feedlab import geometry
+from feedlab_core import geometry
 
 
 def _self_intersections(P):

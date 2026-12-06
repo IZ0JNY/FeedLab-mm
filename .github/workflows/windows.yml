@@ -1,4 +1,4 @@
-name: FeedLab per Windows e Linux
+name: mm-FeedLab per Windows e Linux
 
 on:
   push:
@@ -22,6 +22,17 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: FeedLab-core (submodule core/, private repository)
+        shell: bash
+        env:
+          CORE_TOKEN: ${{ secrets.CORE_TOKEN }}
+        run: |
+          # FeedLab-core is private: the job's own token cannot read it, CORE_TOKEN (read-only on FeedLab-core) can
+          [ -n "$CORE_TOKEN" ] || { echo "::error::secret CORE_TOKEN missing (read access to IZ0JNY/FeedLab-core)"; exit 1; }
+          tok=$(printf '%s' "$CORE_TOKEN" | tr -d '[:space:]')      # a pasted secret may end with a newline
+          git config --global url."https://x-access-token:${tok}@github.com/IZ0JNY/FeedLab-core".insteadOf "https://github.com/IZ0JNY/FeedLab-core"
+          git submodule update --init --depth 1 core
+          test -f core/feedlab_core/__init__.py
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -54,6 +65,17 @@ jobs:
       SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
     steps:
       - uses: actions/checkout@v4
+      - name: FeedLab-core (submodule core/, private repository)
+        shell: bash
+        env:
+          CORE_TOKEN: ${{ secrets.CORE_TOKEN }}
+        run: |
+          # FeedLab-core is private: the job's own token cannot read it, CORE_TOKEN (read-only on FeedLab-core) can
+          [ -n "$CORE_TOKEN" ] || { echo "::error::secret CORE_TOKEN missing (read access to IZ0JNY/FeedLab-core)"; exit 1; }
+          tok=$(printf '%s' "$CORE_TOKEN" | tr -d '[:space:]')      # a pasted secret may end with a newline
+          git config --global url."https://x-access-token:${tok}@github.com/IZ0JNY/FeedLab-core".insteadOf "https://github.com/IZ0JNY/FeedLab-core"
+          git submodule update --init --depth 1 core
+          test -f core/feedlab_core/__init__.py
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -90,7 +112,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: unsigned-setup
-          path: dist/FeedLab-Setup-*.exe
+          path: dist/mm-FeedLab-Setup-*.exe
           retention-days: 1
       - name: Sign the installer (SignPath)
         id: sign
@@ -111,34 +133,34 @@ jobs:
         if: steps.sign.outcome == 'success'
         shell: pwsh
         run: |
-          $signed = Get-ChildItem dist\signed -Recurse -Filter "FeedLab-Setup-*.exe" | Select-Object -First 1
+          $signed = Get-ChildItem dist\signed -Recurse -Filter "mm-FeedLab-Setup-*.exe" | Select-Object -First 1
           if (-not $signed) { throw "SignPath: nessun installer firmato restituito" }
           $sig = Get-AuthenticodeSignature $signed.FullName
           Write-Host "firma: $($sig.Status) $($sig.SignerCertificate.Subject)"
           if ($sig.Status -ne "Valid") { throw "installer firmato con firma non valida" }
           Copy-Item $signed.FullName dist\ -Force
           Remove-Item dist\signed -Recurse -Force
-          $sums = Get-ChildItem dist -File | Where-Object { $_.Name -like "FeedLab-*" } | ForEach-Object {
+          $sums = Get-ChildItem dist -File | Where-Object { $_.Name -like "mm-FeedLab-*" } | ForEach-Object {
             "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name }
           Set-Content -Encoding ascii dist\SHA256SUMS.txt $sums
       - name: Signature of the installer
         shell: pwsh
         run: |
-          $setup = Get-ChildItem dist\FeedLab-Setup-*.exe | Select-Object -First 1
+          $setup = Get-ChildItem dist\mm-FeedLab-Setup-*.exe | Select-Object -First 1
           $sig = Get-AuthenticodeSignature $setup.FullName
           if ($sig.Status -eq "Valid") { Write-Host "Installer firmato: $($sig.SignerCertificate.Subject)" }
           else { Write-Host "::notice::Installer NON firmato ($($sig.Status)): SignPath non configurato o firma non riuscita" }
       - name: App script runs in the packaged Python
         shell: pwsh
-        working-directory: build/FeedLab/app
+        working-directory: build/FeedLab-mm/app
         run: |
           ..\python\python.exe -c "from streamlit.testing.v1 import AppTest; at = AppTest.from_file('feedlab_main.py', default_timeout=600); at.run(); errs = [e.value for e in at.exception]; print('eccezioni:', errs); raise SystemExit(1 if errs else 0)"
       - name: Silent install + server smoke test + screenshot
         shell: pwsh
         run: |
-          $setup = Get-ChildItem dist\FeedLab-Setup-*.exe | Select-Object -First 1
+          $setup = Get-ChildItem dist\mm-FeedLab-Setup-*.exe | Select-Object -First 1
           Start-Process $setup.FullName -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/CURRENTUSER","/NORESTART" -Wait
-          $app = "$env:LOCALAPPDATA\Programs\FeedLab"
+          $app = "$env:LOCALAPPDATA\Programs\mm-FeedLab"
           if (-not (Test-Path "$app\python\pythonw.exe")) { throw "installazione non trovata" }
           if (Test-Path "$app\python\FeedLab.exe") { throw "FeedLab.exe (pythonw modificato) non deve più esserci" }
           foreach ($exe in "python.exe", "pythonw.exe") {      # interpreters must keep the PSF signature
@@ -152,20 +174,20 @@ jobs:
             try { if ((Invoke-WebRequest http://127.0.0.1:8765/_stcore/health -UseBasicParsing).Content -eq "ok") { $ok = $true; break } } catch {}
             Start-Sleep 2
           }
-          if (-not $ok) { Get-Content "$env:APPDATA\FeedLab\server.log" -Tail 50; throw "il server non risponde" }
+          if (-not $ok) { Get-Content "$env:APPDATA\mm-FeedLab\server.log" -Tail 50; throw "il server non risponde" }
           $edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
           if (Test-Path $edge) {
             & $edge --headless=new --disable-gpu --hide-scrollbars --window-size=1440,1000 --virtual-time-budget=45000 --screenshot="$PWD\dist\screenshot.png" http://127.0.0.1:8765
             Start-Sleep 5
           }
-          & "$app\python\python.exe" -m feedlab.openems_local status
+          & "$app\python\python.exe" -m feedlab_core.openems_local status
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
           Get-ChildItem dist | Format-Table Name, Length
-      - name: Install over an existing FeedLab (prompt screenshot, output kept)
+      - name: Install over an existing mm-FeedLab (prompt screenshot, output kept)
         shell: pwsh
         run: |
-          $setup = Get-ChildItem dist\FeedLab-Setup-*.exe | Select-Object -First 1
-          $app = "$env:LOCALAPPDATA\Programs\FeedLab"
+          $setup = Get-ChildItem dist\mm-FeedLab-Setup-*.exe | Select-Object -First 1
+          $app = "$env:LOCALAPPDATA\Programs\mm-FeedLab"
           New-Item -ItemType Directory -Force "$app\output\prova" | Out-Null
           Set-Content "$app\output\prova\progetto.json" '{"keep": true}'
           New-Item -ItemType Directory -Force screens-installer | Out-Null
@@ -200,16 +222,16 @@ jobs:
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
-          name: FeedLab-Windows-${{ steps.ver.outputs.version }}
+          name: mm-FeedLab-Windows-${{ steps.ver.outputs.version }}
           path: |
-            dist/FeedLab-Setup-*.exe
+            dist/mm-FeedLab-Setup-*.exe
             dist/SHA256SUMS.txt
             dist/screenshot.png
           retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
-          name: FeedLab-Windows-portable-${{ steps.ver.outputs.version }}
-          path: dist/FeedLab-*-portable.zip
+          name: mm-FeedLab-Windows-portable-${{ steps.ver.outputs.version }}
+          path: dist/mm-FeedLab-*-portable.zip
           retention-days: 30
 
   linux:
@@ -218,6 +240,17 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+      - name: FeedLab-core (submodule core/, private repository)
+        shell: bash
+        env:
+          CORE_TOKEN: ${{ secrets.CORE_TOKEN }}
+        run: |
+          # FeedLab-core is private: the job's own token cannot read it, CORE_TOKEN (read-only on FeedLab-core) can
+          [ -n "$CORE_TOKEN" ] || { echo "::error::secret CORE_TOKEN missing (read access to IZ0JNY/FeedLab-core)"; exit 1; }
+          tok=$(printf '%s' "$CORE_TOKEN" | tr -d '[:space:]')      # a pasted secret may end with a newline
+          git config --global url."https://x-access-token:${tok}@github.com/IZ0JNY/FeedLab-core".insteadOf "https://github.com/IZ0JNY/FeedLab-core"
+          git submodule update --init --depth 1 core
+          test -f core/feedlab_core/__init__.py
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -246,7 +279,7 @@ jobs:
           PYTHONNOUSERSITE=1 PYTHONPATH=build/pytest $py -m pytest -q -ra -p no:cacheprovider
       - name: AppImage smoke test
         run: |
-          app=$(ls dist/FeedLab-*-x86_64.AppImage)
+          app=$(ls dist/mm-FeedLab-*-x86_64.AppImage)
           chmod +x "$app"
           export APPIMAGE_EXTRACT_AND_RUN=1          # the runner has no FUSE
           "$app" --selftest
@@ -256,14 +289,14 @@ jobs:
             if [ "$(curl -s http://127.0.0.1:8766/_stcore/health)" = "ok" ]; then ok=1; break; fi
             sleep 2
           done
-          [ -n "$ok" ] || { tail -50 ~/.config/FeedLab/server.log; exit 1; }
+          [ -n "$ok" ] || { tail -50 ~/.config/FeedLab\ mm/server.log; exit 1; }
           pkill -f "streamlit run" || true
           ls -la dist
       - uses: actions/upload-artifact@v4
         with:
-          name: FeedLab-Linux-${{ steps.ver.outputs.version }}
+          name: mm-FeedLab-Linux-${{ steps.ver.outputs.version }}
           path: |
-            dist/FeedLab-*-x86_64.AppImage
+            dist/mm-FeedLab-*-x86_64.AppImage
             dist/SHA256SUMS-linux.txt
           retention-days: 30
           compression-level: 0
@@ -271,14 +304,15 @@ jobs:
   release:
     name: GitHub release (Windows + Linux)
     needs: [build, linux]
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    # mm-FeedLab: a release only from a tag v<version> pushed on purpose (no release when main changes)
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: dist
-          pattern: FeedLab-*
+          pattern: mm-FeedLab-*
           merge-multiple: true
       - name: Publish (new version) or add what is missing (version already published)
         env:
@@ -291,7 +325,7 @@ jobs:
           tag="v$v"
           cd dist
           ls -la
-          files=(FeedLab-Setup-*.exe FeedLab-*-portable.zip FeedLab-*-x86_64.AppImage)
+          files=(mm-FeedLab-Setup-*.exe mm-FeedLab-*-portable.zip mm-FeedLab-*-x86_64.AppImage)
           if gh release view "$tag" > /dev/null 2>&1; then
             # never overwrite published files: only add the ones the release does not have yet
             # (e.g. the Linux packages of a version first published for Windows only)
@@ -310,5 +344,5 @@ jobs:
             cat SHA256SUMS.txt SHA256SUMS-linux.txt > SHA256SUMS-all.txt
             mv SHA256SUMS-all.txt SHA256SUMS.txt
             gh release create "$tag" "${files[@]}" SHA256SUMS.txt --target "$GITHUB_SHA" --latest \
-              --title "FeedLab $tag per Windows e Linux" --notes-file ../notes.md
+              --title "mm-FeedLab $tag per Windows e Linux" --notes-file ../notes.md
           fi

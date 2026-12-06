@@ -1,8 +1,8 @@
 """IZ0JNY Dual-Flare: step + cone 1 + phasing cylinder + cone 2, optimised with the fast solver for EME."""
 import pytest
 
-from feedlab import explore, geometry, i18n, openems_sim, wizard
-from feedlab.waveguide import wavelength_mm
+from feedlab_core import explore, geometry, i18n, openems_sim, wizard
+from feedlab_core.waveguide import wavelength_mm
 
 
 @pytest.mark.parametrize("f", [10.368, 24.048, 47.088])
@@ -52,7 +52,7 @@ def test_openems_script(tmp_path):
 @pytest.mark.parametrize("mode", ["cone1", "hull"])
 def test_cnc_outer_profile_keeps_the_inside(mode):
     """Options 1/2 for CNC: only material added outside, inner profile identical, no step next to the base."""
-    from feedlab import cad
+    from feedlab_core import cad
     try:
         geometry.MOUNT.update({"wg": "WR-90", "system": "metric", "pol": "V"})
         geometry.OUTER_PROFILE["mode"] = "wall"

@@ -20,7 +20,8 @@ import plotly.graph_objects as go
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
-from feedlab import cad, geometry  # noqa: E402
+import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = mm-FeedLab)
+from feedlab_core import cad, geometry  # noqa: E402
 
 OUT = ROOT / "docs" / "manual" / "img" / "cover"
 
@@ -101,7 +102,7 @@ def plate_drawing(tmp: Path):
     """The λ/4 plate drawing of the hero feed (W2IMU, WR-90, 10.368 GHz) as FeedLab prints it, cropped to the
     dimensioned front view (no text, so the same image serves both languages)."""
     from PIL import Image
-    from feedlab import plate
+    from feedlab_core import plateNone
     d = 2 * geometry.build("w2imu_oe2igl", 10.368, fD=0.70).r_input
     p = plate.design_plate(10.368, "WR-90", d, "V", holes="metric", cbore=True)
     pdf = plate.drawing_pdf(p, tmp / "plate.pdf", "Ottone")

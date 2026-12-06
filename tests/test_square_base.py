@@ -1,7 +1,7 @@
 """Square feed base as large as the square flange of WR-90 / WR-75 / WR-42 (10 and 24 GHz feeds)."""
 import pytest
 
-from feedlab import cad, drawing, geometry, i18n
+from feedlab_core import cad, drawing, geometry, i18n
 
 
 @pytest.fixture(autouse=True)
