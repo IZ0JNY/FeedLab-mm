@@ -327,7 +327,7 @@ Il motore di calcolo è nel sottomodulo `core/` (FeedLab-core): se hai clonato s
 
 ### 4.4 Versioni
 
-**mm-FeedLab 0.4** è la prima versione di mm-FeedLab. Non scade e non ha limiti d'uso, è software libero con licenza GPL v3. Il numero di versione è in testa alla barra laterale e nella scheda ℹ️ Credits; citalo quando segnali un problema.
+**mm-FeedLab 0.5** è la seconda versione di mm-FeedLab (la prima è la 0.4). Non scade e non ha limiti d'uso, è software libero con licenza GPL v3. Il numero di versione è in testa alla barra laterale e nella scheda ℹ️ Credits; citalo quando segnali un problema.
 
 ### 4.5 Nuove versioni
 
@@ -1016,6 +1016,17 @@ Disegno PDF, STEP, file CNC, Monte Carlo (§9.7) e report usano da quel momento 
 | VE4MA 10.368 GHz, WR-90 | S11 −15.4 dB | **−56.1 dB** |
 
 Le verifiche sulle bande da 47 a 241 GHz sono nel file `fdtd/RISULTATI_piastrina_feed.md` del repository.
+
+#### Piastrina corretta dall'S11 misurato
+
+Costruita la piastrina, la misura dice quanto manca davvero. Nella scheda 🔲 Piastrina WR, sotto il riquadro verde, apri **📡 Correggi la piastrina con l'S11 misurato** (con 1 gradino, dopo l'ottimizzazione insieme al feed):
+
+1. Monta il feed con la piastrina indicata e calibra il VNA sulla flangia WR.
+2. Misura l'S11 complesso (modulo **e fase**) e salvalo in Touchstone .s1p (o .s2p).
+3. Carica il file e scrivi apertura *a* e spessore della piastrina misurata: mm-FeedLab calcola la **nuova apertura** e il **nuovo spessore** che annullano l'S11 a f0, con la sensibilità trovata da openEMS nel calcolo piastrina + feed (servono almeno 3 simulazioni). Un grafico e una tabella confrontano misura e previsione a f0, ±0,5 % e ±2 %; una correzione grande viene limitata al 15 %.
+4. **Usa questa piastrina (passaggio 1)**: disegno, STEP e file CNC usano la piastrina corretta, salvata nel progetto. Fresa, rimisura e ripeti: ogni passaggio corregge anche gli errori di lavorazione e di montaggio.
+
+Un CSV o un file con i soli dB non basta: serve la fase.
 
 ### 14.3 Trasformatore a 1, 2 o 3 gradini
 

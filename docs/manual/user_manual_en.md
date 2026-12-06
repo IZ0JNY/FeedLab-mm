@@ -327,7 +327,7 @@ The calculation engine is in the `core/` submodule (FeedLab-core): if you cloned
 
 ### 4.4 Versions
 
-**mm-FeedLab 0.4** is the first version of mm-FeedLab. It does not expire and has no usage limits; it is free software under the GPL v3 licence. The version number is at the top of the sidebar and in the ℹ️ Credits tab; quote it when you report a problem.
+**mm-FeedLab 0.5** is the second version of mm-FeedLab (the first was 0.4). It does not expire and has no usage limits; it is free software under the GPL v3 licence. The version number is at the top of the sidebar and in the ℹ️ Credits tab; quote it when you report a problem.
 
 ### 4.5 New versions
 
@@ -1016,6 +1016,17 @@ From then on PDF drawing, STEP, CNC files, Monte Carlo (§9.7) and report use th
 | VE4MA 10.368 GHz, WR-90 | S11 −15.4 dB | **−56.1 dB** |
 
 The checks on the bands from 47 to 241 GHz are in the file `fdtd/RISULTATI_piastrina_feed.md` of the repository.
+
+#### Plate corrected from the measured S11
+
+Once the plate is built, the measurement says what is really left. In the 🔲 WR plate tab, below the green box, open **📡 Correct the plate from the measured S11** (with 1 step, after the optimisation together with the feed):
+
+1. Mount the feed with the plate shown and calibrate the VNA at the WR flange.
+2. Measure the complex S11 (magnitude **and phase**) and save it as Touchstone .s1p (or .s2p).
+3. Load the file and enter aperture *a* and thickness of the measured plate: mm-FeedLab computes the **new aperture** and the **new thickness** that cancel S11 at f0, with the sensitivity found by openEMS in the plate + feed job (at least 3 simulations). A chart and a table compare measurement and prediction at f0, ±0.5 % and ±2 %; a large correction is limited to 15 %.
+4. **Use this plate (pass 1)**: drawing, STEP and CNC files use the corrected plate, saved in the project. Mill, measure again and repeat: every pass also corrects machining and assembly errors.
+
+A CSV or a file with dB only is not enough: the phase is needed.
 
 ### 14.3 1, 2 or 3-step transformer
 

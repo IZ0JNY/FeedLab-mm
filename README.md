@@ -1,4 +1,4 @@
-<p align="center"><a href="https://github.com/IZ0JNY/FeedLab-mm/releases/latest"><img src="docs/img/readme/banner_en.png" alt="mm-FeedLab 0.4: feed / illuminator design laboratory for millimetre-wave bands, 10–241 GHz" width="100%"></a></p>
+<p align="center"><a href="https://github.com/IZ0JNY/FeedLab-mm/releases/latest"><img src="docs/img/readme/banner_en.png" alt="mm-FeedLab 0.5: feed / illuminator design laboratory for millimetre-wave bands, 10–241 GHz" width="100%"></a></p>
 
 <p align="center">
 <a href="https://github.com/IZ0JNY/FeedLab-mm/releases/latest"><img src="docs/img/readme/btn_windows.svg" alt="Download mm-FeedLab for Windows" height="56"></a>&nbsp;
@@ -6,7 +6,7 @@
 <a href="docs/manual"><img src="docs/img/readme/btn_manual.svg" alt="Manual (PDF, English / Italiano)" height="56"></a>
 </p>
 
-<p align="center"><b>mm-FeedLab 0.4</b> · Windows · Linux AppImage · free software GPL v3 (software libero e gratuito)</p>
+<p align="center"><b>mm-FeedLab 0.5</b> · Windows · Linux AppImage · free software GPL v3 (software libero e gratuito)</p>
 
 <table>
 <tr>
@@ -36,7 +36,7 @@ Le basi di conoscenza sono:
 - le design guide e le simulazioni openEMS/GRASP di Gerald OE2IGL;
 - la teoria classica: Kildal, Milligan, Baars, Silver, Balanis.
 
-> Stato: **v0.4 in sviluppo** (numerazione allineata a FeedLab cm) (nessuna release pubblicata), software libero con licenza **GPLv3**, senza scadenza. Programma per Windows (installer, interfaccia e manuale PDF in italiano e inglese), interfaccia grafica, simulatore a mode matching, CAD/STEP, disegno PDF, catalogo parabole, materiali, piastrina WR e **deep analysis openEMS opzionale** con installazione guidata.
+> Stato: **v0.5** (numerazione allineata a cm-FeedLab), software libero con licenza **GPLv3**, senza scadenza. Programma per Windows (installer, interfaccia e manuale PDF in italiano e inglese), interfaccia grafica, simulatore a mode matching, CAD/STEP, disegno PDF, catalogo parabole, materiali, piastrina WR e **deep analysis openEMS opzionale** con installazione guidata.
 
 ## Bande e designazione IEEE
 
