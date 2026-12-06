@@ -76,7 +76,7 @@ def _fragment(fn):
 if "lang" not in S:
     S.lang = i18n.default_lang()
 i18n.set_lang(S.lang)
-st.set_page_config(page_title="mm-FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde", page_icon="📡", layout="wide")
+st.set_page_config(page_title="mm-FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde", page_icon=str(Path(feedlab.__file__).with_name("icon.png")) if Path(feedlab.__file__).with_name("icon.png").exists() else "📡", layout="wide")
 from feedlab import beta as _beta
 _bst = _beta.status()
 if _bst["expiry"]:                                 # 30-day test builds only (off since 0.4.15)
@@ -1612,6 +1612,104 @@ with tabs[1], contextlib.suppress(_Skip):
             with st.expander("Dati della regola di progetto"):
                 st.text(str(geo.design))
 
+# ---------------------------------------------------------------- dish + feed system (real losses, G/T)
+@_fragment
+def _system_budget(geo, pat, dish, s11_now):
+    """Whole system at the band: feed pattern on the dish, blockage, surface, real wall losses of feed and guide,
+    mismatch, noise and G/T. Prime focus, offset or Cassegrain."""
+    from feedlab import dish_system as _ds
+    lam = wavelength_mm(S.f_ghz)
+    is_rect = isinstance(geo, geometry.RectHornGeometry)
+    cfg_opts = ["Prime focus", "Offset", "Cassegrain"]
+    c1, c2, c3, c4 = st.columns(4)
+    cfg = c1.selectbox("Configurazione", cfg_opts, index=1 if dish.kind == "offset" else 0, key="sys_cfg",
+                       help="Cassegrain: il feed guarda il subriflettore e l'f/D della parabola scelta va inteso come "
+                            "f/D equivalente visto dal feed")
+    fin = c2.selectbox("Finitura interna", list(_ds.FINISHES), key="sys_finish",
+                       help="rugosità della superficie interna di feed e guida (Rq ≈ 1.25 Ra): a onde millimetriche "
+                            "pesa quanto il materiale")
+    wall = _ds.wall_for(S.material, fin)
+    if wall.plating:
+        t_pl = c3.number_input(_T("Spessore {p} (µm)", p=wall.plating), 0.05, 50.0, float(wall.plating_um), 0.05,
+                               key=f"sys_plating_{S.material}")
+        wall = _ds.wall_for(S.material, fin, t_pl)
+    else:
+        c3.number_input("Spessore placcatura (µm)", 0.0, 0.0, 0.0, disabled=True, key="sys_plating_none",
+                        help="solo per i materiali argentati o dorati")
+    t_amb = c4.number_input("Temperatura di feed e guida (°C)", -30.0, 60.0, 15.0, 1.0, key="sys_tamb")
+    c1, c2, c3, c4 = st.columns(4)
+    wgs = _ds.suggest_wg(S.f_ghz) or ([S.get("wr_wg")] if S.get("wr_wg") else [])
+    wg_def = S.get("wr_wg") if S.get("wr_wg") in wgs else (wgs[0] if wgs else None)
+    wg = c1.selectbox("Guida verso il preamplificatore", wgs, index=wgs.index(wg_def) if wg_def else None,
+                      key=f"sys_wg_{'_'.join(wgs)}") if wgs else None
+    g_len = c2.number_input("Lunghezza guida (mm)", 0.0, 2000.0, 20.0, 1.0, key="sys_glen",
+                            help="tratto di guida rettangolare tra la flangia del feed e il preamplificatore")
+    rms = c3.number_input("Errore superficie parabola RMS (mm)", 0.0, 5.0, _ds.default_surface_rms_mm(S.f_ghz), 0.005,
+                          format="%.3f", key=f"sys_rms_{S.f_ghz:g}",
+                          help="perdita di Ruze exp(−(4π·rms/λ)²); valore di partenza λ/30: misura la tua parabola")
+    s11 = c4.number_input("S11 del feed (dB)", -60.0, -1.0, float(round(max(min(s11_now, -1.0), -60.0), 1))
+                          if s11_now is not None else -20.0, 0.5, key=f"sys_s11_{S.f_ghz:g}",
+                          help="dalla simulazione rapida qui sopra; metti quello di openEMS o misurato se lo hai")
+    c1, c2, c3, c4 = st.columns(4)
+    el = c1.slider("Elevazione (°)", 5, 90, 30, key="sys_el")
+    nf = c2.number_input("NF ricevitore (dB)", 0.2, 15.0, 1.0, 0.1, key="sys_nf")
+    azen = c3.number_input("Attenuazione zenitale atmosfera (dB)", 0.0, 10.0, _ds.default_zenith_atten_db(S.f_ghz), 0.05,
+                           key=f"sys_azen_{S.f_ghz:g}",
+                           help="valore indicativo per il livello del mare e 7.5 g/m³ di vapore (ITU-R P.676): "
+                                "cresce molto con l'umidità sopra 100 GHz")
+    if cfg == "Cassegrain":
+        blk_mm = c4.number_input("Diametro subriflettore (mm)", 1.0, float(dish.D_mm), round(dish.D_mm / 10, 1), 0.5,
+                                 key=f"sys_sub_{dish.D_mm:g}")
+    else:
+        blk_mm = geo.blockage_diameter() if cfg == "Prime focus" else 0.0
+        c4.metric("Blocco del feed", f"{blk_mm:.1f} mm" if blk_mm else "—")
+    p_ = geo.params
+    rect = (p_["a"], p_["b"], p_["axial_length"]) if is_rect else None
+    secs = () if is_rect else tuple(geo.staircase(lam / 10))
+    kind = {"Prime focus": "prime", "Offset": "offset", "Cassegrain": "cassegrain"}[cfg]
+    args = dict(sections=secs, block_diam_mm=blk_mm, surface_rms_mm=rms, wg=wg, guide_mm=g_len, s11_db=s11,
+                elev_deg=el, zenith_atten_db=azen, t_amb_c=t_amb, nf_db=nf, rect_feed=rect)
+    b = _ds.budget(pat, S.f_ghz, dish.D_mm, dish.fD, kind, wall, **args)
+    names = {"illumination": "Illuminazione", "spillover": "Spillover", "phase": "Fase", "polarization": "Cross-pol",
+             "blockage": "Blocco del subriflettore" if kind == "cassegrain" else "Blocco del feed",
+             "surface": "Superficie (Ruze)", "ohmic": "Perdite ohmiche feed + guida", "mismatch": "Disadattamento (S11)"}
+    rows = [{"Fattore": names[k], "η (%)": f"{100 * v:.1f}", "dB": f"{10 * math.log10(max(v, 1e-12)):.2f}".replace("-0.00", "0.00")}
+            for k, v in b.factors.items()]
+    rows.append({"Fattore": "Totale", "η (%)": f"{100 * b.eta:.1f}", "dB": f"{b.eta_db:.2f}"})
+    c1, c2 = st.columns([2, 3])
+    c1.dataframe(rows, hide_index=True, width="stretch")
+    with c2:
+        m1, m2 = st.columns(2)
+        m1.metric("η del sistema", f"{100 * b.eta:.1f} %")
+        m2.metric("Guadagno", f"{b.gain_dbi:.1f} dBi")
+        m1.metric("T antenna al preamplificatore", f"{b.t_ant:.1f} K")
+        m2.metric("G/T", f"{b.g_over_t:.1f} dB/K")
+        st.caption(_T("T cielo {s:.1f} K · T antenna dal lobo {e:.1f} K · rumore delle perdite +{l:.1f} K · "
+                      "T ricevitore {r:.0f} K → Tsys {t:.1f} K.", s=b.t_sky, e=b.t_ant_ext, l=b.t_loss, r=b.t_rx,
+                      t=b.t_sys))
+    st.caption(_T("Perdite reali ({m}, {f}): feed {fl:.3f} dB (liscio {fl0:.3f} dB), guida {g} {gl:.3f} dB "
+                  "(liscia {gl0:.3f} dB). Profondità di penetrazione δ = {d:.3f} µm, Rq = {rq:.2f} µm → la rugosità "
+                  "moltiplica le perdite per {k:.2f} (al massimo 2).", m=i18n.tr(S.material), f=i18n.tr(fin),
+                  fl=b.feed_loss_db, fl0=b.feed_loss_smooth_db, g=wg or "—", gl=b.guide_loss_db, gl0=b.guide_loss_smooth_db,
+                  d=b.skin_um, rq=wall.rq_um, k=b.k_rough))
+    if wall.plating and wall.plating_um < 3 * _ds.skin_depth_um(wall.plating_sigma, S.f_ghz):
+        st.caption(_T("Placcatura di {t:g} µm più sottile di 3 δ ({d3:.2f} µm): la corrente arriva anche nel metallo "
+                      "sotto ({b}).", t=wall.plating_um, d3=3 * _ds.skin_depth_um(wall.plating_sigma, S.f_ghz),
+                      b=wall.base))
+    # the same system with every finish: what polishing the inside is worth
+    fin_rows = []
+    for f_ in _ds.FINISHES:
+        w_ = _ds.wall_for(S.material, f_, wall.plating_um if wall.plating else None)
+        bf = _ds.budget(pat, S.f_ghz, dish.D_mm, dish.fD, kind, w_, **args)
+        fin_rows.append({"Finitura interna": f_, "Perdite feed + guida (dB)": f"{bf.feed_loss_db + bf.guide_loss_db:.3f}",
+                         "Rumore aggiunto (K)": f"{bf.t_loss:.1f}", "G/T (dB/K)": f"{bf.g_over_t:.2f}"})
+    with st.expander("Confronto delle finiture interne"):
+        st.dataframe(fin_rows, hide_index=True, width="stretch")
+    st.caption("Modello: efficienze dal lobo del feed (W1GHZ), Ruze per la superficie, perdite ohmiche con "
+               "rugosità di Hammerstad e placcatura a due strati, rumore del lobo con cielo e terreno (W1GHZ 2014). "
+               "Diffrazione al bordo e supporti esclusi.")
+
+
 # ---------------------------------------------------------------- 3 simulation
 with tabs[3], contextlib.suppress(_Skip):
     _need()
@@ -1705,18 +1803,8 @@ with tabs[3], contextlib.suppress(_Skip):
         b3.metric("Primo lobo laterale", f"{beam.first_sidelobe_db:.1f} dB")
         G = reflector.gain_dbi(dish.D_mm, lam, max(here.total, 1e-3))
         st.write(f"Guadagno teorico con questo feed: **{G:.1f} dBi** (reale ≈ {reflector.gain_dbi(dish.D_mm, lam, max(here.total - 0.13, 0.01)):.1f} dBi, −13 punti)")
-        with st.expander("G/T (prime focus, modello W1GHZ 2014)"):
-            el = st.slider("Elevazione (°)", 5, 90, 30)
-            nf = st.number_input("NF ricevitore (dB)", 0.2, 15.0, 1.0)
-            azen = st.number_input("Attenuazione zenitale atmosfera (dB)", 0.0, 5.0, 0.3 if S.f_ghz < 60 else 1.0)
-            tsky = noise.sky_temp(el, azen, f_ghz=S.f_ghz)
-            ta = noise.antenna_temp_prime_focus(pat, dish.fD, el, tsky)
-            st.write(f"T_cielo {tsky:.1f} K · T_antenna {ta:.1f} K · T_rx {noise.receiver_temp(nf):.0f} K → "
-                     f"**G/T = {noise.g_over_t_db(G, ta, noise.receiver_temp(nf)):.1f} dB/K**")
-            st.caption(_T("Tsys = T antenna {a:.1f} K + preamplificatore {r:.1f} K (NF {nf:.2f} dB) = {s:.1f} K. Con 1 dB di "
-                          "NF in più: {s2:.1f} K → G/T {d:+.2f} dB.", a=ta, r=noise.receiver_temp(nf), nf=nf,
-                          s=ta + noise.receiver_temp(nf), s2=ta + noise.receiver_temp(nf + 1),
-                          d=-10 * math.log10((ta + noise.receiver_temp(nf + 1)) / (ta + noise.receiver_temp(nf)))))
+        with st.expander("🛰️ Sistema parabola + feed: perdite reali, efficienza e G/T", expanded=True):
+            _system_budget(geo, pat, dish, None if is_rect else float(mm.s11_db[i0]))
 
 # ---------------------------------------------------------------- 4 lobe 3D
 @_fragment
@@ -2367,6 +2455,30 @@ def _quote_files(plv, gfeed) -> dict[str, bytes]:
         S["plate_pdf"] = Path(plate.drawing_pdf(plv, pbase.with_suffix(".pdf"), S.material)).read_bytes()
     return {f"{fname}.stp": S["step"], f"{pname}.stp": S["plate_step"],
             f"{fname}.pdf": S["pdf"], f"{pname}.pdf": S["plate_pdf"]}
+
+
+def _cnc_outputs(pick, geo, base_name, en) -> dict[str, bytes]:
+    """DXF / G-code / advice sheet chosen in Project outputs; the plate is the one drilled in the Assembly tab."""
+    from feedlab_core import cam
+    plv = _QUOTE_PARTS[0] if len(_QUOTE_PARTS) == 3 else None
+    lathe = bool(getattr(geo, "polygons", None))
+    title = geometry.short_title(geometry.FEED_TYPES.get(geo.kind, geo.kind), S.f_ghz)
+    gcode = cam.cut_class(S.material) is not None             # no G-code for printed parts
+    t, m, pl = ("lathe", "mill", "plate") if en else ("tornio", "fresa", "piastrina")
+    out = {}
+    if lathe and pick.get("lathe_dxf"):
+        out[f"{base_name}_{t}.dxf"] = cam.feed_dxf(geo, title)
+    if lathe and gcode and pick.get("lathe_nc"):
+        out[f"{base_name}_{t}.nc"] = cam.feed_gcode(geo, S.material, title).encode("ascii")
+    if plv is not None and pick.get("mill_dxf"):
+        out[f"{base_name}_{pl}_{m}.dxf"] = cam.plate_dxf(plv, title)
+    if plv is not None and gcode and pick.get("mill_nc"):
+        out[f"{base_name}_{pl}_{m}.nc"] = cam.plate_gcode(plv, S.material, title).encode("ascii")
+    if pick.get("cnc_sheet"):
+        out[f"{base_name}_{'cnc_advice' if en else 'cnc_consigli'}.txt"] = cam.advice_text(
+            cam.advice(geo if lathe else None, plv, S.material, S.f_ghz),
+            f"FeedLab - {'CNC machining' if en else 'lavorazione CNC'} - {title}").encode("utf-8")
+    return out
 
 
 _QUOTE_PARTS: list = []        # [plate, feed, screw system] of the Assembly tab, for Project outputs
@@ -3120,6 +3232,12 @@ with tabs[10]:
                                    ("assembly", "🔩 Montaggio feed + piastrina (PDF)", False)]),
             ("File di produzione", [("cad", "🧊 Modello 3D del feed (STEP + STL)", False),
                                     ("plate3d", "🧊 Modello 3D della piastrina (STEP + STL)", False)]),
+            # workshop files (feedlab_core.cam): DXF in mm, reference ISO/Fanuc G-code, tools and tolerances per band
+            ("Lavorazione CNC", [("lathe_dxf", "🛠️ Profilo del feed per il tornio (DXF)", False),
+                                 ("lathe_nc", "🛠️ G-code del feed per il tornio", False),
+                                 ("mill_dxf", "🛠️ Piastrina λ/4 per la fresa (DXF)", False),
+                                 ("mill_nc", "🛠️ G-code della piastrina per la fresa", False),
+                                 ("cnc_sheet", "📋 Scheda utensili e tolleranze (TXT)", False)]),
             ("Dati", [("data", "📋 Tabella di tutte le quote e i dati (PDF + CSV)", False),
                       ("json", "💾 File di progetto (.json)", True)]),
         ]
@@ -3209,6 +3327,12 @@ with tabs[10]:
                     except Exception as e:
                         _diag.log_exc("project output STEP/STL")
                         st.warning(f"STEP/STL: {e}")
+                if any(pick.get(k) for k in ("lathe_dxf", "lathe_nc", "mill_dxf", "mill_nc", "cnc_sheet")):
+                    try:
+                        files.update(_cnc_outputs(pick, geo_o, base_name, _en))
+                    except Exception as e:
+                        _diag.log_exc("project output CNC")
+                        st.warning(f"CNC: {e}")
                 if pick.get("simx") and _sim_export.supported(geo_o):
                     files[f"{base_name}_openems.zip"] = _sim_export.openems_zip(geo_o)
                     files[f"{base_name}_cst.zip"] = _sim_export.cst_zip(geo_o, name=base_name)
