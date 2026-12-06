@@ -28,7 +28,7 @@ OUT = ROOT / "docs" / "manual" / "img" / "cover"
 BRASS, SILVER, COPPER, ALU = "#d4a82a", "#d9dde3", "#c8734a", "#b9c2cc"
 # name, kind, f GHz, f/D, colour, camera eye, cut
 FEEDS = [
-    ("hero_w2imu", "w2imu_oe2igl", 10.368, 0.70, BRASS, (1.25, 1.45, 0.55), True, 2200, 2200),
+    ("hero_w2imu", "w2imu_oe2igl", 122.25, 0.70, BRASS, (1.25, 1.45, 0.55), True, 2200, 2200),
     ("corrugated", "axial_corrugated", 10.368, 0.60, COPPER, (1.2, 1.5, 0.75), True, 1200, 1200),
     ("ve4ma", "ve4ma", 10.368, 0.40, SILVER, (1.0, 1.3, 1.5), True, 1200, 1200),
     ("chaparral", "chaparral", 10.368, 0.32, ALU, (1.0, 1.3, 1.5), True, 1200, 1200),
@@ -99,17 +99,17 @@ def main():
 
 
 def plate_drawing(tmp: Path):
-    """The λ/4 plate drawing of the hero feed (W2IMU, WR-90, 10.368 GHz) as FeedLab prints it, cropped to the
+    """The λ/4 plate drawing of the hero feed (W2IMU, WR-8, 122.25 GHz) as FeedLab prints it, cropped to the
     dimensioned front view (no text, so the same image serves both languages)."""
     from PIL import Image
-    from feedlab_core import plateNone
-    d = 2 * geometry.build("w2imu_oe2igl", 10.368, fD=0.70).r_input
-    p = plate.design_plate(10.368, "WR-90", d, "V", holes="metric", cbore=True)
+    from feedlab_core import plate
+    d = 2 * geometry.build("w2imu_oe2igl", 122.25, fD=0.70).r_input
+    p = plate.design_plate(122.25, "WR-8", d, "V", holes="metric")
     pdf = plate.drawing_pdf(p, tmp / "plate.pdf", "Ottone")
     subprocess.run(["pdftoppm", "-r", "300", "-png", "-singlefile", str(pdf), str(tmp / "plate")], check=True)
     im = Image.open(tmp / "plate.png").convert("RGB")
     W, H = im.size                                    # A4 landscape: front view at 21–58 % x, 24–71 % y
-    im = im.crop((int(W * 0.212), int(H * 0.245), int(W * 0.58), int(H * 0.712)))
+    im = im.crop((int(W * 0.300), int(H * 0.245), int(W * 0.58), int(H * 0.712)))
     im.save(OUT / "plate_drawing.png")
     print(OUT / "plate_drawing.png", im.size)
 

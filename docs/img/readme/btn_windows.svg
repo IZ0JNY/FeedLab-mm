@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="262" height="56" viewBox="0 0 262 56">
+<rect x="1" y="1" width="260" height="54" rx="10" fill="#12324f" stroke="#f2a900" stroke-width="2"/>
+<path d="M30 16 v17 M22 26 l8 8 l8 -8 M20 40 h20" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="56" y="25" font-family="Segoe UI, DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#ffffff">Download</text>
+<text x="56" y="44" font-family="Segoe UI, DejaVu Sans, Arial, sans-serif" font-size="13" fill="#e8eef4">Windows · installer / portable</text>
+</svg>

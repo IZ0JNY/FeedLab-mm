@@ -25,7 +25,8 @@ except ImportError:                           # source checkout: the core/ submo
     import feedlab_core as _core
 
 _core.product.configure(name=NAME, version=__version__, dirname=NAME, repo=REPO,
-                        f_min_ghz=F_MIN_GHZ, f_max_ghz=F_MAX_GHZ)
+                        f_min_ghz=F_MIN_GHZ, f_max_ghz=F_MAX_GHZ,
+                        manuals={"it": f"{NAME}_Manuale_IT.pdf", "en": f"{NAME}_User_Manual_EN.pdf"})
 from feedlab import texts as _texts  # noqa: E402
 _core.product.configure(texts=_texts.ENTRIES)
 

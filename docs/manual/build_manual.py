@@ -33,24 +33,24 @@ SOURCES = {"it": "manuale_it.md", "en": "user_manual_en.md"}
 TITLES = {"it": "Manuale d’uso", "en": "User Manual"}
 
 COVER_TXT = {
-    "it": dict(kicker="Laboratorio di progettazione di feed / illuminatori a microonde",
+    "it": dict(kicker="Laboratorio di progettazione di feed / illuminatori per bande millimetriche",
                title="Manuale d’uso", band="10 – 241 GHz",
                lead="Dalla parabola al pezzo finito: scelta del feed, progetto, simulazione, tolleranze, "
-                    "piastrina λ/4, montaggio, disegni PDF, STEP e STL, verifica full-wave con openEMS e confronto "
-                    "con le misure.",
-               hero="W2IMU dual-mode · 10.368 GHz · sezione a quarto dal modello 3D di FeedLab",
-               plate="Piastrina λ/4 WR-90 del W2IMU: quote in mm dal disegno PDF di FeedLab",
+                    "piastrina ottimizzata insieme al feed, montaggio, disegni PDF, STEP, STL, DXF e G-code, verifica full-wave con "
+                    "openEMS e confronto con le misure.",
+               hero="W2IMU dual-mode · 122.25 GHz · sezione a quarto dal modello 3D di mm-FeedLab",
+               plate="Piastrina λ/4 WR-8 del W2IMU, flangia UG-387: quote in mm dal disegno PDF di mm-FeedLab",
                names=["Axial Corrugated", "VE4MA (choke)", "Chaparral", "Skobelev", "Pickett-Potter"],
                version="Versione", author="Software progettato da Ivan De Cesaris, IZ0JNY",
                license="Software libero GNU GPL v3 · github.com/IZ0JNY/FeedLab-mm",
                toc="Indice", page="pag."),
-    "en": dict(kicker="Microwave feed / illuminator design laboratory",
+    "en": dict(kicker="Feed / illuminator design laboratory for millimetre-wave bands",
                title="User Manual", band="10 – 241 GHz",
-               lead="From the dish to the finished part: feed choice, design, simulation, tolerances, λ/4 matching "
-                    "plate, assembly, PDF drawings, STEP and STL, full-wave check with openEMS and comparison with "
-                    "measurements.",
-               hero="W2IMU dual-mode · 10.368 GHz · quarter section from FeedLab's 3D model",
-               plate="W2IMU λ/4 WR-90 plate: dimensions in mm from FeedLab's PDF drawing",
+               lead="From the dish to the finished part: feed choice, design, simulation, tolerances, matching plate "
+                    "optimised together with the feed, assembly, PDF drawings, STEP, STL, DXF and G-code, full-wave "
+                    "check with openEMS and comparison with measurements.",
+               hero="W2IMU dual-mode · 122.25 GHz · quarter section from mm-FeedLab's 3D model",
+               plate="W2IMU λ/4 WR-8 plate, UG-387 flange: dimensions in mm from mm-FeedLab's PDF drawing",
                names=["Axial Corrugated", "VE4MA (choke)", "Chaparral", "Skobelev", "Pickett-Potter"],
                version="Version", author="Software designed by Ivan De Cesaris, IZ0JNY",
                license="Free software GNU GPL v3 · github.com/IZ0JNY/FeedLab-mm",
