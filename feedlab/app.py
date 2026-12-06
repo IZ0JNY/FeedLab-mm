@@ -308,10 +308,11 @@ def _plate_joint_find(geo, wg, rf):
         return
     n_st, build = _projmod.plate_steps(S)
     try:
-        std = plate.design_plate(S.f_ghz, wg, rf[1], rf[0], rf[2], rf[3], steps=n_st, build=build)
+        std = plate.design_plate(S.f_ghz, wg, rf[1], rf[0], rf[2], rf[3], steps=n_st, build=build,
+                                 spigot_h=_projmod.plate_spigot(S, S.f_ghz))
     except Exception:
         return
-    body = round(float(((S.get("mount_ui") or {}).get("plate_t")) or 0.0), 3)
+    body = round(_projmod.plate_body_min(S, S.f_ghz), 3)
     sig = _projmod.joint_sig(S, S.f_ghz)
     try:
         jobs = openems_local.plate_opt_jobs(geo.kind, S.f_ghz, geo.params, openems_sim.plate_payload(std))
@@ -2992,7 +2993,8 @@ with tabs[6], contextlib.suppress(_Skip):
                                      outer_mm=d["outer_mm"], outer_r=d["outer_r"], plate_hole_dia=d["plate_hole_dia"],
                                      plate_cb_dia=d.get("plate_cb_dia"), plate_cb_depth=d.get("plate_cb_depth"),
                                      guide_screw=d.get("guide_screw"), joint=_projmod.plate_joint(S, S.f_ghz),
-                                     steps=_projmod.plate_steps(S)[0], build=_projmod.plate_steps(S)[1])
+                                     steps=_projmod.plate_steps(S)[0], build=_projmod.plate_steps(S)[1],
+                                     spigot_h=_projmod.plate_spigot(S, S.f_ghz))
             cfg = {"wg": wg if d["holes"] else None, "system": system, "pol": pol0, "plate_screw": d["plate_screw"],
                    "plate_t": plv.body_t if d["holes"] else None, "base_holes": d["base_holes"], "hole_dia": d["hole_dia"],
                    "thread": d["thread"], "cbore": d["cbore"], "cb_depth": d["cb_depth"], "cb_dia": d["cb_dia"],
@@ -3097,6 +3099,21 @@ with tabs[7], contextlib.suppress(_Skip):
         elif int(S.get("plate_w_steps") or 1) == 3:
             s2_.caption(i18n.tr("Lavorazione: tre piastrine impilate, centrate sulle spine della flangia (le finestre "
                                 "non stanno una dentro l'altra, quindi non si fresano a scalini da un lato solo)."))
+        if plate.spigot_allowed(S.f_ghz, wg):
+            # centring step on the WR side (Ivan 2026-12-06): Ø of the flange's contact boss, height set by the user
+            from feedlab_core import flanges as _fl_sp
+            k1_, k2_ = st.columns([2, 1], vertical_alignment="bottom")
+            k1_.checkbox(_T("Scalino di centraggio lato guida (Ø{d} mm, risalto della flangia {f})",
+                            d=f"{_fl_sp.FLANGES[wg].boss:.2f}", f=_fl_sp.FLANGES[wg].name),
+                         key="plate_w_spigot",
+                         help="un risalto tondo sul lato della guida, alto quanto scegli, che centra la piastrina sulla "
+                              "flangia della guida. La finestra lo attraversa: la sua lunghezza è disco + scalino, e "
+                              "resta quella ottimizzata insieme al feed; il disco intorno è più sottile dello scalino")
+            if S.get("plate_w_spigot"):
+                if S.get("plate_w_spigot_h") is None:
+                    S["plate_w_spigot_h"] = plate.SPIGOT_H_DEFAULT
+                k2_.number_input("Altezza dello scalino (mm)", min_value=0.05, max_value=5.0, step=0.05,
+                                 format="%.2f", key="plate_w_spigot_h")
         from feedlab_core import flanges
         S["plate_rf"] = ("V" if pol_ == "Verticale" else "H", float(dcirc), float(rr), bool(opt))
         _plate_joint_find(geo, wg, S["plate_rf"])
@@ -3134,7 +3151,8 @@ with tabs[7], contextlib.suppress(_Skip):
                                     plate_hole_dia=_mu.get("plate_hole_dia"), plate_cb_dia=_mu.get("plate_cb_dia"),
                                     plate_cb_depth=_mu.get("plate_cb_depth"), guide_screw=_mu.get("guide_screw"),
                                     joint=_projmod.plate_joint(S, S.f_ghz),
-                                    steps=_projmod.plate_steps(S)[0], build=_projmod.plate_steps(S)[1])
+                                    steps=_projmod.plate_steps(S)[0], build=_projmod.plate_steps(S)[1],
+                                    spigot_h=_projmod.plate_spigot(S, S.f_ghz))
             new_cfg = {"wg": wg if holes_on else None, "system": system, "pol": pol_c, "plate_screw": pscrew,
                        "plate_t": pl.body_t if holes_on else None, "base_holes": base_holes, "hole_dia": hole_dia,
                        "thread": thread, "cbore": _cbore, "cb_depth": cb_depth, "cb_dia": cb_dia, "pins": pins,
@@ -3160,6 +3178,10 @@ with tabs[7], contextlib.suppress(_Skip):
                 m1.metric("Apertura a", f"{pl.a:.3f} mm"); m2.metric("Apertura b", f"{pl.b:.3f} mm")
                 m3.metric("Spessore", f"{pl.thickness:.3f} mm", f"± {pl.tolerance:.3f} mm", **_INFO_DELTA)
                 m4.metric("Z0 intermedia", f"{pl.z0:.0f} Ω")
+            if pl.spigot_h > 0:
+                st.caption(_T("Scalino di centraggio Ø{d} × {h} mm sul lato della guida, disco {c} mm: finestra lunga "
+                              "{t} mm in tutto (disco + scalino).", d=f"{pl.spigot_d:.2f}", h=f"{pl.spigot_h:.2f}",
+                              c=f"{pl.disc_t:.2f}", t=f"{pl.thickness:.3f}"))
             else:
                 st.dataframe([{i18n.tr("Gradino"): f"{i + 1}" + (" (" + i18n.tr("lato WR") + ")" if i == 0 else
                                                                  " (" + i18n.tr("lato feed") + ")" if i == pl.steps - 1 else ""),
@@ -3266,6 +3288,9 @@ with tabs[7], contextlib.suppress(_Skip):
                                         dash=("solid", "dash", "dashdot")[i_]),
                               fillcolor="white" if i_ == 0 else None)
             fig.add_shape(type="circle", x0=-dcirc / 2, y0=-dcirc / 2, x1=dcirc / 2, y1=dcirc / 2, line=dict(dash="dash", color="gray"))
+            if pl.spigot_h > 0:                      # centring step on the far (WR) side: hidden edge, dashed
+                _rs = pl.spigot_d / 2
+                fig.add_shape(type="circle", x0=-_rs, y0=-_rs, x1=_rs, y1=_rs, line=dict(dash="dash", color="purple"))
             wa, wb = (w.a_mm, w.b_mm) if pl.polarization == "V" else (w.b_mm, w.a_mm)
             fig.add_shape(type="rect", x0=-wa / 2, y0=-wb / 2, x1=wa / 2, y1=wb / 2, line=dict(dash="dot", color="blue"))
             if pl.mount is not None:
