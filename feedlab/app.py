@@ -63,7 +63,7 @@ def _orbit_patch():
 _orbit_patch()
 
 from feedlab import app_mmtol, app_openems
-from feedlab_core import cad, dishes, drawing, efficiency, explore, materials, plate, geometry, modematch, noise, openems_local, openems_sim, patterns, tolerance, reflector, wizard
+from feedlab_core import cad, dishes, drawing, efficiency, explore, materials, plate, geometry, modematch, noise, openems_local, openems_sim, openems_why, patterns, tolerance, reflector, wizard
 from feedlab_core.waveguide import HAM_BANDS_GHZ, wavelength_mm
 
 S = st.session_state
@@ -1790,6 +1790,7 @@ def _system_budget(geo, pat, dish, s11_now):
 with tabs[3], contextlib.suppress(_Skip):
     _need()
     st.header("Simulazione rapida: S11, contenuto modale, lobo, efficienza")
+    openems_why.render_short(st)             # fast-model values: check the final design with openEMS
     geo = current_geometry()
     is_rect = isinstance(geo, geometry.RectHornGeometry)
     if not is_rect and geo.kind not in geometry.MODEMATCH_OK:
