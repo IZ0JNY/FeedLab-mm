@@ -1688,6 +1688,115 @@ with tabs[1], contextlib.suppress(_Skip):
                 st.text(str(geo.design))
 
 # ---------------------------------------------------------------- dish + feed system (real losses, G/T)
+@st.cache_data(show_spinner=False, max_entries=4)
+def _scan_points(data: bytes, name: str):
+    from feedlab import dish_scan as _sc
+    return _sc.read_points(data, name)
+
+
+@st.cache_data(show_spinner=False, max_entries=4)
+def _scan_fit(data: bytes, name: str, unit: str):
+    from feedlab import dish_scan as _sc
+    return _sc.fit(_scan_points(data, name) * _sc.UNITS[unit])
+
+
+_SCAN_RINGS = ("centro", "zona intermedia", "bordo")
+_SCAN_SECTORS = ("+x", "+y", "−x", "−y")
+
+
+def _dish_scan(dish):
+    """Scan of the real dish (from 47 GHz up, Ivan 2026-12-06): best-fit paraboloid (prime focus or offset), f/D,
+    focus, surface RMS and Ruze loss, rotatable 3D view coloured with the error. No dish simulation."""
+    from feedlab import dish_scan as _sc
+    st.markdown("#### 📡 " + i18n.tr("Scan della parabola reale"))
+    up = st.file_uploader("Importa lo scan della parabola", type=list(_sc.FORMATS), key="scan_file",
+                          help="nuvola di punti della superficie misurata con scanner 3D, laser o braccio di misura: "
+                               "STL, PLY, OBJ oppure testo XYZ/CSV/TXT/ASC/PTS con tre numeri per riga (x y z). "
+                               "Solo la superficie riflettente: togli supporti e braccio del feed")
+    if up is None:
+        st.caption("Dallo scan: il paraboloide che meglio si adatta ai punti (anche offset), f/D reale, posizione "
+                   "del fuoco, errore RMS della superficie e perdita di Ruze, con la mappa 3D delle imperfezioni.")
+        return None
+    data = up.getvalue()
+    try:
+        pts = _scan_points(data, up.name)
+    except _sc.ScanError as e:
+        st.error(i18n.tr(str(e)))
+        return None
+    units = list(_sc.UNITS)
+    c1, c2, c3 = st.columns(3, vertical_alignment="bottom")
+    unit = c1.selectbox("Unità del file", units, index=units.index(_sc.guess_unit(pts)),
+                        key=f"scan_unit_{up.file_id}", help="proposta dalla grandezza della parabola: controllala")
+    try:
+        with st.spinner("Adattamento del paraboloide ai punti…"):
+            sf = _scan_fit(data, up.name, unit)
+    except _sc.ScanError as e:
+        st.error(i18n.tr(str(e)))
+        return None
+    use = c2.toggle("Usa lo scan nel sistema parabola + feed", True, key="scan_use",
+                    help="diametro, f/D e RMS dello scan al posto dei valori della parabola scelta")
+    vu = c3.radio("Scala dei colori", ["µm", "mm"], horizontal=True, key="scan_unit_view")
+    raw = sf
+    cell = round(sf.D_mm / 60, 1)
+    if st.toggle(_T("Togli il rumore dello scanner (media su celle di {c:g} mm)", c=cell), True, key="scan_smooth",
+                 help="il rumore di misura dei punti non è un difetto della parabola: la media locale lo toglie e "
+                      "lascia le deformazioni vere (bozze, avvallamenti, bordi piegati)"):
+        sf = sf.smoothed(cell)
+    lam = wavelength_mm(S.f_ghz)
+    m = st.columns(6)
+    m[0].metric("Diametro (proiettato)", f"{sf.D_mm:.1f} mm")
+    m[1].metric("Fuoco f", f"{sf.f_mm:.1f} mm")
+    m[2].metric("f/D equivalente" if sf.kind == "offset" else "f/D", f"{sf.fD:.3f}")
+    m[3].metric("Errore RMS", f"{1000 * sf.rms_hpl_mm:.0f} µm",
+                help="errore di mezzo cammino (Ruze): errore normale × cos(ψ/2), pesato sull'area dell'apertura")
+    m[4].metric(_T("Ruze @ {f:g} GHz", f=S.f_ghz), f"{sf.ruze_db(S.f_ghz):.2f} dB")
+    m[5].metric("Picco", f"{1000 * sf.peak_mm:.0f} µm", help="errore normale più grande tra i punti tenuti")
+    st.caption(_T("{t}: {n} punti, {u} usati ({o} scartati oltre 4σ). Parabola scelta: D {dn:.0f} mm, f/D {fn:.3f}. "
+                  "RMS = λ/{l:.0f}; senza la media locale {r0:.0f} µm. Errore RMS normale {rn:.0f} µm, assiale {ra:.0f} µm, "
+                  "profondità {d:.1f} mm.",
+                  t=i18n.tr("Parabola offset" if sf.kind == "offset" else "Parabola prime focus"),
+                  n=f"{sf.n_points:,}".replace(",", "."), u=f"{sf.n_used:,}".replace(",", "."),
+                  o=sf.n_points - sf.n_used, dn=dish.D_mm, fn=dish.fD, l=lam / max(sf.rms_hpl_mm, 1e-9),
+                  r0=1000 * raw.rms_hpl_mm, rn=1000 * sf.rms_normal_mm, ra=1000 * sf.rms_axial_mm, d=sf.depth_mm))
+    fx, fy, fz = sf.focus
+    if sf.kind == "offset":
+        st.info(_T("📍 Dove mettere il feed: fuoco a x {x:.1f}, y {y:.1f}, z {z:.1f} mm nelle coordinate dello scan; "
+                   "{lo:.1f} mm dal bordo vicino all'asse e {hi:.1f} mm dal bordo lontano. Asse del feed inclinato di "
+                   "{t:.1f}° rispetto all'asse del paraboloide (verso il centro della parabola); il paraboloide "
+                   "completo avrebbe il vertice a {h:.1f} mm dal bordo vicino.", x=fx, y=fy, z=fz, lo=sf.focus_to_rim_low_mm,
+                   hi=sf.focus_to_rim_high_mm, t=sf.feed_tilt_deg, h=sf.H_mm - sf.D_mm / 2))
+    else:
+        st.info(_T("📍 Dove mettere il feed: fuoco a x {x:.1f}, y {y:.1f}, z {z:.1f} mm nelle coordinate dello scan, "
+                   "{f:.1f} mm dal vertice lungo l'asse e {r:.1f} mm dal bordo.", x=fx, y=fy, z=fz, f=sf.f_mm,
+                   r=sf.focus_to_rim_high_mm))
+    ex = st.select_slider("Esagera le imperfezioni nel disegno", [0, 10, 30, 100, 300, 1000], 0, key="scan_exag",
+                          format_func=lambda v: i18n.tr("forma vera") if v == 0 else f"× {v}",
+                          help="solo il disegno: lo scostamento dal paraboloide ideale moltiplicato, per vederne la forma")
+    st.plotly_chart(_sc.figure(sf, S.f_ghz, vu, float(ex)), width="stretch")
+    _zoom_hint()
+    k = 1000.0 if vu == "µm" else 1.0
+    ruze_db = sf.ruze_db(S.f_ghz)                     # Ruze in dB goes with rms²: each zone takes its share
+    rows = [{"Zona": f"{i18n.tr(_SCAN_RINGS[z['ring']])} {_SCAN_SECTORS[z['sector']]}",
+             "Area (%)": f"{100 * z['area']:.0f}", _T("RMS ({u})", u=vu): f"{k * z['rms_mm']:.{0 if vu == 'µm' else 3}f}",
+             _T("Media ({u})", u=vu): f"{k * z['mean_mm'] + 0.0:+.{0 if vu == 'µm' else 3}f}".replace("-0", "0")
+             if abs(k * z['mean_mm']) < (0.5 if vu == 'µm' else 0.0005) else f"{k * z['mean_mm']:+.{0 if vu == 'µm' else 3}f}",
+             "Peso sulla perdita di Ruze (%)": f"{100 * z['share']:.0f}",
+             "dB": f"{z['share'] * ruze_db:.3f}"}
+            for z in sf.zones(S.f_ghz)[:6]]
+    st.markdown("**" + i18n.tr("Zone che pesano di più sulla perdita di Ruze") + "**")
+    st.dataframe(rows, hide_index=True, width="stretch")
+    st.caption(_T("Anelli attorno al centro dell'apertura, settori come gli assi del disegno{o}. Media positiva: "
+                  "superficie spostata verso il fuoco. Una zona con media grande e RMS piccolo è deformata in blocco "
+                  "(da raddrizzare o spessorare), una con RMS grande è irregolare.",
+                  o=i18n.tr(" (+x: bordo lontano dall'asse, −x: bordo vicino)") if sf.kind == "offset" else ""))
+    return sf if use else None
+
+
+def _ds_scan_min():
+    from feedlab import dish_scan as _sc
+    return _sc.MIN_BAND_GHZ
+
+
 @_fragment
 def _system_budget(geo, pat, dish, s11_now):
     """Whole system at the band: feed pattern on the dish, blockage, surface, real wall losses of feed and guide,
@@ -1695,9 +1804,14 @@ def _system_budget(geo, pat, dish, s11_now):
     from feedlab import dish_system as _ds
     lam = wavelength_mm(S.f_ghz)
     is_rect = isinstance(geo, geometry.RectHornGeometry)
+    scan = _dish_scan(dish) if S.f_ghz >= _ds_scan_min() else None
+    if scan is not None:
+        dish = wizard.Dish(scan.kind, scan.D_mm, scan.fD, scan.f_mm, note="scan")
+        st.markdown("#### 🛰️ " + i18n.tr("Sistema con la parabola dello scan"))
     cfg_opts = ["Prime focus", "Offset", "Cassegrain"]
     c1, c2, c3, c4 = st.columns(4)
-    cfg = c1.selectbox("Configurazione", cfg_opts, index=1 if dish.kind == "offset" else 0, key="sys_cfg",
+    cfg = c1.selectbox("Configurazione", cfg_opts, index=1 if dish.kind == "offset" else 0,
+                       key="sys_cfg" if scan is None else f"sys_cfg_scan_{scan.kind}",
                        help="Cassegrain: il feed guarda il subriflettore e l'f/D della parabola scelta va inteso come "
                             "f/D equivalente visto dal feed")
     fin = c2.selectbox("Finitura interna", list(_ds.FINISHES), key="sys_finish",
@@ -1719,9 +1833,14 @@ def _system_budget(geo, pat, dish, s11_now):
                       key=f"sys_wg_{'_'.join(wgs)}") if wgs else None
     g_len = c2.number_input("Lunghezza guida (mm)", 0.0, 2000.0, 20.0, 1.0, key="sys_glen",
                             help="tratto di guida rettangolare tra la flangia del feed e il preamplificatore")
-    rms = c3.number_input("Errore superficie parabola RMS (mm)", 0.0, 5.0, _ds.default_surface_rms_mm(S.f_ghz), 0.005,
-                          format="%.3f", key=f"sys_rms_{S.f_ghz:g}",
-                          help="perdita di Ruze exp(−(4π·rms/λ)²); valore di partenza λ/30: misura la tua parabola")
+    if scan is not None:
+        rms = round(scan.rms_hpl_mm, 4)
+        c3.number_input("Errore superficie parabola RMS (mm)", 0.0, 5.0, rms, 0.005, format="%.3f", disabled=True,
+                        key=f"sys_rms_scan_{rms:g}", help="dallo scan della parabola qui sopra")
+    else:
+        rms = c3.number_input("Errore superficie parabola RMS (mm)", 0.0, 5.0, _ds.default_surface_rms_mm(S.f_ghz), 0.005,
+                              format="%.3f", key=f"sys_rms_{S.f_ghz:g}",
+                              help="perdita di Ruze exp(−(4π·rms/λ)²); valore di partenza λ/30: misura la tua parabola")
     s11 = c4.number_input("S11 del feed (dB)", -60.0, -1.0, float(round(max(min(s11_now, -1.0), -60.0), 1))
                           if s11_now is not None else -20.0, 0.5, key=f"sys_s11_{S.f_ghz:g}",
                           help="dalla simulazione rapida qui sopra; metti quello di openEMS o misurato se lo hai")
