@@ -315,6 +315,23 @@ def _plate_joint_option(S, f0) -> dict:
     return openems_sim.plate_payload(pl)
 
 
+def _plate_joint_option(S, f0) -> dict:
+    """The plate of the WR plate tab as the starting point of the plate-and-feed optimisation ({} if none)."""
+    from feedlab_core import project
+    try:
+        pl = project.plate_obj(S, f0, standard=True)
+    except Exception:
+        pl = None
+    if pl is None:
+        st.warning(i18n.tr("Per ottimizzare la piastrina con il feed scegli la guida d'onda nella barra laterale."))
+        return {}
+    st.info(i18n.tr("Si parte dalla piastrina standard per {wg} (apertura {a:.2f} × {b:.2f} mm, spessore λ/4 {t:.2f} mm, "
+                    "Ø guida circolare {d:.2f} mm). openEMS cambia solo apertura a e spessore; b, raggio degli angoli e "
+                    "forma restano quelli della scheda 🔲 Piastrina WR. Durata: da 5 a 10 simulazioni dell'assieme completo."
+                    ).format(wg=pl.wg, a=pl.a, b=pl.b, t=pl.thickness, d=pl.circ_diam))
+    return openems_sim.plate_payload(pl)
+
+
 def _new_section(S, geo, dish):
     env = _env_state(S)
     if isinstance(geo, geometry.RectHornGeometry):
