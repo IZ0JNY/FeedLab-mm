@@ -128,5 +128,5 @@ def test_figure(offset):
     assert fig.data[1].z[0] == pytest.approx(360, rel=5e-3)
 
 
-def test_offered_from_47_ghz():
-    assert 24.048 < ds.MIN_BAND_GHZ < 47.088
+def test_offered_on_every_band():
+    assert ds.MIN_BAND_GHZ <= 10.368

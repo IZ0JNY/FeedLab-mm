@@ -1705,7 +1705,7 @@ _SCAN_SECTORS = ("+x", "+y", "−x", "−y")
 
 
 def _dish_scan(dish):
-    """Scan of the real dish (from 47 GHz up, Ivan 2026-12-06): best-fit paraboloid (prime focus or offset), f/D,
+    """Scan of the real dish (every band, Ivan 2026-12-06): best-fit paraboloid (prime focus or offset), f/D,
     focus, surface RMS and Ruze loss, rotatable 3D view coloured with the error. No dish simulation."""
     from feedlab import dish_scan as _sc
     st.markdown("#### 📡 " + i18n.tr("Scan della parabola reale"))
@@ -1744,8 +1744,8 @@ def _dish_scan(dish):
         sf = sf.smoothed(cell)
     lam = wavelength_mm(S.f_ghz)
     m = st.columns(6)
-    m[0].metric("Diametro (proiettato)", f"{sf.D_mm:.1f} mm")
-    m[1].metric("Fuoco f", f"{sf.f_mm:.1f} mm")
+    m[0].metric("Diametro (proiettato)", f"{sf.D_mm:.{0 if sf.D_mm >= 1000 else 1}f} mm")   # 4 digits + decimal: cut
+    m[1].metric("Fuoco f", f"{sf.f_mm:.{0 if sf.f_mm >= 1000 else 1}f} mm")
     m[2].metric("f/D equivalente" if sf.kind == "offset" else "f/D", f"{sf.fD:.3f}")
     m[3].metric("Errore RMS", f"{1000 * sf.rms_hpl_mm:.0f} µm",
                 help="errore di mezzo cammino (Ruze): errore normale × cos(ψ/2), pesato sull'area dell'apertura")

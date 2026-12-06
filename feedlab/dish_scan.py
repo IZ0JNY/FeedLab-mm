@@ -41,7 +41,7 @@ import numpy as np
 import feedlab  # noqa: F401  (puts FeedLab-core on the path)
 from feedlab_core import i18n, reflector
 
-MIN_BAND_GHZ = 40.0                 # the scan is offered from 47 GHz up (Ivan, 2026-12-06)
+MIN_BAND_GHZ = 0.0                  # every band, 10 and 24 GHz too (Ivan, 2026-12-06 08:24)
 FORMATS = ("stl", "ply", "obj", "xyz", "csv", "txt", "asc", "pts")
 UNITS = {"mm": 1.0, "cm": 10.0, "m": 1000.0, "inch": 25.4}
 MAX_FIT_POINTS = 60_000             # points used by the non-linear fit (all of them are used for the error)
