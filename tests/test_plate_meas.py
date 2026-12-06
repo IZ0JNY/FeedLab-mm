@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from feedlab import app_platemeas, plate_meas
-from feedlab_core import i18n, measure
+from feedlab_core import measure
 
 
 
@@ -59,6 +59,5 @@ def test_apply_switches_between_measurement_and_job():
 
 
 def test_english_texts():
-    i18n.set_lang("en") if hasattr(i18n, "set_lang") else None
     for it, en in app_platemeas.TEXTS:
         assert en and en != it or it.startswith(("±", "f0"))
