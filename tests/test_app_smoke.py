@@ -289,7 +289,8 @@ def test_simple_horns_not_in_feed_list(isolated, monkeypatch, lang):
     at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
     at.run()
     k = next(s for s in at.selectbox if s.label in ("Tipo di feed", "Feed type"))
-    assert len(k.options) == 10, k.options
+    assert len(k.options) == 11, k.options      # 10 designed feeds + «Feed importato da file STEP» (last)
+    assert k.options[-1] in ("Feed importato da file STEP", "Feed imported from a STEP file"), k.options
     assert not [o for o in k.options if re.search(r"\bhorn\b|tromba", o, re.I)], k.options
     assert not at.exception, _errors(at)
 
