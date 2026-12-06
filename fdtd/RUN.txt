@@ -1,1 +1,1 @@
-verify_plate_100.py
+verify_plate_joint.py skobelev:241.92:WR-4
