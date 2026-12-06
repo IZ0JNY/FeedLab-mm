@@ -1377,7 +1377,7 @@ Ogni sottoscheda termina con "**…: accordo buono / discreto / scarso**" e un e
 
 ![④ Lobo da CST / HFSS / GRASP con un file GRASP .cut: lobo importato (linee piene) contro mm-FeedLab (tratteggio)]({IMG}/s43_measure_cst.jpg)
 
-![La tabella «File importato / FeedLab / Differenza»]({IMG}/s44_measure_cst2.jpg)
+![La tabella «File importato / mm-FeedLab / Differenza»]({IMG}/s44_measure_cst2.jpg)
 
 Questa sottoscheda importa un **lobo simulato con un altro programma** e lo confronta con quello di mm-FeedLab sulla tua parabola.
 
@@ -1392,7 +1392,7 @@ Questa sottoscheda importa un **lobo simulato con un altro programma** e lo conf
 
 **Feed polarizzato lungo y (scambia i piani E e H)**: spuntala se nel tuo modello il campo E è lungo y.
 
-mm-FeedLab mostra la riga "Letto come …; angoli fino a …°; fase: sì/no", il grafico con il **lobo importato** (linee piene) e la **simulazione mm-FeedLab** (tratteggio) nei piani E e H con il bordo della parabola, e la tabella **File importato / FeedLab / Differenza**: larghezza a −10 dB (E e H), livello al bordo (E e H), efficienza d'apertura, spillover, illuminazione, fase, cross-pol e centro di fase (mm, + verso la parabola). L'efficienza è calcolata sulla parabola scelta con le stesse formule di mm-FeedLab.
+mm-FeedLab mostra la riga "Letto come …; angoli fino a …°; fase: sì/no", il grafico con il **lobo importato** (linee piene) e la **simulazione mm-FeedLab** (tratteggio) nei piani E e H con il bordo della parabola, e la tabella **File importato / mm-FeedLab / Differenza**: larghezza a −10 dB (E e H), livello al bordo (E e H), efficienza d'apertura, spillover, illuminazione, fase, cross-pol e centro di fase (mm, + verso la parabola). L'efficienza è calcolata sulla parabola scelta con le stesse formule di mm-FeedLab.
 
 **Limiti.** Il feed è considerato polarizzato lungo x (piano E = φ 0°, piano H = φ 90°). Senza la fase nel file l'efficienza di fase vale 100 % e il centro di fase non si calcola. Oltre l'angolo massimo esportato il lobo è preso a −60 dB.
 

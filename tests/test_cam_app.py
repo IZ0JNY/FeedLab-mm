@@ -21,6 +21,6 @@ def test_cnc_check_boxes_make_the_files(isolated):  # noqa: F811
     next(b for b in at.button if b.key == "out_go").click().run()
     assert not at.exception, _errors(at)
     names = sorted(at.session_state["outputs"])
-    assert names == sorted(["FeedLab_w2imu_24.048GHz_tornio.dxf", "FeedLab_w2imu_24.048GHz_tornio.nc",
-                            "FeedLab_w2imu_24.048GHz_piastrina_fresa.dxf", "FeedLab_w2imu_24.048GHz_piastrina_fresa.nc",
-                            "FeedLab_w2imu_24.048GHz_cnc_consigli.txt"]), names
+    assert names == sorted(["mm-FeedLab_w2imu_24.048GHz_tornio.dxf", "mm-FeedLab_w2imu_24.048GHz_tornio.nc",
+                            "mm-FeedLab_w2imu_24.048GHz_piastrina_fresa.dxf", "mm-FeedLab_w2imu_24.048GHz_piastrina_fresa.nc",
+                            "mm-FeedLab_w2imu_24.048GHz_cnc_consigli.txt"]), names

@@ -16,6 +16,7 @@ import plotly.graph_objects as go
 import streamlit as _st
 
 from feedlab_core import filenames as _filenames
+import feedlab
 from feedlab import diagnostics as _diag
 from feedlab_core import i18n
 from feedlab_core import deep_analysis, explore, geometry, materials, openems_local, openems_sim, openems_why, spacemap, wizard
@@ -737,7 +738,7 @@ def _results_section(S, geo, dish, polar_fig):
                                                 if sph else "") + f" · mesh {(r.mesh.get('cells') or 0) / 1e6:.2f} M celle, "
                f"{_fmt_time(r.timing.get('total_s'))}")
 
-    _dd = f"FeedLab_deep_{r.meta.get('kind')}"
+    _dd = f"{feedlab.NAME}_deep_{r.meta.get('kind')}"
     _dn = _filenames.pick(st, _dd, "oems_deep")
     c = st.columns(4)
     jd = Path(r.path).parent
