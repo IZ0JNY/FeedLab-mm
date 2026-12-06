@@ -46,7 +46,7 @@ The program grew from a simple idea: numerical simulation of feeds should not be
 | 6 | 🔩 Assembly | decide how everything is fixed to the external waveguide |
 | 7 | 🔲 WR plate | design the plate (1, 2 or 3 steps), optimise it together with the feed and download drawing and STEP |
 | 8 | 📄 Drawing & STEP | download PDF, STEP, STL and the scripts for the simulators |
-| 9 | 🖥️ Full-wave openEMS | confirm the design and optimise the plate together with the feed, at 100 cells/λ (§16.3) |
+| 9 | 🖥️ Full-wave openEMS | optional, but recommended: confirm the design and optimise the plate together with the feed, at 100 cells/λ (§16.0, §16.3) |
 | 10 | 📦 Project outputs · 🧪 Measurements vs simulation | check feasibility, generate documents and CNC files (DXF, G-code, tools sheet), save the project and, once the part is built, compare the measurements |
 
 ### 1.4 What's new in mm-FeedLab {VERSION}
@@ -367,7 +367,7 @@ The window has two parts:
 | 🔩 **Assembly** | how feed and plate are fixed to the external waveguide | §13 |
 | 🔲 **WR plate** | plate to the WR waveguide: 1, 2 or 3 steps, optimised together with the feed, views, steps in 3D, PDF and STEP | §14 |
 | 📄 **Drawing & STEP** | PDF drawing, STEP, STL, openEMS and CST scripts | §15 |
-| 🖥️ **Full-wave openEMS** | full-wave check | §16 |
+| 🖥️ **Full-wave openEMS** | full-wave check, optional but recommended | §16 |
 | 📦 **Project outputs** | feasibility, documents, CNC files, project file, public projects, comparison, price estimate | §17 |
 | 🧪 **Measurements vs simulation** | your measurements over the simulation | §18 |
 | ℹ️ **Credits** | author, licence, contributors, sources | §19 |
@@ -1082,7 +1082,35 @@ For those who have openEMS or CST Studio Suite on another PC: the designed feed,
 
 ## 16. 🖥️ Full-wave openEMS
 
-mm-FeedLab also works without openEMS: the other tabs use the fast simulator (seconds). **openEMS** (FDTD, free) is the reference check: a simulation takes from a few minutes to hours, so you start it yourself and it runs in the background even if you close mm-FeedLab.
+### 16.0 openEMS is optional, but recommended: why check the feed
+
+**openEMS is optional, but recommended.** The program works fully without it: design, drawings, 3D and production files come from the fast model. openEMS adds the check of the real part, and that is the check worth doing before you build the feed.
+
+**The fast model** (mode matching) computes a feed in a few seconds: that is why it is the tool to explore, compare feeds and choose the dimensions. To be that fast it simplifies the part:
+
+- perfectly conducting walls, cones represented as a staircase of small steps;
+- the feed mouth treated as the entrance into a much larger waveguide: edges, wall thickness and outer surface are not there;
+- chokes, rings and cups around the mouth (VE4MA, Chaparral, coffee-can) are only approximated;
+- the transition from the rectangular WR waveguide to the circular waveguide (λ/4 plate) is not part of the model.
+
+**openEMS** is a full electromagnetic simulation (FDTD) of the part as it will be built, with a mesh of **100 cells per wavelength**. It accounts for everything the fast model simplifies:
+
+- the reactances of steps and discontinuities, which shift the match;
+- the edges of the mouth, the outer wall, the chokes and the flange;
+- the whole **WR waveguide + λ/4 plate + feed** with the real TE10 port, i.e. the S11 you will measure on the bench;
+- the pattern and the efficiency on the dish computed from the real field.
+
+**What it changes in practice.** A plate sized with the formula matches the WR to an ideal circular waveguide, but behind it there is the feed, which reflects on its own. Optimising the plate *together* with the feed in openEMS brings the total S11 at f0 much lower (examples verified at 100 cells/λ):
+
+| Feed | Plate from the formula | Plate optimised with the feed |
+|---|---|---|
+| Pickett-Potter 24 GHz, WR-42 | −23.7 dB | −46.4 dB |
+| Skobelev 10 GHz, WR-90 | −22.5 dB | −42.2 dB |
+| VE4MA 10 GHz, WR-90 | −15.4 dB | −56.1 dB |
+
+The pattern and the efficiency do not change: only the match seen from the waveguide does. Conversely, a simplified model of the plate (transmission line) promised −80 dB and openEMS found −8.8 dB: this is why the final dimensions are always checked with openEMS.
+
+**When to use it.** Use the fast model to choose the feed and its dimensions; then check the final design with openEMS before having it made. A simulation takes from a few minutes to a few hours and runs in the background; openEMS is free and the openEMS tab installs it with the guided procedure.
 
 ![Full-wave openEMS: installation]({IMG}/s30_openems.jpg)
 

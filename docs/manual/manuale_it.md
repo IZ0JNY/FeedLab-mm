@@ -46,7 +46,7 @@ Il programma nasce da un'idea semplice: la simulazione numerica dei feed non dev
 | 6 | 🔩 Montaggio | decidi come si fissa tutto alla guida esterna |
 | 7 | 🔲 Piastrina WR | progetti la piastrina (1, 2 o 3 gradini), la ottimizzi insieme al feed e ne scarichi disegno e STEP |
 | 8 | 📄 Disegno & STEP | scarichi PDF, STEP, STL e gli script per i simulatori |
-| 9 | 🖥️ Full-wave openEMS | confermi il progetto e ottimizzi la piastrina insieme al feed, a 100 celle/λ (§16.3) |
+| 9 | 🖥️ Full-wave openEMS | facoltativo, ma consigliato: confermi il progetto e ottimizzi la piastrina insieme al feed, a 100 celle/λ (§16.0, §16.3) |
 | 10 | 📦 Output di progetto · 🧪 Misure vs simulazione | verifichi la fattibilità, generi documenti e file CNC (DXF, G-code, scheda utensili), salvi il progetto e, a pezzo costruito, confronti le misure |
 
 ### 1.4 Novità di mm-FeedLab {VERSION}
@@ -367,7 +367,7 @@ La finestra ha due parti:
 | 🔩 **Montaggio** | come si fissano feed e piastrina alla guida esterna | §13 |
 | 🔲 **Piastrina WR** | piastrina verso la guida WR: 1, 2 o 3 gradini, ottimizzata insieme al feed, viste, gradini in 3D, PDF e STEP | §14 |
 | 📄 **Disegno & STEP** | disegno PDF, STEP, STL, script openEMS e CST | §15 |
-| 🖥️ **Full-wave openEMS** | verifica full-wave | §16 |
+| 🖥️ **Full-wave openEMS** | verifica full-wave, facoltativa ma consigliata | §16 |
 | 📦 **Output di progetto** | fattibilità, documenti, file per la CNC, file di progetto, progetti pubblici, confronto, stima del prezzo | §17 |
 | 🧪 **Misure vs simulazione** | le tue misure sovrapposte alla simulazione | §18 |
 | ℹ️ **Credits** | autore, licenza, contributori, fonti | §19 |
@@ -1082,7 +1082,35 @@ Per chi ha openEMS o CST Studio Suite su un altro PC: il feed progettato, con po
 
 ## 16. 🖥️ Full-wave openEMS
 
-mm-FeedLab funziona anche senza openEMS: le altre schede usano il simulatore rapido (secondi). **openEMS** (FDTD, gratuito) è la verifica di riferimento: una simulazione richiede da alcuni minuti a ore, per questo la avvii tu e gira in background anche se chiudi mm-FeedLab.
+### 16.0 openEMS è facoltativo, ma consigliato: perché verificare il feed
+
+**openEMS è facoltativo, ma consigliato.** Il programma funziona tutto anche senza: progetto, disegni, 3D e file di produzione vengono dal modello rapido. openEMS aggiunge la verifica del pezzo vero, ed è quella che conviene fare prima di costruire il feed.
+
+**Il modello rapido** (mode matching) calcola un feed in pochi secondi: per questo serve a esplorare, confrontare i feed e scegliere le misure. Per essere così veloce semplifica il pezzo:
+
+- pareti perfettamente conduttrici, coni rappresentati come una scala di piccoli gradini;
+- bocca del feed trattata come l'ingresso in una guida molto più grande: bordi, spessore della parete e superficie esterna non ci sono;
+- choke, anelli e coppe attorno alla bocca (VE4MA, Chaparral, coffee-can) sono solo approssimati;
+- la transizione dalla guida rettangolare WR alla guida circolare (piastrina λ/4) non fa parte del modello.
+
+**openEMS** è una simulazione elettromagnetica completa (FDTD) del pezzo così come verrà costruito, con la mesh a **100 celle per lunghezza d'onda**. Tiene conto di tutto quello che il modello rapido semplifica:
+
+- le reattanze dei gradini e delle discontinuità, che spostano l'adattamento;
+- i bordi della bocca, la parete esterna, i choke e la flangia;
+- l'insieme **guida WR + piastrina λ/4 + feed** con la porta TE10 reale, cioè l'S11 che misurerai sul banco;
+- il lobo e l'efficienza sulla parabola calcolati dal campo vero.
+
+**Cosa cambia in pratica.** Una piastrina dimensionata con la formula adatta la WR a una guida circolare ideale, ma dietro c'è il feed, che riflette per conto suo. Ottimizzando la piastrina *insieme* al feed con openEMS l'S11 totale a f0 scende molto (esempi verificati a 100 celle/λ):
+
+| Feed | Piastrina della formula | Piastrina ottimizzata col feed |
+|---|---|---|
+| Pickett-Potter 24 GHz, WR-42 | −23,7 dB | −46,4 dB |
+| Skobelev 10 GHz, WR-90 | −22,5 dB | −42,2 dB |
+| VE4MA 10 GHz, WR-90 | −15,4 dB | −56,1 dB |
+
+Il lobo e l'efficienza non cambiano: cambia solo l'adattamento visto dalla guida. Al contrario, un modello semplificato della piastrina (linea di trasmissione) prometteva −80 dB e openEMS ha misurato −8,8 dB: per questo le misure finali si controllano sempre con openEMS.
+
+**Quando usarlo.** Usa il modello rapido per scegliere il feed e le misure; poi verifica con openEMS il progetto finale, prima di farlo costruire. Una simulazione richiede da alcuni minuti ad alcune ore e gira in background; openEMS è gratuito e la scheda openEMS lo installa con la procedura guidata.
 
 ![Full-wave openEMS: installazione]({IMG}/s30_openems.jpg)
 
