@@ -62,7 +62,7 @@ def _orbit_patch():
 
 _orbit_patch()
 
-from feedlab import app_mmtol, app_openems
+from feedlab import app_mmtol, app_openems, app_platemeas, plate_meas
 from feedlab_core import cad, dishes, glossary, drawing, efficiency, explore, materials, plate, geometry, modematch, noise, openems_local, openems_sim, openems_why, patterns, tolerance, reflector, wizard
 from feedlab_core.waveguide import HAM_BANDS_GHZ, wavelength_mm
 
@@ -308,10 +308,19 @@ def _plate_joint_find(geo, wg, rf):
     jobs = [j for j in jobs if abs(float((j.get("params") or {}).get("body_min") or 0.0) - body) < 1e-3]
     if jobs:
         j = jobs[0]
-        S["plate_joint"] = {"a": float(j["a"]), "thickness": float(j["thickness"]), "s11_f0_db": float(j["s11_f0_db"]),
-                            "std_s11_f0_db": float(j["std_s11_f0_db"]), "sig": sig, "label": j.get("label"),
-                            "cells_per_lambda": j.get("cells_per_lambda"), "runs": len(j.get("runs") or []),
-                            **({"sections": j["sections"]} if j.get("sections") else {})}
+        new = {"a": float(j["a"]), "thickness": float(j["thickness"]), "s11_f0_db": float(j["s11_f0_db"]),
+               "std_s11_f0_db": float(j["std_s11_f0_db"]), "sig": sig, "label": j.get("label"),
+               "cells_per_lambda": j.get("cells_per_lambda"), "runs": len(j.get("runs") or []),
+               **({"sections": j["sections"]} if j.get("sections") else {})}
+        sens = None if j.get("sections") else plate_meas.sensitivity(j.get("runs") or [])
+        if sens:
+            new["sens"] = [sens[0].real, sens[0].imag, sens[1].real, sens[1].imag]
+            new["sens_floor_db"] = plate_meas.floor_db(j.get("runs") or [])
+        old = S.get("plate_joint") or {}
+        if old.get("measure") and list(old.get("sig") or []) == sig and not new.get("sections"):
+            new["measure"] = old["measure"]          # the plate corrected from the VNA (app_platemeas)
+        S["plate_joint"] = new
+    app_platemeas.apply(S)
 
 
 def _plate_rf_sync(geo):
@@ -3292,7 +3301,9 @@ with tabs[7], contextlib.suppress(_Skip):
                            + (" " + i18n.tr(plate.stack_note(pl)) + "." if pl.build == "stack" else ""))
             for w_ in pl.machining:
                 st.warning(i18n.tr(w_))
-            if pl.std:
+            if pl.std and app_platemeas.active(S):
+                app_platemeas.success(S, pl)
+            elif pl.std:
                 _j = _projmod.plate_joint(S, S.f_ghz)
                 st.success(_T("**Piastrina ottimizzata con il feed (openEMS, {c} celle/λ, {n} simulazioni):** S11 totale a "
                               "{f:g} GHz **{s1:.1f} dB** invece di {s0:.1f} dB con la piastrina della formula "
@@ -3300,6 +3311,8 @@ with tabs[7], contextlib.suppress(_Skip):
                               c=_j.get("cells_per_lambda") or "?", n=_j.get("runs") or "?", f=S.f_ghz,
                               s1=_j["s11_f0_db"], s0=_j["std_s11_f0_db"], a0=pl.std["a"], a1=pl.a,
                               t0=pl.std["thickness"], t1=pl.thickness))
+            if _pj_ok and pl.std and pl.steps == 1:
+                app_platemeas.render(S, pl)
             w = RECT_WG[wg]
             st.write(f"{wg}: {w.a_mm} × {w.b_mm} mm (fc TE10 {w.fc_te10_ghz:.2f} GHz) · guida circolare Ø{dcirc:.3f} mm "
                      f"(fc TE11 {299.792458 / (1.706 * dcirc):.2f} GHz)")
