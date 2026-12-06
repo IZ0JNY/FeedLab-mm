@@ -1,12 +1,12 @@
 <p align="center"><a href="https://github.com/IZ0JNY/FeedLab-mm/releases/latest"><img src="docs/img/readme/banner_en.png" alt="mm-FeedLab 0.4: feed / illuminator design laboratory for millimetre-wave bands, 10–241 GHz" width="100%"></a></p>
 
 <p align="center">
-<a href="https://github.com/IZ0JNY/FeedLab-mm/releases/latest"><img src="https://img.shields.io/badge/Scarica%20%C2%B7%20Download-Windows-f2a900?style=for-the-badge&labelColor=12324f" alt="Scarica per Windows / Download for Windows"></a>
-<a href="https://github.com/IZ0JNY/FeedLab-mm/releases/latest"><img src="https://img.shields.io/badge/Scarica%20%C2%B7%20Download-Linux%20AppImage-f2a900?style=for-the-badge&labelColor=12324f" alt="Scarica per Linux (AppImage) / Download for Linux (AppImage)"></a>
-<a href="docs/manual"><img src="https://img.shields.io/badge/Manuale%20%C2%B7%20Manual-PDF%20IT%20%2F%20EN-e8eef4?style=for-the-badge&labelColor=12324f" alt="Manuale / Manual (PDF, IT/EN)"></a>
+<a href="https://github.com/IZ0JNY/FeedLab-mm/releases/latest"><img src="docs/img/readme/btn_windows.svg" alt="Download mm-FeedLab for Windows" height="56"></a>&nbsp;
+<a href="https://github.com/IZ0JNY/FeedLab-mm/releases/latest"><img src="docs/img/readme/btn_linux.svg" alt="Download mm-FeedLab for Linux (AppImage)" height="56"></a>&nbsp;
+<a href="docs/manual"><img src="docs/img/readme/btn_manual.svg" alt="Manual (PDF, English / Italiano)" height="56"></a>
 </p>
 
-<p align="center"><b>mm-FeedLab 0.4</b> · Windows (installer e portable / installer and portable) · Linux AppImage · gratuito, software libero GPL v3 / free software GPL v3</p>
+<p align="center"><b>mm-FeedLab 0.4</b> · Windows · Linux AppImage · free software GPL v3 (software libero e gratuito)</p>
 
 <table>
 <tr>
@@ -14,7 +14,7 @@
 <td width="50%"><img src="docs/img/readme/R3_system.jpg" alt="Dish + feed system"><br><sub><b>Sistema parabola + feed, G/T</b> · <i>Dish + feed system, G/T</i></sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/img/readme/R5_model.jpg" alt="3D model of the feed"><br><sub><b>Modello 3D del feed</b> · <i>3D model of the feed</i></sub></td>
+<td width="50%"><img src="docs/img/readme/R4_lobe.jpg" alt="3D radiation pattern of the feed"><br><sub><b>Lobo 3D del feed</b> · <i>3D radiation pattern of the feed</i></sub></td>
 <td width="50%"><img src="docs/img/readme/R7_plate3d.jpg" alt="λ/4 matching plate in 3D"><br><sub><b>Piastrina λ/4 a gradini in 3D</b> · <i>Stepped λ/4 matching plate in 3D</i></sub></td>
 </tr>
 </table>

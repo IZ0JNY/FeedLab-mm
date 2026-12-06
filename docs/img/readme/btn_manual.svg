@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="262" height="56" viewBox="0 0 262 56">
+<rect x="1" y="1" width="260" height="54" rx="10" fill="#12324f" stroke="#f2a900" stroke-width="2"/>
+<path d="M20 15 h14 l6 6 v22 h-20 z M34 15 v6 h6" fill="none" stroke="#f2a900" stroke-width="2.6" stroke-linejoin="round"/><path d="M24 29 h12 M24 34 h12" stroke="#f2a900" stroke-width="2.2"/>
+<text x="56" y="25" font-family="Segoe UI, DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#ffffff">Manual</text>
+<text x="56" y="44" font-family="Segoe UI, DejaVu Sans, Arial, sans-serif" font-size="13" fill="#e8eef4">PDF · English / Italiano</text>
+</svg>

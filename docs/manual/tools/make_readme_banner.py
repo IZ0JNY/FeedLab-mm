@@ -82,7 +82,32 @@ matching plate, PDF drawings, STEP, DXF and G-code, full-wave check with openEMS
 </body></html>"""
 
 
+BUTTONS = {          # file: (big text, small text, width)
+    "btn_windows": ("Download", "Windows · installer / portable", 262),
+    "btn_linux": ("Download", "Linux · AppImage", 262),
+    "btn_manual": ("Manual", "PDF · English / Italiano", 262),
+}
+
+
+def button_svg(big: str, small: str, w: int) -> str:
+    """Download button of the README, same colours as the banner (navy, gold); a plain SVG, no external service."""
+    arrow = big == "Download"
+    icon = (f'<path d="M30 16 v17 M22 26 l8 8 l8 -8 M20 40 h20" fill="none" stroke="{GOLD}" stroke-width="3.2" '
+            f'stroke-linecap="round" stroke-linejoin="round"/>' if arrow else
+            f'<path d="M20 15 h14 l6 6 v22 h-20 z M34 15 v6 h6" fill="none" stroke="{GOLD}" stroke-width="2.6" '
+            f'stroke-linejoin="round"/><path d="M24 29 h12 M24 34 h12" stroke="{GOLD}" stroke-width="2.2"/>')
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="56" viewBox="0 0 {w} 56">
+<rect x="1" y="1" width="{w - 2}" height="54" rx="10" fill="{NAVY}" stroke="{GOLD}" stroke-width="2"/>
+{icon}
+<text x="56" y="25" font-family="Segoe UI, DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#ffffff">{big}</text>
+<text x="56" y="44" font-family="Segoe UI, DejaVu Sans, Arial, sans-serif" font-size="13" fill="{MIST}">{small}</text>
+</svg>
+"""
+
+
 def main():
+    for name, (big, small, w) in BUTTONS.items():
+        (OUT / f"{name}.svg").write_text(button_svg(big, small, w), encoding="utf-8")
     tmp = Path(tempfile.mkdtemp(prefix="feedlab_banner_"))
     (tmp / "b.html").write_text(html(), encoding="utf-8")
     (tmp / "b.js").write_text(JS, encoding="utf-8")
