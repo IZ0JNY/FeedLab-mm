@@ -1378,7 +1378,7 @@ Each sub-tab ends with "**…: good / fair / poor agreement**" and a list of lik
 
 ![④ Pattern from CST / HFSS / GRASP with a GRASP .cut file: imported pattern (solid) against mm-FeedLab (dashed)]({IMG}/s43_measure_cst.jpg)
 
-![The «Imported file / FeedLab / Difference» table]({IMG}/s44_measure_cst2.jpg)
+![The «Imported file / mm-FeedLab / Difference» table]({IMG}/s44_measure_cst2.jpg)
 
 This sub-tab imports a **pattern simulated with another program** and compares it with mm-FeedLab's on your dish.
 
@@ -1393,7 +1393,7 @@ This sub-tab imports a **pattern simulated with another program** and compares i
 
 **Feed polarised along y (swap the E and H planes)**: tick it if in your model the E field is along y.
 
-mm-FeedLab shows the line "Read as …; angles up to …°; phase: yes/no", the chart with the **imported pattern** (solid lines) and the **mm-FeedLab simulation** (dashed) in the E and H planes with the dish rim, and the **Imported file / FeedLab / Difference** table: −10 dB width (E and H), edge level (E and H), aperture efficiency, spillover, illumination, phase, cross-pol and phase centre (mm, + towards the dish). The efficiency is computed on the chosen dish with the same formulas as mm-FeedLab.
+mm-FeedLab shows the line "Read as …; angles up to …°; phase: yes/no", the chart with the **imported pattern** (solid lines) and the **mm-FeedLab simulation** (dashed) in the E and H planes with the dish rim, and the **Imported file / mm-FeedLab / Difference** table: −10 dB width (E and H), edge level (E and H), aperture efficiency, spillover, illumination, phase, cross-pol and phase centre (mm, + towards the dish). The efficiency is computed on the chosen dish with the same formulas as mm-FeedLab.
 
 **Limits.** The feed is assumed polarised along x (E plane = φ 0°, H plane = φ 90°). Without the phase in the file the phase efficiency is 100 % and the phase centre is not computed. Beyond the largest exported angle the pattern is taken as −60 dB.
 
