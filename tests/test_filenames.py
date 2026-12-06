@@ -1,4 +1,4 @@
-from feedlab.filenames import clean
+from feedlab_core.filenames import clean
 
 
 def test_default_when_empty():

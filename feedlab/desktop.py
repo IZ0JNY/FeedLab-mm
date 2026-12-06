@@ -1,7 +1,7 @@
-"""FeedLab as a desktop program (Windows): starts the app server locally and shows it in its own window.
+"""mm-FeedLab as a desktop program (Windows): starts the app server locally and shows it in its own window.
 
 The window is a native WebView2 window (pywebview). If that is not available, the default browser opens
-the app instead and the server stays up until "Chiudi FeedLab" is pressed in the sidebar.
+the app instead and the server stays up until "Chiudi mm-FeedLab" is pressed in the sidebar.
 
     python -m feedlab.desktop                 # normal start
     python -m feedlab.desktop --browser       # use the default browser
@@ -27,13 +27,14 @@ NO_WINDOW = 0x08000000 if IS_WIN else 0
 
 def config_dir() -> Path:
     base = os.environ.get("APPDATA") or str(Path.home() / ".config")
-    p = Path(base) / "FeedLab"
+    from feedlab import NAME
+    p = Path(base) / NAME
     p.mkdir(parents=True, exist_ok=True)
     return p
 
 
 def python_exe() -> str:
-    """Console interpreter next to the running one (FeedLab.exe / pythonw.exe -> python.exe)."""
+    """Console interpreter next to the running one (mm-FeedLab.exe / pythonw.exe -> python.exe)."""
     exe = Path(sys.executable)
     alt = exe.with_name("python.exe")
     if exe.name.lower() != "python.exe" and alt.exists():
@@ -44,8 +45,8 @@ def python_exe() -> str:
 # the program: entry script, window title, AppUserModelID (same as the installer's shortcuts: the taskbar
 # shows their icon), icon file and name used in messages
 APPS = {
-    "feedlab": dict(main="feedlab_main.py", title="FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde",
-                    app_id="IZ0JNY.FeedLab", ico="feedlab.ico", name="FeedLab", emoji="📡"),
+    "feedlab": dict(main="feedlab_main.py", title="mm-FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde",
+                    app_id="IZ0JNY.FeedLab-mm", ico="feedlab.ico", name="mm-FeedLab", emoji="📡"),
 }
 APP = APPS["feedlab"]
 APP_ID = APP["app_id"]
@@ -59,7 +60,7 @@ def icon_path() -> Path | None:
 
 
 def win_identity() -> None:
-    """Windows: group the window under FeedLab's shortcut (icon, pinning) rather than under Python."""
+    """Windows: group the window under mm-FeedLab's shortcut (icon, pinning) rather than under Python."""
     if not IS_WIN:
         return
     try:
@@ -70,7 +71,7 @@ def win_identity() -> None:
 
 
 def win_set_icon(title: str) -> None:
-    """Windows: FeedLab's icon on the window (title bar, Alt+Tab); the interpreter is python.org's own."""
+    """Windows: mm-FeedLab's icon on the window (title bar, Alt+Tab); the interpreter is python.org's own."""
     ico = icon_path()
     if not IS_WIN or ico is None:
         return
@@ -193,7 +194,7 @@ justify-content:center;height:95vh;margin:0"><div style="text-align:center"><div
 def selftest() -> int:
     import importlib
     mods = ["numpy", "scipy", "matplotlib", "plotly", "streamlit", "feedlab", "feedlab.app_openems",
-            "feedlab.deep_analysis", "feedlab.openems_local", "feedlab.geometry", "feedlab.modematch"]
+            "feedlab_core.deep_analysis", "feedlab_core.openems_local", "feedlab_core.geometry", "feedlab_core.modematch"]
     opt = ["cadquery", "webview", "h5py"]
     bad = 0
     for m in mods + opt:
@@ -257,7 +258,7 @@ def main(argv=None) -> int:
                 webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
             except Exception:
                 pass
-            from . import i18n
+            from feedlab_core import i18n
             i18n.set_lang(i18n.default_lang())
             patch_downloads()
             title = i18n.tr(APP["title"])
@@ -277,14 +278,14 @@ def main(argv=None) -> int:
         except Exception as e:                       # no WebView2 / pywebview: fall back to the browser
             print("finestra nativa non disponibile:", e, file=sys.stderr)
     if not wait_ready(port, proc):
-        from . import i18n
+        from feedlab_core import i18n
         message_box(i18n.tr(APP["name"] + " non è riuscito ad avviarsi. Dettagli in", i18n.default_lang()) + " "
                     + str(config_dir()))
         stop(proc)
         return 1
     webbrowser.open(url)
     try:
-        return proc.wait()                           # ends with "Chiudi FeedLab" in the sidebar
+        return proc.wait()                           # ends with "Chiudi mm-FeedLab" in the sidebar
     except KeyboardInterrupt:
         stop(proc)
         return 0

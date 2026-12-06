@@ -13,8 +13,9 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from feedlab import plate  # noqa: E402
-from feedlab.waveguide import RECT_WG  # noqa: E402
+import feedlab  # noqa: E402,F401  (puts core/ on the path)
+from feedlab_core import plate  # noqa: E402
+from feedlab_core.waveguide import RECT_WG  # noqa: E402
 
 from CSXCAD import ContinuousStructure  # noqa: E402
 from openEMS import openEMS  # noqa: E402
@@ -103,8 +104,8 @@ def run(p, f0, bw=0.06, n_freq=121, complex_out=False):
 
 def optimise(f0, wg, dc, n, half_band=0.03, max_runs=None):
     """The transition alone sized by openEMS: a and depth of every window so that S11 is zero at n frequencies over
-    f0 ± half_band (feedlab.plate_opt.solve_steps, the same solver as plate + feed). Returns the plate and its runs."""
-    from feedlab import plate_opt
+    f0 ± half_band (feedlab_core.plate_opt.solve_steps, the same solver as plate + feed). Returns the plate and its runs."""
+    from feedlab_core import plate_opt
     p0 = plate.design_plate(f0, wg, dc, "V", corner_r_mm=plate.machining(f0)["tool_r"], steps=n)
     fs = plate_opt.step_freqs(f0, n, half_band)
 

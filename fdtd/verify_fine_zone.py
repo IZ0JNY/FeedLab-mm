@@ -11,7 +11,8 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from feedlab import efficiency, geometry, openems_sim, plate  # noqa: E402
+import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = mm-FeedLab)
+from feedlab_core import efficiency, geometry, openems_sim, plate  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 FD = 0.6

@@ -17,6 +17,6 @@ def test_build_script_and_package_files():
 def test_release_has_windows_and_linux():
     wf = (ROOT / ".github" / "workflows" / "windows.yml").read_text()
     assert "linux/build.sh" in wf and "needs: [build, linux]" in wf
-    assert "FeedLab-*-x86_64.AppImage" in wf and "FeedLab-Setup-*.exe" in wf
+    assert "mm-FeedLab-*-x86_64.AppImage" in wf and "mm-FeedLab-Setup-*.exe" in wf
     assert "amd64.deb" not in wf and "--no-deb" in wf             # Ivan (0.4.30): AppImage + Windows only
     assert "gh release upload" in wf                            # adds missing files, never overwrites

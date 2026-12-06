@@ -22,7 +22,7 @@ def prepare(tmp: Path) -> dict:
                 "PYTHONPATH": os.pathsep.join([str(FAKE), str(ROOT)])})
     os.environ.update(env)
     sys.path[:0] = [str(ROOT)]
-    from feedlab import geometry, openems_local, openems_sim
+    from feedlab_core import geometry, openems_local, openems_sim
     root = tmp / "oems" / "openEMS"
     root.mkdir(parents=True)
     (root / openems_local.EXE).write_text("")

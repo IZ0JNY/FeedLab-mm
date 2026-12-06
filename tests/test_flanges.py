@@ -3,8 +3,9 @@ import math
 
 import pytest
 
-from feedlab import cad, credits, drawing, flanges, geometry, plate
-from feedlab.waveguide import RECT_WG
+from feedlab import credits
+from feedlab_core import cad, drawing, flanges, geometry, plate
+from feedlab_core.waveguide import RECT_WG
 
 
 @pytest.fixture(autouse=True)
@@ -132,14 +133,14 @@ def test_from_47ghz_the_flange_dowels_align_the_stack():
 
 
 def test_pawlan_tm11_ratio_pickett_potter():
-    from feedlab import explore
+    from feedlab_core import explore
     r = explore.evaluate("pickett_potter", 24.048, explore.Scenario(D_mm=630, fD=0.79))
     q = explore.tm11_power_ratio(r.modes)
     assert explore.TM11_TARGET[0] <= q <= explore.TM11_TARGET[1]            # Pawlan WA6KBL: ≈ 15 %
 
 
 def test_plate_screw_choices_and_length():
-    from feedlab import flanges, plate
+    from feedlab_core import flanges, plate
     assert flanges.plate_screw_options(10.368) == ["M3", "M4"]
     assert flanges.plate_screw_options(24.048) == ["M2.5", "M2"]
     assert flanges.screw_length(3.67) == (10.0, "10 mm")          # 7.3 -> 10 (shortest)
@@ -181,7 +182,7 @@ def test_plate_screws_symmetric(wg, d):
 def test_plate_has_the_shape_and_size_of_the_flange(f, wg, shape, side):
     """Square WR-90/75/42 flanges → square plate; from 47 GHz the MIL flanges are round → round plate,
     as large as the flange (without holes; with holes larger only if the counterbores do not fit)."""
-    from feedlab import plate
+    from feedlab_core import plate
     d = 0.76 * 299.792458 / f
     p = plate.design_plate(f, wg, d, "V")
     assert p.shape == shape and p.outer == pytest.approx(side)
@@ -192,7 +193,7 @@ def test_plate_has_the_shape_and_size_of_the_flange(f, wg, shape, side):
 def test_round_flange_stack_no_plate_screws():
     """From 47 GHz (round MIL flanges): the plate rests on the feed base, the guide's 4-40 screws pass through
     the plate; threaded option: tapped through the base. No plate→feed screws."""
-    from feedlab import geometry, plate
+    from feedlab_core import geometry, plate
     p = plate.design_plate(47.088, "WR-22", 4.84, "V", holes="metric")
     m = p.mount
     assert m.stack and not m.plate_screw and p.shape == "round" and p.outer == pytest.approx(28.55)
@@ -213,7 +214,7 @@ def test_round_flange_stack_no_plate_screws():
 
 
 def test_iz0jny_cone_angles_in_lab():
-    from feedlab import explore, geometry
+    from feedlab_core import explore, geometry
     assert {"a1", "a2"} <= {k for k, _, _ in explore.TUNABLE["iz0jny"]}
     g = geometry.build("iz0jny", 24.048, fD=0.65, a1=20, a2=6)
     assert g.params["cone1_half_deg"] == pytest.approx(20) and g.params["cone2_half_deg"] == pytest.approx(6)
@@ -221,7 +222,7 @@ def test_iz0jny_cone_angles_in_lab():
 
 def test_round_flange_feed_side_counterbores(tmp_path):
     """Option for round MIL flanges: screws from the feed side, heads in counterbores of the feed base (STEP + PDF)."""
-    from feedlab import cad, drawing, geometry, plate
+    from feedlab_core import cad, drawing, geometry, plate
     try:
         geometry.MOUNT.update({"wg": "WR-22", "system": "metric", "pol": "V", "cbore": True})
         g = geometry.build("pickett_potter", 47.088, fD=0.65)
@@ -287,7 +288,7 @@ def test_flange_screws_unc_default_and_metric_that_fits():
 
 def test_round_guide_side_thread_follows_the_screw_system():
     """«Viti della guida filettate nella base + pin»: 4-40 UNC by default, M2.5 with metric screws (not 4-40)."""
-    from feedlab import mounting
+    from feedlab_core import mounting
     assert mounting.defaults("round_guide_side", "WR-22", 47.088, "imperial")["thread"] == "4-40 UNC"
     assert mounting.defaults("round_guide_side", "WR-12", 76.032, "metric")["thread"] == "M2.5"
 
@@ -308,7 +309,7 @@ def test_unc_holes_are_standard_inch_drills():
 def test_round_flange_pins_are_short():
     """MIL round flanges: the pins stick out ~2.54 mm, so the dowel hole in the feed base is only what is left after
     the plate (Ivan, 2026-12-04: «the alignment pins are MUCH shorter»)."""
-    from feedlab import flanges
+    from feedlab_core import flanges
     m = flanges.mount("WR-22", "imperial", "V", 4.0, 47.088, plate_t=1.72)
     dw = [h for h in m.feed_holes if h.kind == "dowel"]
     assert dw and all(h.depth == pytest.approx(round(2.54 - 1.72 + 0.5, 1)) for h in dw)
@@ -318,7 +319,7 @@ def test_round_flange_pins_are_short():
 
 def test_guide_screw_can_be_chosen():
     """Any metric or UNC waveguide screw (Ivan, 2026-12-04), yellow warning when it does not pass the flange holes."""
-    from feedlab import flanges
+    from feedlab_core import flanges
     m = flanges.mount("WR-42", "metric", "V", 9.0, 24.048, guide_screw="4-40 UNC")
     assert m.screw == "4-40 UNC"
     big = flanges.mount("WR-42", "metric", "V", 9.0, 24.048, guide_screw="M4")

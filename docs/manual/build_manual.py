@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT))
 from feedlab import __version__  # noqa: E402
 
 __version__ = os.environ.get("FEEDLAB_MANUAL_VERSION") or __version__   # build the manual of the coming release
-from feedlab.i18n import MANUALS  # noqa: E402
+from feedlab_core.i18n import MANUALS  # noqa: E402
 
 SOURCES = {"it": "manuale_it.md", "en": "user_manual_en.md"}
 TITLES = {"it": "Manuale d’uso", "en": "User Manual"}
@@ -58,15 +58,23 @@ COVER_TXT = {
 }
 
 NAVY, NAVY2, GOLD, MIST, STEEL = "#12324f", "#0a1f33", "#f2a900", "#e8eef4", "#7f95ab"
+SKY = "#5bc0f0"                                   # FeedLab mm badge, as in windows/make_icon.py
 
 LOGO_SVG = f"""<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
 <rect x="4" y="4" width="92" height="92" rx="20" fill="{NAVY}" stroke="{STEEL}" stroke-width="1.2"/>
+<text x="50" y="16" text-anchor="middle" dominant-baseline="central" font-family="DejaVu Sans, sans-serif"
+ font-weight="bold" font-size="12.5" fill="{MIST}">FeedLab</text>
+<g transform="translate(12,22) scale(0.74)">
 <path d="M{16 + 1.25 * 0.38 ** 2 * 100:.2f},12 Q-3,50 {16 + 1.25 * 0.38 ** 2 * 100:.2f},88 L{16 + 1.25 * 0.38 ** 2 * 100 + 5:.2f},88
  Q19,50 {16 + 1.25 * 0.38 ** 2 * 100 + 5:.2f},12 Z" fill="{MIST}"/>
-<line x1="37" y1="13" x2="78" y2="50" stroke="{STEEL}" stroke-width="1.6"/>
-<line x1="37" y1="87" x2="78" y2="50" stroke="{STEEL}" stroke-width="1.6"/>
+<line x1="37" y1="13" x2="78" y2="50" stroke="{STEEL}" stroke-width="5.3"/>
+<line x1="37" y1="87" x2="78" y2="50" stroke="{STEEL}" stroke-width="5.3"/>
 <polygon points="66,39 66,61 80,54.5 80,45.5" fill="{GOLD}"/>
 <rect x="80" y="47" width="7" height="6" fill="{GOLD}"/>
+</g>
+<rect x="60.2" y="78.5" width="24.4" height="11" rx="3" fill="{SKY}"/>
+<text x="72.4" y="84" text-anchor="middle" dominant-baseline="central" font-family="DejaVu Sans, sans-serif"
+ font-weight="bold" font-size="6.4" fill="{NAVY}">mm</text>
 </svg>"""
 
 

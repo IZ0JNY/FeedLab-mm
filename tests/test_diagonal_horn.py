@@ -5,8 +5,8 @@ import math
 import numpy as np
 import pytest
 
-from feedlab import efficiency, explore, geometry, i18n, patterns, wizard
-from feedlab.waveguide import wavelength_mm
+from feedlab_core import efficiency, explore, geometry, i18n, patterns, wizard
+from feedlab_core.waveguide import wavelength_mm
 
 
 def test_out_of_feed_list_and_wizard():
@@ -76,20 +76,20 @@ def test_lab():
 
 
 def test_drawing_and_cad(tmp_path):
-    from feedlab import drawing
+    from feedlab_core import drawing
     g = geometry.build_diagonal(10.368, 0.6)
     assert drawing.drawing_pdf(g, tmp_path / "d.pdf").stat().st_size > 5000
     pytest.importorskip("cadquery")
-    from feedlab import cad
+    from feedlab_core import cad
     assert cad.export_step(g, tmp_path / "d.step").stat().st_size > 5000
 
 
 def test_rect_horns_quarter_cut_and_real_flange():
     """VE4MA (0.4.35): the quarter cut works on rectangular/diagonal horns and their base is the WR flange."""
     import pytest
-    cad = pytest.importorskip("feedlab.cad")
+    cad = pytest.importorskip("feedlab_core.cad")
     pytest.importorskip("cadquery")
-    from feedlab import flanges
+    from feedlab_core import flanges
     for kind in ("rect_horn", "diagonal_horn"):
         g = geometry.build_rect_kind(kind, 47.088, 0.6, "WR-22")
         assert g.params["wg"] == "WR-22"

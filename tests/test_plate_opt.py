@@ -1,4 +1,4 @@
-"""Plate and feed as ONE system (feedlab.plate_opt): the Newton/Broyden solver, the stand-alone openEMS driver
+"""Plate and feed as ONE system (feedlab_core.plate_opt): the Newton/Broyden solver, the stand-alone openEMS driver
 (run with the fake openEMS of tests/fake_openems), finding the finished job and using its plate."""
 import cmath
 import json
@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from feedlab import geometry, openems_local, openems_sim, plate, plate_opt, project
+from feedlab_core import geometry, openems_local, openems_sim, plate, plate_opt, project
 
 ROOT = Path(__file__).resolve().parent.parent
 FAKE = Path(__file__).resolve().parent / "fake_openems"

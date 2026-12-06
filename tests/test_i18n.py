@@ -3,8 +3,8 @@ import re
 
 import pytest
 
-from feedlab import i18n
-from feedlab.i18n_catalog import ENTRIES
+from feedlab_core import i18n
+from feedlab_core.i18n_catalog import ENTRIES
 
 
 def test_catalogue_complete():
@@ -77,7 +77,7 @@ def test_proxy_translates_display_but_not_values():
 
 def test_default_lang_from_settings(tmp_path, monkeypatch):
     monkeypatch.setenv("FEEDLAB_CONFIG", str(tmp_path))
-    from feedlab import openems_local
+    from feedlab_core import openems_local
     openems_local.save_settings(language="en")
     assert i18n.default_lang() == "en"
 

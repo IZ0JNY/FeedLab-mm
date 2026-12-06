@@ -1,7 +1,7 @@
 """Stepped transformer in the matching plate (1/2/3 windows, Ivan 2026-12-05): synthesis, machining limits, pieces."""
 import pytest
 
-from feedlab import openems_sim, plate
+from feedlab_core import openems_sim, plate
 
 
 def test_one_step_is_the_classic_plate():
@@ -18,7 +18,7 @@ def test_steps_ladder(f, wg, d, n):
     p = plate.design_plate(f, wg, d, steps=n)
     assert p.steps == n and p.build == ("two_sides" if n == 2 else "stack")
     assert p.thickness == pytest.approx(sum(q["t"] for q in p.sections))
-    from feedlab.waveguide import RECT_WG
+    from feedlab_core.waveguide import RECT_WG
     bs = [RECT_WG[wg].b_mm] + [q["b"] for q in p.sections] + [d]
     assert all(b1 > b0 for b0, b1 in zip(bs, bs[1:]))               # b climbs from the WR to the circular Ø
     if n == 3:                                                      # binomial: the middle window = the λ/4 plate
