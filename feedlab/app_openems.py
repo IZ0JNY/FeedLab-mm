@@ -18,7 +18,7 @@ import streamlit as _st
 from feedlab_core import filenames as _filenames
 from feedlab import diagnostics as _diag
 from feedlab_core import i18n
-from feedlab_core import deep_analysis, explore, geometry, materials, openems_local, openems_sim, spacemap, wizard
+from feedlab_core import deep_analysis, explore, geometry, materials, openems_local, openems_sim, openems_why, spacemap, wizard
 from feedlab_core.waveguide import wavelength_mm
 
 st = i18n.wrap(_st)
@@ -785,10 +785,9 @@ def _compare_view(results, spec):
 
 # ================================================================== entry point
 def render(S, geo, polar_fig):
-    st.header("Deep analysis full-wave con openEMS (opzionale)")
-    st.caption("mm-FeedLab funziona anche senza openEMS: le altre schede usano il simulatore rapido (secondi). openEMS (FDTD, "
-               "gratuito) serve solo se vuoi un'analisi di riferimento: una simulazione richiede da alcuni minuti a ore, "
-               "per questo la avvii tu, quando serve, e gira in background.")
+    # why openEMS: the shared explanation of FeedLab-core, the same text in mm-FeedLab and FeedLab cm
+    openems_why.render_header(st, "Deep analysis full-wave con openEMS (opzionale)")
+    openems_why.render(st)
     dish = S.dish or wizard.dish_from_prime(600, 0.6)
     t = st.tabs(["① Installazione openEMS", "② Nuova analisi", "③ Simulazioni", "④ Risultati", "⑤ Space mapping"])
     with t[0]:
