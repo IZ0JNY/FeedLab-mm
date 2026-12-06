@@ -30,31 +30,6 @@ def general_tolerance(f_ghz: float) -> float:
     return float(TOLERANCE.get("general") or tolerance_mm(f_ghz))
 
 
-DECIMALS = {"mm": None}   # decimals of the dimensions on drawings and tables set by the user (None = automatic)
-DECIMAL_CHOICES = (1, 2, 3, 4)
-
-
-def quote_decimals(f_ghz: float, fine: bool = False) -> int:
-    """Decimals of a dimension in mm: the user's choice, or automatic: 2 when the general tolerance is ±0.05 or
-    coarser (10-47 GHz), 3 when it is finer (76-241 GHz, ±0.02…±0.005); diameters, apertures and λ/4
-    thicknesses (`fine`) always 3 in automatic."""
-    d = DECIMALS.get("mm")
-    if d:
-        return int(d)
-    return 3 if fine else auto_decimals(f_ghz)
-
-
-def auto_decimals(f_ghz: float) -> int:
-    """Automatic decimals of the lengths: 2 with a general tolerance of ±0.05 or coarser, else 3."""
-    return 3 if general_tolerance(f_ghz) < 0.05 - 1e-9 else 2
-
-
-def q(v: float, f_ghz: float, fine: bool = False) -> str:
-    """A dimension in mm with the decimals of quote_decimals (no «-0.00»)."""
-    d = quote_decimals(f_ghz, fine)
-    return f"{0.0 if abs(v) < 0.5 * 10 ** -d else v:.{d}f}"
-
-
 def _dim_h(ax, x0, x1, y, text, off=0.0):
     ax.annotate("", (x0, y), (x1, y), arrowprops=dict(arrowstyle="<->", lw=0.6))
     ax.text((x0 + x1) / 2, y + off, text, ha="center", va="bottom", fontsize=6.5)
@@ -191,10 +166,10 @@ def _section_axes(fig, geo: FeedGeometry, half: bool = False):
         k = _param_for(geo, z1 - z0, False)
         if geo.kind in CORRUGATED_KINDS and (not k or k in named):              # corrugated: one callout per named length (las, axi)
             continue
-        lab = q(z1 - z0, geo.f_ghz) + (f" = {k}" if k and k not in named else "")
+        lab = f"{z1 - z0:.2f}" + (f" = {k}" if k and k not in named else "")
         named.add(k)
         _dim_h(ax, z0, z1, ytop + (i % 2) * 0.08 * Rmax, lab)
-    _dim_h(ax, 0, L, ytop + 0.25 * Rmax, f"L = {q(L, geo.f_ghz)}")
+    _dim_h(ax, 0, L, ytop + 0.25 * Rmax, f"L = {L:.2f}")
     # diameters
     seen = set()
     for z, r in prof:
@@ -209,8 +184,8 @@ def _section_axes(fig, geo: FeedGeometry, half: bool = False):
             ax.plot([z, x], [r, r], color="0.5", lw=0.3, ls=":")          # extension lines
             if not half:
                 ax.plot([z, x], [-r, -r], color="0.5", lw=0.3, ls=":")
-        _dim_v(ax, x, 0 if half else -r, r, f"Ø{q(2 * r, geo.f_ghz, True)}" + (f" = {k}" if k else ""), dpp if half else 0.0)
-    ax.text(L, -Rmax * (0.12 if half else 1.3), f"Ø esterno max {q(2 * geo.outer_radius, geo.f_ghz)}", fontsize=6.5, ha="right")
+        _dim_v(ax, x, 0 if half else -r, r, f"Ø{2 * r:.3f}" + (f" = {k}" if k else ""), dpp if half else 0.0)
+    ax.text(L, -Rmax * (0.12 if half else 1.3), f"Ø esterno max {2 * geo.outer_radius:.2f}", fontsize=6.5, ha="right")
     _wall_dims(ax, geo)
     _solid_holes(ax, geo, half)
     if geo.kind in CORRUGATED_KINDS:
@@ -258,7 +233,7 @@ def _step_dims(ax, geo):
     ax.annotate("", (zs, rs - 0.25 * (rs - ri)), (zs + ls, rs - 0.25 * (rs - ri)),
                 arrowprops=dict(arrowstyle="<->", lw=0.6, color=c))
     R = max(geo.outer_radius, rs)
-    ax.annotate(f"scalino interno: h = {q(rs - ri, geo.f_ghz, True)} = (Ds_step − Di_input)/2\nLs = {q(ls, geo.f_ghz)}",
+    ax.annotate(f"scalino interno: h = {rs - ri:.3f} = (Ds_step − Di_input)/2\nLs = {ls:.3f}",
                 xy=(zs + 0.5 * ls, 0.5 * (ri + rs)), xytext=(zs + 0.6 * R, 0.35 * ri),
                 fontsize=6.5, color=c, arrowprops=dict(arrowstyle="-", lw=0.5, color=c))
 
@@ -277,7 +252,7 @@ def _wall_dims(ax, geo):
     if t > 0:                                            # wall at the aperture rim
         r_ap = geo.profile[-1][1]
         ax.annotate("", (L + 0.02 * L, -r_ap), (L + 0.02 * L, -r_ap - t), arrowprops=dict(arrowstyle="<->", lw=0.6))
-        ax.text(L + 0.035 * L, -r_ap - t / 2, f"parete {q(t, geo.f_ghz)}", fontsize=6.5, va="center", ha="left")
+        ax.text(L + 0.035 * L, -r_ap - t / 2, f"parete {t:.2f}", fontsize=6.5, va="center", ha="left")
     for z, ra, rb in feats["steps"]:                     # annular step wall: t thick along z
         z0 = z - t if rb > ra else z
         y_top = -(max(ra, rb) + t)
@@ -286,7 +261,7 @@ def _wall_dims(ax, geo):
         w = max(1.2 * t, 0.025 * L)
         ax.annotate("", (z0, y_dim), (z0 - w, y_dim), arrowprops=dict(arrowstyle="<-", lw=0.6))
         ax.annotate("", (z0 + t, y_dim), (z0 + t + w, y_dim), arrowprops=dict(arrowstyle="<-", lw=0.6))
-        ax.text(z0 + t + w + 0.3, y_dim, f"{q(t, geo.f_ghz)} (gradino)", fontsize=6.5, ha="left", va="center")
+        ax.text(z0 + t + w + 0.3, y_dim, f"{t:.2f} (gradino)", fontsize=6.5, ha="left", va="center")
     for i, (z0, r0, z1, r1, a) in enumerate(feats["flares"]):   # flare half-angle with leader
         zm, rm = z0 + 0.55 * (z1 - z0), r0 + 0.55 * (r1 - r0)
         rr = rm + t / math.cos(math.radians(a))          # outer surface of the wall at zm
@@ -316,12 +291,11 @@ def drawing_pdf(geo, path: str | Path, material: str = "Ottone CuZn39Pb3 / Al 60
         ax = fig.add_axes([0.62, 0.25, 0.36, 0.68]); ax.set_axis_off()
         ax.set_title("Quote di progetto", fontsize=9, loc="left")
         lines = []
-        _dq = quote_decimals(geo.f_ghz, True)
         for k, v in geo.params.items():
             if isinstance(v, (int, float)):
                 unit = "°" if k.endswith("_deg") else ("%" if k.endswith("_pct") else ("" if k in ("rings",) else " mm"))
                 lam = "" if (k.endswith(("_deg", "_pct")) or k == "rings") else f"   ({v / geo.lam:.3f} λ)"
-                lines.append(f"{k:<18s} {v:10.{_dq}f}{unit}{lam}")
+                lines.append(f"{k:<18s} {v:10.3f}{unit}{lam}")
             else:
                 lines.append(f"{k:<18s} {v}")
         lines.append("")
@@ -384,13 +358,13 @@ def _flange_sheet(geo, mnt, title, material, sheet="2/2"):
 
     def T(tpl, **kw):                          # whole sentences translated first (then wrapped), numbers after
         return i18n.tr(tpl).format(**kw)
-    size = f"□ {q(side, geo.f_ghz)} × {q(side, geo.f_ghz)}" if side else f"Ø{q(2 * R, geo.f_ghz)}"
+    size = f"□ {side:.2f} × {side:.2f}" if side else f"Ø{2 * R:.2f}"
     pol = T("verticale" if mnt.polarization == "V" else "orizzontale")
     from .flanges import role_legend
     ax.set_title((T("Flangia d'ingresso: vista dalla faccia z = 0 ({size}, fondo del cilindro pieno)", size=size)
                   if geo.params.get("base_merged") else
-                  T("Flangia d'ingresso: vista dalla faccia z = 0 ({size}, spessore {t} mm)", size=size,
-                    t=q(geo.params["flange_thickness"], geo.f_ghz))) + "\n" +
+                  T("Flangia d'ingresso: vista dalla faccia z = 0 ({size}, spessore {t:.2f} mm)", size=size,
+                    t=geo.params["flange_thickness"])) + "\n" +
                  T("lato largo della guida {wg} lungo x (polarizzazione {pol})", wg=mnt.flange.wg, pol=pol) + "\n" +
                  "\n".join(textwrap.wrap(role_legend(mnt.feed_holes, i18n.tr), 70)), fontsize=8)
     ax2 = fig.add_axes([0.58, 0.25, 0.4, 0.68]); ax2.set_axis_off()
@@ -480,10 +454,10 @@ def _rect_views(fig, geo: RectHornGeometry):
             ax.add_patch(Polygon(pts, closed=True, facecolor="0.85", edgecolor="k", hatch="////", lw=0.8))
         ax.set_xlim(-5, L0 + L + 5); ax.set_ylim(-w1 / 2 - 3 * t - 6, w1 / 2 + 3 * t + 6)
         ax.set_title(lab, fontsize=8)
-        _dim_h(ax, 0, L0, w1 / 2 + t + 2, f"{q(L0, geo.f_ghz)}")
-        _dim_h(ax, L0, L0 + L, w1 / 2 + t + 2, f"{q(L, geo.f_ghz)}")
-        _dim_v(ax, L0 + L + 2, -w1 / 2, w1 / 2, f"{q(w1, geo.f_ghz, True)}")
-        _dim_v(ax, -1, -w0 / 2, w0 / 2, f"{q(w0, geo.f_ghz, True)}")
+        _dim_h(ax, 0, L0, w1 / 2 + t + 2, f"{L0:.2f}")
+        _dim_h(ax, L0, L0 + L, w1 / 2 + t + 2, f"{L:.2f}")
+        _dim_v(ax, L0 + L + 2, -w1 / 2, w1 / 2, f"{w1:.2f}")
+        _dim_v(ax, -1, -w0 / 2, w0 / 2, f"{w0:.2f}")
     from . import cad as _cad, i18n
     fl, rot = _cad.rect_flange(geo)
     if fl is not None:
