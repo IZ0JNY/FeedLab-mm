@@ -76,7 +76,7 @@ def _fragment(fn):
 if "lang" not in S:
     S.lang = i18n.default_lang()
 i18n.set_lang(S.lang)
-st.set_page_config(page_title="FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde", page_icon="📡", layout="wide")
+st.set_page_config(page_title="FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde", page_icon=str(Path(feedlab.__file__).with_name("icon.png")) if Path(feedlab.__file__).with_name("icon.png").exists() else "📡", layout="wide")
 from feedlab import beta as _beta
 _bst = _beta.status()
 if _bst["expiry"]:                                 # 30-day test builds only (off since 0.4.15)
