@@ -10,6 +10,11 @@ on:
 permissions:
   contents: write
 
+# A newer push to the same pull request cancels its run still going (main and tags are never cancelled).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     name: Test (Windows)
