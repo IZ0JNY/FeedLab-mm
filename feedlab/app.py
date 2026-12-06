@@ -1968,7 +1968,11 @@ with tabs[8], contextlib.suppress(_Skip):
 
 # ---------------------------------------------------------------- 7 openEMS (optional deep analysis)
 with tabs[9], contextlib.suppress(_Skip):
-    _need()
+    if _missing():          # a feed from a STEP file needs no mm-FeedLab design: ⑥ is there anyway
+        with contextlib.suppress(_Skip):
+            _need()
+        app_openems._step_section(S)
+        raise _Skip
     _g9 = current_geometry()
     _plate_rf_sync(_g9)
     app_openems.render(S, _g9, polar_fig)

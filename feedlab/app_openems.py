@@ -676,7 +676,8 @@ def render(S, geo, polar_fig):
                "gratuito) serve solo se vuoi un'analisi di riferimento: una simulazione richiede da alcuni minuti a ore, "
                "per questo la avvii tu, quando serve, e gira in background.")
     dish = S.dish or wizard.dish_from_prime(600, 0.6)
-    t = st.tabs(["① Installazione openEMS", "② Nuova analisi", "③ Simulazioni", "④ Risultati", "⑤ Space mapping"])
+    t = st.tabs(["① Installazione openEMS", "② Nuova analisi", "③ Simulazioni", "④ Risultati", "⑤ Space mapping",
+                 "⑥ Modello STEP"])
     with t[0]:
         _install_section(S)
     with t[1]:
@@ -687,6 +688,72 @@ def render(S, geo, polar_fig):
         _results_section(S, geo, dish, polar_fig)
     with t[4]:
         _spacemap_section(S, geo, dish)
+    with t[5]:
+        _step_section(S)
+
+
+# ================================================================== 6. a feed from a STEP file
+@_st.cache_data(show_spinner=False, max_entries=4)
+def _step_import_cached(data: bytes, name: str, f0: float, f_hi: float, cells: int) -> dict:
+    import tempfile
+    from feedlab_core import openems_step
+    with tempfile.TemporaryDirectory() as td:
+        p = Path(td) / name
+        p.write_bytes(data)
+        return openems_step.import_step(p, f0, f_hi, cells)
+
+
+def _step_section(S):
+    """A feed drawn in a CAD program (STEP) simulated in openEMS as it is, fed by its own input guide."""
+    from feedlab_core import openems_step, product
+    st.subheader("Feed da file STEP, così com'è")
+    st.caption("Carica il feed disegnato in un CAD o in CST (STEP AP203/AP214/AP242, millimetri): tromba tonda, "
+               "corrugata, piramidale o diagonale, con la sua flangia. Ogni solido diventa metallo perfetto in openEMS "
+               "senza cambiare forma; i solidi «Air» restano vuoti. L'asse del feed e la guida d'ingresso (WR "
+               "rettangolare o tonda) si trovano da soli: la porta è il modo fondamentale della guida, con il campo "
+               "lungo x come nei feed di mm-FeedLab. I risultati si aprono in ④ Risultati, con la parabola del progetto.")
+    up = st.file_uploader("File STEP del feed", type=["stp", "step"], key="oems_step_file")
+    c = st.columns(4, vertical_alignment="bottom")
+    f_def = float(S.get("f_ghz") or 24.048)
+    f0 = c[0].number_input("Frequenza (GHz)", float(product.F_MIN_GHZ), float(product.F_MAX_GHZ), f_def, 0.001,
+                           format="%.3f", key="oems_step_f")
+    cells = c[1].select_slider("Celle per λ", openems_sim.CELL_PRESETS, openems_sim.suggested_cells(f0),
+                               key=f"oems_step_cells_{f0:g}", help=_cells_help(f0))
+    air = c[2].select_slider("Celle per λ in aria", [10, 15, 20, 30, 40], 20, key="oems_step_air")
+    bw = c[3].slider("Banda ± %", 2, 25, 10, key="oems_step_bw")
+    if up is None:
+        return
+    f_lo, f_hi = f0 * (1 - bw / 100), f0 * (1 + bw / 100)
+    try:
+        with st.spinner("Lettura dello STEP e conversione…"):
+            G = _step_import_cached(up.getvalue(), up.name, float(f0), float(f_hi), int(cells))
+    except Exception as e:
+        _diag.log_exc("STEP import")
+        st.error(i18n.tr("Lo STEP non si può convertire: {e}").format(e=e))
+        return
+    P = G["port"]
+    guide = (i18n.tr("rettangolare {a:.3f} × {b:.3f} mm (TE10)").format(a=P["a"], b=P["b"]) if P["kind"] == "rect"
+             else i18n.tr("tonda Ø {d:.3f} mm (TE11)").format(d=2 * P["r"]))
+    st.success(i18n.tr("Feed lungo {l:.2f} mm, apertura Ø {d:.2f} mm (equivalente), guida d'ingresso {g}.").format(
+        l=G["z_aperture"], d=2 * G["r_aperture"], g=guide))
+    st.dataframe(openems_step.report_rows(G), hide_index=True, width="stretch")
+    cfg = openems_step.default_config(G, f_lo=f_lo, f_hi=f_hi, air_cells_per_lambda=int(air),
+                                      ff_freqs=[float(f_lo), float(f0), float(f_hi)])
+    e = openems_step.mesh_estimate(G, cfg)
+    k_time, _ = openems_local.time_calibration()
+    st.caption(i18n.tr("Mesh ≈ {c:.1f} M celle, RAM ≈ {r:.0f} MB, durata stimata {t}.").format(
+        c=e["cells"] / 1e6, r=e["ram_mb"], t=_fmt_time(e["time_min"] * 60 * k_time)))
+    env = _env_state(S)
+    c = st.columns(2)
+    c[0].download_button("📦 Script openEMS (.zip)", openems_step.scripts_zip(G, cfg),
+                         file_name=f"openems_{Path(up.name).stem}_{f0:g}GHz.zip", mime="application/zip",
+                         key="oems_step_zip", help="script, feed.json e istruzioni: si lancia su qualsiasi PC con openEMS")
+    if c[1].button("▶️ Avvia in background", type="primary", disabled=not env["py"], key="oems_step_run"):
+        jd = openems_step.create_job(G, cfg, label=Path(up.name).stem)
+        openems_local.start_batch([jd], env["py"]["python"], env["inst"])
+        st.success("Simulazione avviata: la segui in ③ Simulazioni, i risultati sono in ④ Risultati.")
+    if not env["py"]:
+        c[1].caption("Prima installa openEMS (sezione ①).")
 
 
 # ================================================================== 5. space mapping
