@@ -18,7 +18,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
-from feedlab import i18n  # noqa: E402
+import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = mm-FeedLab)
+from feedlab_core import i18n  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))

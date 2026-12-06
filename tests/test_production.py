@@ -3,7 +3,7 @@ import dataclasses
 
 import pytest
 
-from feedlab import geometry, mounting, plate, production as P
+from feedlab_core import geometry, mounting, plate, production as P
 
 
 @pytest.fixture(autouse=True)
@@ -49,7 +49,7 @@ def test_no_exact_length_takes_a_washer():
     items = {i.key: i for i in P.check(*_build("w2imu", 24.048, "WR-42", "plate_screwed", "imperial"))}
     assert not any("rondella" in p[1] for p in items["length"].problems)
     assert any("rondella" in c and '5/16"' in c for c in items["length"].checked)
-    from feedlab import flanges
+    from feedlab_core import flanges
     assert flanges.guide_screw_length("4-40 UNC", 4.6, 1.0, 0.0, "imperial") is None      # not even with a washer
 
 
@@ -77,7 +77,7 @@ def test_units_both_ways():
 
 
 def test_english_texts_have_no_italian():
-    from feedlab import i18n
+    from feedlab_core import i18n
     plv, g = _build("w2imu", 24.048, "WR-42", "plate_screwed", "imperial")
     items = P.check(plv, g, lambda s: i18n.tr(s, "en"))
     words = (" della ", " nella ", " viti ", " foro ", " fori ", " lamatura", " piastrina", " spessore", " filetto")

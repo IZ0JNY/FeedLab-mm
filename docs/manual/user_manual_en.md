@@ -89,6 +89,20 @@ mm-FeedLab works on the amateur bands below. Each band also has the name given b
 | 1.2 mm | 241.92 GHz | **mm** | 110–300 GHz | WR-4, WR-3 | round UG-387/U mod. |
 | 3 cm (not mm-band) | 10.368 GHz | **X** | 8–12 GHz | WR-90, WR-75 | square |
 
+### 1.6 The bands and their IEEE designation
+
+mm-FeedLab works on the amateur bands below. Each band also has its name from **IEEE Std 521-2019** (*Standard Letter Designations for Radar-Frequency Bands*). Above 110 GHz the standard uses no letter: 110 to 300 GHz is the "mm" band. 10 GHz (X band) can still be selected, but it is not a millimetre-wave band. The same table is in ℹ️ Credits.
+
+| Band | Frequency | IEEE band | IEEE range |
+|---|---|---|---|
+| 3 cm (not mm-band) | 10.368 GHz | **X** | 8–12 GHz |
+| 1.2 cm | 24.048 GHz | **K** | 18–27 GHz |
+| 6 mm | 47.088 GHz | **V** | 40–75 GHz |
+| 4 mm | 76.032 GHz | **W** | 75–110 GHz |
+| 2.5 mm | 122.25 GHz | **mm** | 110–300 GHz |
+| 2 mm | 134.928 GHz | **mm** | 110–300 GHz |
+| 1.2 mm | 241.92 GHz | **mm** | 110–300 GHz |
+
 ## 2. Feed theory in brief
 
 This chapter explains in a few pages what a feed (illuminator) has to do and how to read the numbers mm-FeedLab shows in every tab: f/D, edge taper, spillover, efficiency, phase centre, cross-pol, S11, G/T. Then it describes the feeds most often cited in the amateur literature and the ones mm-FeedLab can design. The curves are computed with the same models the app uses.

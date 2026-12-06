@@ -1,14 +1,15 @@
-"""Credits tab: author, version and every source used by FeedLab.
+"""Credits tab: author, version and every source used by mm-FeedLab.
 
 Texts are Italian; the streamlit proxy (`i18n.wrap`) translates them through `i18n_catalog`.
 """
 from __future__ import annotations
 
-from . import __version__, dishes
+from . import __version__
+from feedlab_core import dishes
 
 AUTHOR = "Ivan De Cesaris, IZ0JNY"
 EMAIL = "ivan@iz0jny.it"
-REPO = "https://github.com/IZ0JNY/FeedLab"
+REPO = "https://github.com/IZ0JNY/FeedLab-mm"
 COPYRIGHT = "© 2026 Ivan De Cesaris, IZ0JNY"
 LICENSE_NAME = "GNU General Public License v3.0 o successiva (GPL-3.0-or-later)"
 LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
@@ -21,6 +22,28 @@ CONTRIBUTORS: list[tuple[str, str]] = [
     ("Barry VE4MA", "feedback sulla 0.4.34: sezione a quarto della tromba diagonale, nota OE2IGL sulle parabole "
                     "prime focus, flangia WR-22 rotonda nel modello 3D (0.4.35)"),
 ]
+
+# bands of mm-FeedLab with their IEEE Std 521-2019 letter designation (Ivan, 2026-12-05):
+# (amateur band, centre frequency GHz, IEEE letter, IEEE range of that letter)
+IEEE_BANDS: list[tuple[str, float, str, str]] = [
+    ("3 cm", 10.368, "X", "8–12 GHz"),           # not a mm band; frequency order, as in the band menu
+    ("1.2 cm", 24.048, "K", "18–27 GHz"),
+    ("6 mm", 47.088, "V", "40–75 GHz"),
+    ("4 mm", 76.032, "W", "75–110 GHz"),
+    ("2.5 mm", 122.25, "mm", "110–300 GHz"),
+    ("2 mm", 134.928, "mm", "110–300 GHz"),
+    ("1.2 mm", 241.92, "mm", "110–300 GHz"),
+]
+
+
+def ieee_bands_md(T=lambda s: s) -> str:
+    """Markdown table of the bands with the IEEE letter (Credits; the same table is in the manual and README)."""
+    rows = [f"| {T('Banda')} | {T('Frequenza')} | {T('Banda IEEE')} | {T('Intervallo IEEE')} |", "|---|---|---|---|"]
+    for name, f, letter, rng in IEEE_BANDS:
+        note = f" ({T('non millimetrica')})" if f < 18 else ""
+        rows.append(f"| {name}{note} | {f:g} GHz | **{letter}** | {rng} |")
+    return "\n".join(rows)
+
 
 TECH_SOURCES = [
     ("Paul W1GHZ", "*The W1GHZ Online Microwave Antenna Book*, FEEDPATT/PHASEPAT, Microwave Update 2006–2024",
@@ -87,9 +110,9 @@ def issue_url(feed_kind: str = "", f_ghz=None) -> str:
     """GitHub 'new issue' page with version, system and current design filled in."""
     import platform
     from urllib.parse import urlencode
-    from . import i18n
+    from feedlab_core import i18n
     T = i18n.tr
-    body = (f"**{T('Versione FeedLab:')}** {__version__}\n**{T('Sistema:')}** {platform.system()} {platform.release()}\n"
+    body = (f"**{T('Versione mm-FeedLab:')}** {__version__}\n**{T('Sistema:')}** {platform.system()} {platform.release()}\n"
             f"**{T('Feed / frequenza:')}** {feed_kind} {f_ghz if f_ghz is not None else ''} GHz\n\n"
             f"**{T('Info diagnostica:')}** {T('incolla qui il testo del pulsante 🩺 Info diagnostica (barra laterale)')}\n\n"
             f"**{T('Cosa è successo:')}**\n\n**{T('Cosa ti aspettavi:')}**\n\n**{T('Passi per riprodurre:')}**\n1. \n")
@@ -103,13 +126,19 @@ def dish_sources() -> list[str]:
 def render(st, header: bool = True) -> None:
     if header:
         st.header("ℹ️ Credits")
-    st.markdown(f"**FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde**  \n"
+    st.markdown(f"**mm-FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde**  \n"
                 f"Versione **{__version__}**")
+    from feedlab_core import i18n as _i18n
+    st.subheader("Bande di lavoro (IEEE Std 521-2019)")
+    st.markdown(ieee_bands_md(_i18n.tr))
+    st.caption("Designazione delle bande secondo IEEE Std 521-2019 (Standard Letter Designations for Radar-Frequency "
+               "Bands). Sopra i 110 GHz la norma non usa lettere: 110–300 GHz è la banda «mm».")
     st.markdown(f"Software sviluppato da **{AUTHOR}**  \n"
                 f"✉️ [{EMAIL}](mailto:{EMAIL}) · GitHub: [{REPO.split('//')[1]}]({REPO})")
-    from . import donate, i18n
+    from . import donate
+    from feedlab_core import i18n
     _lang = i18n.get_lang()
-    if donate.account():   # «Sostieni FeedLab» box: choose the level below, then the big PayPal button above
+    if donate.account():   # «Sostieni mm-FeedLab» box: choose the level below, then the big PayPal button above
         _key = "donate_box_tab" if header else "donate_box_dlg"
         st.markdown(donate.BOX_CSS.format(key=_key), unsafe_allow_html=True)
         _en = _lang == "en"
@@ -132,16 +161,16 @@ def render(st, header: bool = True) -> None:
             _i = st.session_state[_sk]
             _btn.link_button(donate.button_label(_lv[_i][1], _lv[_i][2], _lang), donate.url(_lv[_i][3]), type="primary")
     st.subheader("Licenza")
-    st.markdown(f"{COPYRIGHT}  \nFeedLab è software libero: puoi ridistribuirlo e modificarlo secondo i termini della "
+    st.markdown(f"{COPYRIGHT}  \nmm-FeedLab è software libero: puoi ridistribuirlo e modificarlo secondo i termini della "
                 f"[{LICENSE_NAME}]({LICENSE_URL}), pubblicata dalla Free Software Foundation. "
                 f"Il testo completo è nel file LICENSE del programma e del [repository]({REPO}/blob/main/LICENSE).")
-    st.caption("FeedLab è distribuito nella speranza che sia utile, ma SENZA ALCUNA GARANZIA, nemmeno implicita di "
+    st.caption("mm-FeedLab è distribuito nella speranza che sia utile, ma SENZA ALCUNA GARANZIA, nemmeno implicita di "
                "commerciabilità o di idoneità a uno scopo particolare. Chi lo modifica e lo ridistribuisce deve "
                "pubblicarne il codice sorgente con la stessa licenza e citare l'autore originale.")
     st.subheader("Contributori e beta tester")
     if CONTRIBUTORS:
         st.markdown("\n".join(f"- **{who}** — {what}" for who, what in CONTRIBUTORS))
-    st.caption("Grazie a chi prova FeedLab, segnala errori e condivide misure: chi contribuisce viene citato qui e nel "
+    st.caption("Grazie a chi prova mm-FeedLab, segnala errori e condivide misure: chi contribuisce viene citato qui e nel "
                "file CONTRIBUTORS.md del repository (regole in CONTRIBUTING.md).")
     st.subheader("Fonti tecniche")
     lines = []
@@ -162,6 +191,6 @@ def render(st, header: bool = True) -> None:
     st.subheader("Librerie software")
     st.markdown(" · ".join(f"[{n}]({u}) ({lic})" for n, u, lic in LIBRARIES))
     st.caption("Ogni libreria resta coperta dalla propria licenza. openEMS si installa a parte, come programma esterno.")
-    st.caption("FeedLab è una reimplementazione indipendente: non contiene codice né file di dati originali delle fonti "
+    st.caption("mm-FeedLab è una reimplementazione indipendente: non contiene codice né file di dati originali delle fonti "
                "citate. I risultati sono stime di progetto: verificarli con simulazione full-wave e misure prima della "
                "produzione.")

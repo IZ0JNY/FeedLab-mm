@@ -1,4 +1,4 @@
-"""Tab "Full-wave openEMS" of the FeedLab app: optional deep analysis with openEMS on this PC.
+"""Tab "Full-wave openEMS" of the mm-FeedLab app: optional deep analysis with openEMS on this PC.
 
 Four parts: guided installation of openEMS, new analysis (single run, mesh convergence, parameter sweep),
 background simulations with progress, results (deep analysis, comparisons, report and exports).
@@ -15,11 +15,11 @@ import numpy as np
 import plotly.graph_objects as go
 import streamlit as _st
 
-from feedlab import filenames as _filenames
+from feedlab_core import filenames as _filenames
 from feedlab import diagnostics as _diag
-from feedlab import i18n
-from feedlab import deep_analysis, explore, geometry, materials, openems_local, openems_sim, spacemap, wizard
-from feedlab.waveguide import wavelength_mm
+from feedlab_core import i18n
+from feedlab_core import deep_analysis, explore, geometry, materials, openems_local, openems_sim, openems_why, spacemap, wizard
+from feedlab_core.waveguide import wavelength_mm
 
 st = i18n.wrap(_st)
 
@@ -132,9 +132,9 @@ def _install_section(S):
 
     if inst.found and not py:
         st.markdown(f"Wheel Python incluse in openEMS: **{', '.join(inst.wheel_tags()) or 'nessuna'}** · "
-                    f"Python di FeedLab: **{env['own_tag'] or '—'}**")
+                    f"Python di mm-FeedLab: **{env['own_tag'] or '—'}**")
         _python_support_box(env, inst)
-        if st.button("Installa i binding Python in FeedLab", type="primary"):
+        if st.button("Installa i binding Python in mm-FeedLab", type="primary"):
             log = []
             with st.spinner("pip install delle wheel di openEMS…"):
                 ok = openems_local.install_bindings(openems_local.own_python(), inst, log.append)
@@ -149,7 +149,7 @@ def _install_section(S):
 
 
 def _python_support_box(env, inst):
-    """Is FeedLab's Python one openEMS' wheels can go into? If not: why (too old / too new / 32 bit) and what to do."""
+    """Is mm-FeedLab's Python one openEMS' wheels can go into? If not: why (too old / too new / 32 bit) and what to do."""
     sup = env.get("own_support")
     if not sup or sup["status"] == "no_wheels":
         return
@@ -174,11 +174,11 @@ def _latest_release_cached(S):
 
 
 def _old_openems_box(S):
-    """openEMS too old for FeedLab's scripts: name the latest release and update to it with one click."""
+    """openEMS too old for mm-FeedLab's scripts: name the latest release and update to it with one click."""
     rel = _latest_release_cached(S)
     page = (rel or {}).get("page") or openems_local.RELEASES_PAGE
     st.error(i18n.tr("Questa versione di openEMS è troppo vecchia: manca AddCircWaveGuidePort (porta in guida "
-                     "circolare), che serve ai feed tondi. FeedLab usa l'ultima versione di openEMS: {v}.").format(
+                     "circolare), che serve ai feed tondi. mm-FeedLab usa l'ultima versione di openEMS: {v}.").format(
              v=f"**{rel['tag']}**" if rel else i18n.tr("vedi la pagina delle release")) + f" [{i18n.tr('Release openEMS')}]({page})")
     if S.get("oems_install_status"):
         return
@@ -197,7 +197,7 @@ def _install_form(S, inst):
         "1. **Scarico** l'ultima versione ufficiale per Windows dal repository di openEMS su GitHub (~100 MB).\n"
         "2. **Estraggo** i file in una cartella dell'utente (non servono permessi di amministratore).\n"
         "3. **Imposto** la variabile `OPENEMS_INSTALL_PATH`.\n"
-        "4. **Installo i binding Python** di openEMS nel Python di FeedLab (più `h5py`).\n"
+        "4. **Installo i binding Python** di openEMS nel Python di mm-FeedLab (più `h5py`).\n"
         "5. **Verifico** l'importazione e lancio una **simulazione di prova** di pochi secondi.")
     if not openems_local.IS_WIN:
         st.info("Il download automatico riguarda Windows. Su Linux/macOS installa openEMS dal gestore di pacchetti o "
@@ -266,7 +266,7 @@ def _install_progress(S):
 def _plate_option(S, f0, key: str = "oems_plate") -> dict:
     """Checkbox 'λ/4 plate + WR guide': the whole stack WR | plate | feed instead of the feed alone. Uses the plate
     designed in the WR plate tab; {} when off or not designed."""
-    from feedlab import project
+    from feedlab_core import project
     try:
         pl = project.plate_obj(S, f0)
     except Exception:
@@ -281,8 +281,95 @@ def _plate_option(S, f0, key: str = "oems_plate") -> dict:
         return {}
     if not on:
         return {}
-    st.caption(i18n.tr("Piastrina per {wg}: apertura {a:.2f} × {b:.2f} mm, spessore λ/4 {t:.2f} mm, Ø guida circolare "
-                       "{d:.2f} mm.").format(wg=pl.wg, a=pl.a, b=pl.b, t=pl.thickness, d=pl.circ_diam))
+    src = st.radio("Piastrina", ["design", "step"], horizontal=True, key=f"{key}_src",
+                   format_func={"design": i18n.tr("progettata da mm-FeedLab (scheda 🔲 Piastrina WR)"),
+                                "step": i18n.tr("importata da file STEP")}.get)
+    if src == "step":
+        return _plate_step(S, pl, key)
+    if pl.steps > 1:
+        st.caption(i18n.tr("Trasformatore a {n} gradini per {wg}: spessore totale {t:.2f} mm, Ø guida circolare {d:.2f} mm."
+                           ).format(n=pl.steps, wg=pl.wg, t=pl.thickness, d=pl.circ_diam))
+    else:
+        st.caption(i18n.tr("Piastrina per {wg}: apertura {a:.2f} × {b:.2f} mm, spessore λ/4 {t:.2f} mm, Ø guida circolare "
+                           "{d:.2f} mm.").format(wg=pl.wg, a=pl.a, b=pl.b, t=pl.thickness, d=pl.circ_diam))
+    return openems_sim.plate_payload(pl)
+
+
+def _plate_step(S, pl, key: str) -> dict:
+    """λ/4 plate imported from a STEP file, on the WR guide chosen in the sidebar: window a × b, corner radius and its
+    whole length (a boss around the window counts), for comparing the user's plate with the one mm-FeedLab sizes
+    together with the feed."""
+    from feedlab_core import step_import
+    up = st.file_uploader("Importa il file STEP della piastrina", type=["stp", "step"], key=f"{key}_up")
+    if up is not None:
+        S[f"{key}_stepdata"] = (up.getvalue(), up.name)
+    data = S.get(f"{key}_stepdata")
+    if not data:
+        st.info(i18n.tr("Importa un file .stp / .step per continuare."))
+        return {}
+    try:
+        sp = _plate_cached(data[0], data[1])
+    except step_import.StepImportError as e:
+        st.error("❌ " + i18n.tr(e.msg).format(**e.fmt))
+        return {}
+    if len(sp.sections) > 1:
+        win = " · ".join(f"{q['a']:.3f} × {q['b']:.3f} R{q['corner_r']:.2f} × {q['thickness']:.3f}" for q in sp.sections)
+        st.caption(i18n.tr("Piastrina importata ({name}) per {wg}: finestre dal lato WR {win} mm.").format(
+            name=sp.name, wg=pl.wg, win=win))
+    else:
+        st.caption(i18n.tr("Piastrina importata ({name}) per {wg}: finestra {a:.3f} × {b:.3f} mm, raggio {r:.2f} mm, "
+                           "lunga {t:.3f} mm.").format(name=sp.name, wg=pl.wg, a=sp.a, b=sp.b, r=sp.corner_r,
+                                                       t=sp.thickness))
+    for msg, kw in sp.notes:
+        st.caption("• " + i18n.tr(msg).format(**kw))
+    return step_import.plate_payload(sp, pl.wg, pl.circ_diam, openems_sim.WR_FLANGE_T)
+
+
+@_st.cache_data(show_spinner=False, max_entries=8)
+def _plate_cached(data: bytes, name: str):
+    from feedlab_core import step_import
+    return step_import.import_plate(data, name)
+
+
+def _plate_joint_option(S, f0) -> dict:
+    """The plate of the WR plate tab as the starting point of the plate-and-feed optimisation ({} if none)."""
+    from feedlab_core import project
+    try:
+        pl = project.plate_obj(S, f0, standard=True)
+    except Exception:
+        pl = None
+    if pl is None:
+        st.warning(i18n.tr("Per ottimizzare la piastrina con il feed scegli la guida d'onda nella barra laterale."))
+        return {}
+    if pl.steps > 1:
+        st.info(i18n.tr("Si parte dal trasformatore a {n} gradini per {wg} (spessore totale {t:.2f} mm, Ø guida circolare "
+                        "{d:.2f} mm). openEMS cambia larghezza a e profondità di ogni gradino, per avere S11 nullo in {n} "
+                        "frequenze della banda; b, raggi degli angoli e lavorazione restano quelli della scheda 🔲 "
+                        "Piastrina WR. Durata: da {r0} a {r1} simulazioni dell'assieme completo."
+                        ).format(n=pl.steps, wg=pl.wg, t=pl.thickness, d=pl.circ_diam, r0=2 * pl.steps + 3,
+                                 r1=6 * pl.steps + 1))
+        return openems_sim.plate_payload(pl)
+    st.info(i18n.tr("Si parte dalla piastrina standard per {wg} (apertura {a:.2f} × {b:.2f} mm, spessore λ/4 {t:.2f} mm, "
+                    "Ø guida circolare {d:.2f} mm). openEMS cambia solo apertura a e spessore; b, raggio degli angoli e "
+                    "forma restano quelli della scheda 🔲 Piastrina WR. Durata: da 5 a 10 simulazioni dell'assieme completo."
+                    ).format(wg=pl.wg, a=pl.a, b=pl.b, t=pl.thickness, d=pl.circ_diam))
+    return openems_sim.plate_payload(pl)
+
+
+def _plate_joint_option(S, f0) -> dict:
+    """The plate of the WR plate tab as the starting point of the plate-and-feed optimisation ({} if none)."""
+    from feedlab_core import project
+    try:
+        pl = project.plate_obj(S, f0, standard=True)
+    except Exception:
+        pl = None
+    if pl is None:
+        st.warning(i18n.tr("Per ottimizzare la piastrina con il feed scegli la guida d'onda nella barra laterale."))
+        return {}
+    st.info(i18n.tr("Si parte dalla piastrina standard per {wg} (apertura {a:.2f} × {b:.2f} mm, spessore λ/4 {t:.2f} mm, "
+                    "Ø guida circolare {d:.2f} mm). openEMS cambia solo apertura a e spessore; b, raggio degli angoli e "
+                    "forma restano quelli della scheda 🔲 Piastrina WR. Durata: da 5 a 10 simulazioni dell'assieme completo."
+                    ).format(wg=pl.wg, a=pl.a, b=pl.b, t=pl.thickness, d=pl.circ_diam))
     return openems_sim.plate_payload(pl)
 
 
@@ -292,11 +379,21 @@ def _new_section(S, geo, dish):
         st.warning("L'analisi full-wave automatica copre i feed a simmetria di rotazione (non le trombe rettangolari e diagonali).")
         return
     f0 = geo.f_ghz
-    st.markdown(i18n.tr("**Feed:** {name} a {f:g} GHz · apertura Ø{d:.2f} mm · lunghezza {l:.1f} mm — quote dalla "
-                        "scheda *Progetto feed* / *Laboratorio*.").format(name=i18n.tr(geometry.FEED_TYPES[geo.kind]),
+    st.markdown(i18n.tr("**Feed:** {name} a {f:g} GHz · apertura Ø{d:.2f} mm · lunghezza {l:.1f} mm — quote dal "
+                        "file STEP importato ({file}).").format(file=geo.params.get("source_file", ""),
+                                                                 name=i18n.tr(geometry.feed_name(geo.kind)),
+                                                                 f=f0, d=2 * geo.r_aperture, l=geo.z_aperture)
+                if geo.kind == "step_import" else
+                i18n.tr("**Feed:** {name} a {f:g} GHz · apertura Ø{d:.2f} mm · lunghezza {l:.1f} mm — quote dalla "
+                        "scheda *Progetto feed* / *Laboratorio*.").format(name=i18n.tr(geometry.feed_name(geo.kind)),
                                                                         f=f0, d=2 * geo.r_aperture, l=geo.z_aperture))
-    mode = st.radio("Tipo di analisi", ["Singola simulazione", "Convergenza della mesh", "Sweep di un parametro"],
-                    horizontal=True, key="oems_mode")
+    mode = st.radio("Tipo di analisi", ["Singola simulazione", "Convergenza della mesh", "Sweep di un parametro",
+                                        "Piastrina ottimizzata con il feed"],
+                    horizontal=True, key="oems_mode",
+                    help="Piastrina ottimizzata con il feed: piastrina λ/4 e feed come un unico sistema. openEMS simula "
+                         "guida WR + piastrina + feed più volte (di solito 5-7, al massimo 10) e corregge apertura a e "
+                         "spessore della piastrina finché l'S11 totale a f0 scende sotto −40 dB: il riflesso della "
+                         "piastrina compensa quello del feed. La piastrina trovata compare nella scheda 🔲 Piastrina WR")
     c = st.columns(4, vertical_alignment="bottom")
     bw = c[0].slider("Banda ± %", 2, 25, 10, key="oems_bw2")
     nff = c[1].select_slider("Frequenze del lobo", [1, 3, 5, 7], 3, key="oems_nff")
@@ -326,7 +423,12 @@ def _new_section(S, geo, dish):
                          help="feed a simmetria di rotazione eccitati in TE11: il mezzo modello dimezza RAM e tempo "
                               "con lo stesso risultato (entro 0.1 punti di efficienza); il quarto li divide per 4 ma "
                               "la parete PMC sposta il risultato di circa mezzo punto")
-    pl_cfg = _plate_option(S, f0)
+    if mode == "Piastrina ottimizzata con il feed":
+        pl_cfg = _plate_joint_option(S, f0)
+        if not pl_cfg:
+            return
+    else:
+        pl_cfg = _plate_option(S, f0)
     sweep = None
     if mode == "Sweep di un parametro":
         tun = explore.TUNABLE.get(geo.kind)
@@ -363,7 +465,9 @@ def _new_section(S, geo, dish):
         for cl in sorted(cells_list):
             plan.append((f"{cl} {i18n.tr('celle/λ')}" if mode != "Singola simulazione" else "", geo, cfg_for(cl)))
     if pl_cfg:                                   # the stack WR | plate | feed: say it in the name of every run
-        plan = [(" · ".join(x for x in (lab, f"{pl_cfg['wg']} + λ/4") if x), g, cf) for lab, g, cf in plan]
+        tag = f"{pl_cfg['wg']} + λ/4" + (" " + i18n.tr("ottimizzata con il feed") if mode == "Piastrina ottimizzata con il feed" else "") \
+            + (f" ({pl_cfg['source_file']})" if pl_cfg.get("source_file") else "")
+        plan = [(" · ".join(x for x in (lab, tag) if x), g, cf) for lab, g, cf in plan]
     ul = (user_label or "").strip()
     if ul:
         plan = [(" · ".join(x for x in (ul, lab) if x), g, cf) for lab, g, cf in plan]
@@ -371,8 +475,9 @@ def _new_section(S, geo, dish):
         return
     est = [openems_sim.mesh_estimate(g, cf) for _, g, cf in plan]
     k_time, n_cal = openems_local.time_calibration()
+    n_runs = openems_local.PLATE_OPT_RUNS if mode == "Piastrina ottimizzata con il feed" else 1
     for e in est:
-        e["time_min"] *= k_time
+        e["time_min"] *= k_time * n_runs         # plate + feed: the whole stack ~7 times
     rows = [{"Simulazione": lab or "singola", "Celle (M)": f"{e['cells'] / 1e6:.2f}", "RAM ~": f"{e['ram_mb']:.0f} MB",
              "Durata stimata": _fmt_time(e["time_min"] * 60)} for (lab, _, _), e in zip(plan, est)]
     st.dataframe(rows, hide_index=True, width="stretch")
@@ -381,9 +486,16 @@ def _new_section(S, geo, dish):
              n=n_cal, k=k_time) if n_cal else
              i18n.tr("su un PC desktop tipico (stima indicativa: dipende da CPU e memoria; si calibra da sola dopo le prime simulazioni)"))
     st.caption(f"Totale stimato ≈ {_fmt_time(tot)}, {calib}. "
-               "Le simulazioni girano una dopo l'altra in background: puoi continuare a usare FeedLab o chiuderlo.")
+               "Le simulazioni girano una dopo l'altra in background: puoi continuare a usare mm-FeedLab o chiuderlo.")
+    if n_runs > 1:
+        st.caption(i18n.tr("Durata per circa {n} simulazioni dell'assieme guida WR + piastrina + feed (da 5 a 10, si "
+                           "ferma appena l'S11 totale a f0 è sotto −40 dB).").format(n=n_runs))
     study = {"Singola simulazione": "", "Convergenza della mesh": "convergenza",
-             "Sweep di un parametro": f"sweep {sweep[0] if sweep else ''}"}[mode]
+             "Sweep di un parametro": f"sweep {sweep[0] if sweep else ''}",
+             "Piastrina ottimizzata con il feed": "piastrina + feed"}[mode]
+    from feedlab_core import project as _prj
+    popt = {"body_min": float(_prj.plate_body_min(S, f0))} \
+        if mode == "Piastrina ottimizzata con il feed" else None
     project = {"dish": {"kind": dish.kind, "D_mm": dish.D_mm, "fD": dish.fD}, "material": S.get("material")}
     c = st.columns(3)
     old_oems = bool(env["py"]) and not env["py"].get("circ_port", True)
@@ -391,7 +503,8 @@ def _new_section(S, geo, dish):
         st.error(OLD_OPENEMS)
     can_run = bool(env["py"]) and not old_oems
     if c[0].button("▶️ Avvia in background", type="primary", disabled=not can_run, key="oems_go"):
-        jobs = [openems_local.create_job(g, cf, label=lab, study=study, project=project) for lab, g, cf in plan]
+        jobs = [openems_local.create_job(g, cf, label=lab, study=study, project=project, plate_opt=popt)
+                for lab, g, cf in plan]
         openems_local.start_batch(jobs, env["py"]["python"], env["inst"])
         st.success(f"Avviate {len(jobs)} simulazioni. Seguile in **Simulazioni**.")
     if not can_run and not old_oems:
@@ -400,14 +513,15 @@ def _new_section(S, geo, dish):
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
             for i, (lab, g, cf) in enumerate(plan):
-                jd = openems_local.create_job(g, cf, label=lab, study=study, project=project)
-                for f in ("feed.json", "job.json", json.loads((jd / "job.json").read_text())["script"]):
+                jd = openems_local.create_job(g, cf, label=lab, study=study, project=project, plate_opt=popt)
+                for f in ("feed.json", "job.json", json.loads((jd / "job.json").read_text())["script"]) + \
+                        (("_sim_template.py",) if popt is not None else ()):
                     z.write(jd / f, f"{jd.name}/{f}")
             z.writestr("LEGGIMI_README.txt",
                        "Per ogni cartella: python -u sim_<feed>.py  (serve openEMS con i binding Python).\n"
-                       "Poi carica results.json in FeedLab, scheda Full-wave openEMS > Risultati.\n\n"
+                       "Poi carica results.json in mm-FeedLab, scheda Full-wave openEMS > Risultati.\n\n"
                        "For each folder: python -u sim_<feed>.py  (needs openEMS with the Python bindings).\n"
-                       "Then load results.json in FeedLab, tab Full-wave openEMS > Results.\n")
+                       "Then load results.json in mm-FeedLab, tab Full-wave openEMS > Results.\n")
         S["oems_zip"] = buf.getvalue()
     if S.get("oems_zip"):
         with c[1]:
@@ -567,7 +681,7 @@ def _results_section(S, geo, dish, polar_fig):
     fig = go.Figure(go.Scatter(x=r.freq_ghz, y=r.s11_db, name="openEMS"))
     fm = _fast_cached(*rk)
     if fm:
-        fig.add_trace(go.Scatter(x=fm["freq_ghz"], y=fm["s11_db"], name="FeedLab rapido", line=dict(dash="dash")))
+        fig.add_trace(go.Scatter(x=fm["freq_ghz"], y=fm["s11_db"], name="mm-FeedLab rapido", line=dict(dash="dash")))
     for lvl in (-15, -20):
         fig.add_hline(y=lvl, line_dash="dot", line_color="gray")
     fig.update_layout(title="S11", xaxis_title="GHz", yaxis_title="dB", height=320)
@@ -671,10 +785,9 @@ def _compare_view(results, spec):
 
 # ================================================================== entry point
 def render(S, geo, polar_fig):
-    st.header("Deep analysis full-wave con openEMS (opzionale)")
-    st.caption("FeedLab funziona anche senza openEMS: le altre schede usano il simulatore rapido (secondi). openEMS (FDTD, "
-               "gratuito) serve solo se vuoi un'analisi di riferimento: una simulazione richiede da alcuni minuti a ore, "
-               "per questo la avvii tu, quando serve, e gira in background.")
+    # why openEMS: the shared explanation of FeedLab-core, the same text in mm-FeedLab and FeedLab cm
+    openems_why.render_header(st, "Deep analysis full-wave con openEMS (opzionale)")
+    openems_why.render(st)
     dish = S.dish or wizard.dish_from_prime(600, 0.6)
     t = st.tabs(["① Installazione openEMS", "② Nuova analisi", "③ Simulazioni", "④ Risultati", "⑤ Space mapping"])
     with t[0]:
@@ -758,7 +871,7 @@ def _spacemap_section(S, geo, dish):
         tol_mm = c[0].number_input("Convergenza: variazione quote < (mm)", 0.001, 0.2, 0.01, 0.005, format="%.3f", key="sm_tol")
         s11_lim = c[1].slider("S11 massimo (dB)", -30, -10, -18, key="sm_s11")
         auto = c[2].checkbox("Avanza da solo a fine simulazione", True, key="sm_auto",
-                             help="quando la scheda è aperta, FeedLab controlla ogni 10 s e lancia il candidato successivo")
+                             help="quando la scheda è aperta, mm-FeedLab controlla ogni 10 s e lancia il candidato successivo")
         est = openems_sim.mesh_estimate(geo, _sm_cfg(geo.f_ghz, cells))
         st.caption(f"Ogni simulazione ≈ {_fmt_time(est['time_min'] * 60)}, RAM ≈ {est['ram_mb']:.0f} MB; "
                    f"in totale al massimo {max_iter} simulazioni.")

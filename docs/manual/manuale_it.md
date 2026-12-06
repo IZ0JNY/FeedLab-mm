@@ -89,6 +89,20 @@ mm-FeedLab lavora sulle bande radioamatoriali qui sotto. Ogni banda ha anche il 
 | 1.2 mm | 241.92 GHz | **mm** | 110–300 GHz | WR-4, WR-3 | rotonda UG-387/U mod. |
 | 3 cm (non millimetrica) | 10.368 GHz | **X** | 8–12 GHz | WR-90, WR-75 | quadrata |
 
+### 1.6 Le bande e la designazione IEEE
+
+mm-FeedLab lavora sulle bande radioamatoriali qui sotto. Ogni banda ha anche il nome della norma **IEEE Std 521-2019** (*Standard Letter Designations for Radar-Frequency Bands*). Sopra i 110 GHz la norma non usa lettere: da 110 a 300 GHz è la banda «mm». I 10 GHz (banda X) restano selezionabili, ma non sono una banda millimetrica. La stessa tabella è in ℹ️ Credits.
+
+| Banda | Frequenza | Banda IEEE | Intervallo IEEE |
+|---|---|---|---|
+| 3 cm (non millimetrica) | 10.368 GHz | **X** | 8–12 GHz |
+| 1.2 cm | 24.048 GHz | **K** | 18–27 GHz |
+| 6 mm | 47.088 GHz | **V** | 40–75 GHz |
+| 4 mm | 76.032 GHz | **W** | 75–110 GHz |
+| 2.5 mm | 122.25 GHz | **mm** | 110–300 GHz |
+| 2 mm | 134.928 GHz | **mm** | 110–300 GHz |
+| 1.2 mm | 241.92 GHz | **mm** | 110–300 GHz |
+
 ## 2. Teoria dei feed in breve
 
 Questo capitolo spiega in poche pagine cosa deve fare un feed (illuminatore) e come si leggono i numeri che mm-FeedLab mostra in tutte le schede: f/D, taper al bordo, spillover, efficienza, centro di fase, cross-pol, S11, G/T. Poi descrive i feed più citati nella letteratura radioamatoriale e quelli che mm-FeedLab sa progettare. Le curve sono calcolate con gli stessi modelli dell'app.

@@ -6,7 +6,7 @@ The whole interface can also be rendered and checked with tools/lang_audit.py (s
 """
 import re
 
-from feedlab.i18n_catalog import ENTRIES
+from feedlab_core.i18n_catalog import ENTRIES
 
 IT_WORDS = ("il gli della dello dei delle degli alla nella nelle sono una dalla sulla più anche oppure ogni questo "
             "questa senza sotto sopra guida piastrina foro fori viti parabola perdite lunghezza diametro spessore "
@@ -40,7 +40,7 @@ def test_english_texts_have_no_italian_words():
 
 def test_dish_catalogue_texts():
     """Materials and notes of the dish catalogue: Italian in Italian, translated in English (no German either)."""
-    from feedlab import dishes, i18n
+    from feedlab_core import dishes, i18n
     it_rx, de_rx = _rx(IT_WORDS + " vetroresina riscaldabile pressofusione"), _rx("pulverbeschichtet brennpunkt und mit")
     bad = []
     for d in dishes.CATALOG:
@@ -61,7 +61,7 @@ def test_no_italian_a_between_numbers_in_english():
 
 
 def test_openems_feed_line_in_english():
-    from feedlab import i18n
+    from feedlab_core import i18n
     i18n.set_lang("en")
     try:
         s = i18n.tr("**Feed:** {name} a {f:g} GHz · apertura Ø{d:.2f} mm · lunghezza {l:.1f} mm — quote dalla "

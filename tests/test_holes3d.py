@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from feedlab import cad, geometry, holes3d, i18n, plate
+from feedlab_core import cad, geometry, holes3d, i18n, plate
 from test_assembly3d import _build, _no_mount  # noqa: F401  (fixture)
 
 
@@ -17,7 +17,7 @@ def test_labels_and_threads(scheme):
         assert labels and all(" mm" in t and '"' not in t for t in labels)     # metric screws: mm only
         for tv, tf, col, tt in h["threads"]:
             assert len(tv) and len(tf) and "passo" in tt and col.startswith("#")
-    st_threads = [t for t in __import__("feedlab.assembly3d", fromlist=["x"]).stack(plv, g)["threads"]
+    st_threads = [t for t in __import__("feedlab_core.assembly3d", fromlist=["x"]).stack(plv, g)["threads"]
                   if t.part in ("plate", "feed")]
     n = sum(len(holes3d.annotate(p, plv, g, "metric")(*m)["threads"])
             for p, m in (("plate", plate.mesh(plv)), ("feed", cad.mesh(g))))
@@ -45,7 +45,7 @@ def test_inch_and_english():
 
 
 def test_unc_drill_name(monkeypatch):
-    from feedlab import flanges
+    from feedlab_core import flanges
     monkeypatch.setattr(flanges, "clear_drill_in", lambda d, wg=None: ("#43", 0.089, 2.26), raising=False)
     assert holes3d.drill(2.26, "imperial", "WR-90") == '2.26 mm (#43, 0.089")'
     assert holes3d.drill(2.5, "metric", "WR-90") == "2.5 mm"

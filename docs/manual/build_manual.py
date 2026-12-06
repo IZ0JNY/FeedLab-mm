@@ -24,17 +24,17 @@ import markdown
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(ROOT))
-from feedlab import __version__  # noqa: E402
+from feedlab import NAME, __version__  # noqa: E402
 
 __version__ = os.environ.get("FEEDLAB_MANUAL_VERSION") or __version__   # build the manual of the coming release
-from feedlab.i18n import MANUALS  # noqa: E402
+from feedlab_core.i18n import MANUALS  # noqa: E402
 
 SOURCES = {"it": "manuale_it.md", "en": "user_manual_en.md"}
 TITLES = {"it": "Manuale d’uso", "en": "User Manual"}
 
 COVER_TXT = {
     "it": dict(kicker="Laboratorio di progettazione di feed / illuminatori per bande millimetriche",
-               title="Manuale d’uso", band="24 – 241 GHz",
+               title="Manuale d’uso", band="10 – 241 GHz",
                lead="Dalla parabola al pezzo finito: scelta del feed, progetto, simulazione, tolleranze, "
                     "piastrina ottimizzata insieme al feed, montaggio, disegni PDF, STEP, STL, DXF e G-code, verifica full-wave con "
                     "openEMS e confronto con le misure.",
@@ -45,7 +45,7 @@ COVER_TXT = {
                license="Software libero GNU GPL v3 · github.com/IZ0JNY/FeedLab-mm",
                toc="Indice", page="pag."),
     "en": dict(kicker="Feed / illuminator design laboratory for millimetre-wave bands",
-               title="User Manual", band="24 – 241 GHz",
+               title="User Manual", band="10 – 241 GHz",
                lead="From the dish to the finished part: feed choice, design, simulation, tolerances, matching plate "
                     "optimised together with the feed, assembly, PDF drawings, STEP, STL, DXF and G-code, full-wave "
                     "check with openEMS and comparison with measurements.",
@@ -155,7 +155,7 @@ body {{ width: 210mm; height: 297mm; overflow: hidden; font-family: "Segoe UI", 
 <div class="platecap">{t['plate']}</div>
 <div class="strip">{thumbs}</div>
 <div class="foot"><div><div class="a">{t['author']}</div><div class="b">{t['license']}</div></div>
-<div class="r"><div class="a">mm-FeedLab {__version__}</div><div class="b">© 2026 IZ0JNY</div></div></div>
+<div class="r"><div class="a">{NAME} {__version__}</div><div class="b">© 2026 IZ0JNY</div></div></div>
 </body></html>"""
 
 
@@ -292,7 +292,7 @@ def _page_of_headings(pdf: Path, heads: list, skip: int) -> dict:
 
 def build(lang: str) -> Path:
     tmp = Path(tempfile.mkdtemp(prefix="feedlab_manual_"))
-    title = f"mm-FeedLab {__version__} — {TITLES[lang]}"
+    title = f"{NAME} {__version__} — {TITLES[lang]}"
     body, heads = body_html(lang)
     head = f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><style>{CSS}</style></head><body>'
     (tmp / "cover.html").write_text(cover_html(lang), encoding="utf-8")
@@ -324,7 +324,7 @@ def build(lang: str) -> Path:
     for f in ("cover.pdf", "body.pdf"):
         for pg in PdfReader(str(tmp / f)).pages:
             w.add_page(pg)
-    w.add_metadata({"/Title": title, "/Author": "Ivan De Cesaris IZ0JNY", "/Subject": "mm-FeedLab"})
+    w.add_metadata({"/Title": title, "/Author": "Ivan De Cesaris IZ0JNY", "/Subject": NAME})
     out = HERE / MANUALS[lang]
     with open(out, "wb") as fh:
         w.write(fh)

@@ -1,4 +1,4 @@
-"""FeedLab GUI — run with:  feedlab-gui   (or: streamlit run feedlab/app.py)"""
+"""mm-FeedLab GUI — run with:  feedlab-gui   (or: streamlit run feedlab/app.py)"""
 from __future__ import annotations
 
 import html
@@ -20,14 +20,15 @@ import streamlit.components.v1 as _components
 
 import feedlab
 from feedlab import credits as _credits_mod
-from feedlab import filenames as _filenames
+from feedlab_core import filenames as _filenames
 from feedlab import outdir as _outdir
-from feedlab import sim_export as _sim_export
+from feedlab_core import sim_export as _sim_export
 
-from feedlab import i18n
+from feedlab_core import i18n
+from feedlab_core import project as _projmod
 from feedlab import diagnostics as _diag
-from feedlab import section_marks
-from feedlab import flanges as flanges_mod
+from feedlab_core import section_marks
+from feedlab_core import flanges as flanges_mod
 
 _diag.setup()                     # log file of the errors (also when app.py runs without feedlab_main.py)
 
@@ -61,9 +62,9 @@ def _orbit_patch():
 
 _orbit_patch()
 
-from feedlab import (app_openems, cad, dishes, drawing, efficiency, explore, materials, plate, geometry, modematch, noise, openems_local, openems_sim, patterns, tolerance,
-                     reflector, wizard)
-from feedlab.waveguide import HAM_BANDS_GHZ, wavelength_mm
+from feedlab import app_mmtol, app_openems
+from feedlab_core import cad, dishes, drawing, efficiency, explore, materials, plate, geometry, modematch, noise, openems_local, openems_sim, openems_why, patterns, tolerance, reflector, wizard
+from feedlab_core.waveguide import HAM_BANDS_GHZ, wavelength_mm
 
 S = st.session_state
 
@@ -76,12 +77,12 @@ def _fragment(fn):
 if "lang" not in S:
     S.lang = i18n.default_lang()
 i18n.set_lang(S.lang)
-st.set_page_config(page_title="FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde", page_icon="📡", layout="wide")
+st.set_page_config(page_title="mm-FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde", page_icon=str(Path(feedlab.__file__).with_name("icon.png")) if Path(feedlab.__file__).with_name("icon.png").exists() else "📡", layout="wide")
 from feedlab import beta as _beta
 _bst = _beta.status()
 if _bst["expiry"]:                                 # 30-day test builds only (off since 0.4.15)
     if _bst["expired"]:
-        st.error(f"⛔ FeedLab {feedlab.__version__} BETA TEST: la versione di prova è scaduta "
+        st.error(f"⛔ mm-FeedLab {feedlab.__version__} BETA TEST: la versione di prova è scaduta "
                  f"(valida {_beta.VALID_DAYS} giorni dall'installazione). Scarica la versione aggiornata.")
         st.link_button("⬇️ Scarica l'ultima versione", _beta.RELEASES_URL)
         st.stop()
@@ -90,7 +91,7 @@ if _bst["expiry"]:                                 # 30-day test builds only (of
 
         @_st.dialog("🧪 BETA TEST")
         def _beta_popup():
-            st.markdown(f"**FeedLab {feedlab.__version__} BETA TEST**")
+            st.markdown(f"**mm-FeedLab {feedlab.__version__} BETA TEST**")
             st.write(_T("Versione di prova valida {n} giorni dall'installazione.", n=_beta.VALID_DAYS))
             _c1, _c2 = st.columns(2)
             _c1.metric("Giorni rimasti", _bst["days_left"])
@@ -109,7 +110,7 @@ if "update_info" not in S:                         # new version on GitHub: chec
 
         @_st.dialog(i18n.tr("🆕 Nuova versione disponibile"), width="large")
         def _update_popup():
-            st.markdown(_T("**FeedLab {new}** è disponibile (stai usando la {cur}).", new=_upd["version"],
+            st.markdown(_T("**mm-FeedLab {new}** è disponibile (stai usando la {cur}).", new=_upd["version"],
                            cur=feedlab.__version__))
             st.markdown(f"**{i18n.tr('Cosa c’è di nuovo')}**")
             _st.markdown(_upd["notes"] or i18n.tr("Vedi le note di rilascio su GitHub."))   # already in the right language
@@ -124,10 +125,8 @@ def _band_name(k: str) -> str:
     return re.sub(r"(?<=\d)(cm|mm)$", r" \1", k)
 
 
-# FeedLab mm: the millimetre bands first, 10 GHz at the bottom of the list (Ivan, 2026-12-05)
-# (all of 10 GHz stays: feeds, plate, screws, texts — only its place and label in the menu change)
-BANDS = {(f"{v:g} GHz (not mm-band)" if v < 20 else f"{v:g} GHz ({_band_name(k)})"): v
-         for k, v in sorted(HAM_BANDS_GHZ.items(), key=lambda kv: (kv[1] < 20, kv[1]))}
+# mm-FeedLab: all bands in frequency order, 10 GHz first as «10.368 GHz (3 cm)» like the others (Ivan, 2026-12-05)
+BANDS = {f"{v:g} GHz ({_band_name(k)})": v for k, v in sorted(HAM_BANDS_GHZ.items(), key=lambda kv: kv[1])}
 
 
 # ---------------------------------------------------------------- helpers
@@ -155,7 +154,25 @@ class _Skip(Exception):
 
 def _missing():
     return [t for t, ok in (("frequenza", S.f_ghz), ("parabola", S.dish), ("tipo di feed", S.feed_kind),
-                            ("materiale", S.material)) if not ok]
+                            ("materiale", S.material), ("file STEP del feed", _step_ready())) if not ok]
+
+
+STEP_KIND = "step_import"
+
+
+def _step_ready() -> bool:
+    """False only while «Feed importato da file STEP» is chosen and no usable file has been imported yet"""
+    if S.get("feed_kind") != STEP_KIND:
+        return True
+    from feedlab_core import step_import
+    ov = (S.get("overrides") or {}).get(STEP_KIND) or {}
+    if ov.get("step") not in step_import.REGISTRY:
+        return False
+    try:
+        step_import.load(ov["step"], S.f_ghz or 24.048, ov.get("flip"))
+        return True
+    except step_import.StepImportError:
+        return False
 
 
 def _need():
@@ -231,7 +248,7 @@ def _rect_input_info(geo) -> str:
     wg = geo.params.get("wg")
     fl = None
     if wg:
-        from feedlab import flanges as _fl
+        from feedlab_core import flanges as _fl
         fl = _fl.FLANGES.get(wg)
     if geo.kind == "rect_horn":
         if fl is None:
@@ -264,19 +281,50 @@ def _plate_rf_now(geo, wg):
     NOW. Both the mounting tab and the plate tab read it, before their widgets, so neither ever uses the Ø or the
     radius of a previous band, feed or waveguide (the mounting tab comes first in the page: it used to get the plate
     of the previous run → "below cutoff" at 24 GHz after two quick band changes, Ivan 2026-12-03)."""
-    from feedlab.waveguide import RECT_WG as _rw
+    from feedlab_core.waveguide import RECT_WG as _rw
     dc0 = float(round(2 * geo.r_input, 3))
     if S.get("plate_w_dcirc_src") != dc0:
         if S.get("plate_w_dcirc_src") is not None or "plate_w_dcirc" not in S:   # None: a project's Ø stays
             S["plate_w_dcirc"] = dc0
         S["plate_w_dcirc_src"] = dc0
-    rr0 = float(round(min(2.0, 0.08 * _rw[wg].a_mm), 2)) if wg in _rw else 0.0
+    # corner radius: 8 % of the WR's a, never below the smallest end mill of the band (feedlab_core.plate.machining)
+    rr0 = float(round(max(min(2.0, 0.08 * _rw[wg].a_mm), plate.machining(S.f_ghz)["tool_r"]), 2)) if wg in _rw else 0.0
     if S.get("plate_w_rr_wg") != wg or "plate_w_rr" not in S:
         S["plate_w_rr"], S["plate_w_rr_wg"] = rr0, wg
     rf = ("H" if S.get("plate_w_pol") == "Orizzontale" else "V", float(S["plate_w_dcirc"]),
           float(S["plate_w_rr"]), bool(S.get("plate_w_opt", True)))
     S["plate_rf"] = rf
+    _plate_joint_find(geo, wg, rf)
     return rf
+
+
+def _plate_joint_find(geo, wg, rf):
+    """The plate sized together with this feed by openEMS («Piastrina ottimizzata con il feed» in the openEMS tab):
+    the newest finished job for this feed, band, guide and standard plate goes to S["plate_joint"], which the plate
+    tab, drawing, STEP and the openEMS stack use (project.plate_joint checks that it fits). A project opened on
+    another PC keeps the one saved in it."""
+    from feedlab_core.waveguide import RECT_WG as _rw
+    if wg not in _rw:
+        return
+    n_st, build = _projmod.plate_steps(S)
+    try:
+        std = plate.design_plate(S.f_ghz, wg, rf[1], rf[0], rf[2], rf[3], steps=n_st, build=build,
+                                 spigot_h=_projmod.plate_spigot(S, S.f_ghz))
+    except Exception:
+        return
+    body = round(_projmod.plate_body_min(S, S.f_ghz), 3)
+    sig = _projmod.joint_sig(S, S.f_ghz)
+    try:
+        jobs = openems_local.plate_opt_jobs(geo.kind, S.f_ghz, geo.params, openems_sim.plate_payload(std))
+    except Exception:
+        jobs = []
+    jobs = [j for j in jobs if abs(float((j.get("params") or {}).get("body_min") or 0.0) - body) < 1e-3]
+    if jobs:
+        j = jobs[0]
+        S["plate_joint"] = {"a": float(j["a"]), "thickness": float(j["thickness"]), "s11_f0_db": float(j["s11_f0_db"]),
+                            "std_s11_f0_db": float(j["std_s11_f0_db"]), "sig": sig, "label": j.get("label"),
+                            "cells_per_lambda": j.get("cells_per_lambda"), "runs": len(j.get("runs") or []),
+                            **({"sections": j["sections"]} if j.get("sections") else {})}
 
 
 def _plate_rf_sync(geo):
@@ -286,7 +334,7 @@ def _plate_rf_sync(geo):
     previous band (check 1.0.4)."""
     wg = S.get("wr_wg")
     if wg and not isinstance(geo, geometry.RectHornGeometry):
-        from feedlab.waveguide import RECT_WG as _rw
+        from feedlab_core.waveguide import RECT_WG as _rw
         if wg in _rw:
             _plate_rf_now(geo, wg)
 
@@ -422,7 +470,7 @@ def _grid_mesh(X, Y, Z, C, **kw):
 
     Ivan, 2026-12-04 (1.0.3 on Windows): the 3D lobe and the illuminated dish were empty (only the colour bar and
     the legend), the meshes of the feed were fine. go.Surface goes through a different WebGL renderer than Mesh3d;
-    in FeedLab's window (WebView2) it drew nothing, and the whole scene with it. Same grid, two triangles per cell,
+    in mm-FeedLab's window (WebView2) it drew nothing, and the whole scene with it. Same grid, two triangles per cell,
     colour from `C` (intensity); the 3D views that always worked use only Mesh3d and lines."""
     X, Y, Z, C = (np.asarray(a, dtype=float) for a in (X, Y, Z, C))
     nr, nc = X.shape
@@ -466,7 +514,7 @@ def model3d_fig(geo, cut: bool):
             v = None
     if v is None:
         v, f = cad.profile_mesh(geo, n_phi=64, cut_deg=90 if cut else 0)
-    from feedlab import view3d
+    from feedlab_core import view3d
     fig = go.Figure(go.Mesh3d(x=v[:, 0], y=v[:, 1], z=v[:, 2], i=f[:, 0], j=f[:, 1], k=f[:, 2],
                               **view3d.surface(v, f, materials.color(S.get("material", "")), (1.25, 1.25, 0.9))))
     e = view3d.edge_trace(v, f)
@@ -509,6 +557,76 @@ def _cnc_thumb_png(polys: tuple, color: str, selected: bool) -> bytes:
     return buf.getvalue()
 
 
+def _fast_ok(geo) -> bool:
+    """the fast mode-matching model applies: the round feeds listed in MODEMATCH_OK, and an imported feed without
+    chokes, rings or slots (its bore is all the model sees)"""
+    if geo.kind == STEP_KIND:
+        from feedlab_core import step_import
+        return not step_import.has_rings(geo)
+    return geo.kind in geometry.MODEMATCH_OK
+
+
+def _step_import_tab():
+    """Progetto feed with «Feed importato da file STEP»: import the file, turn it round if needed, show the section and
+    the main dimensions. The feed is then analysed like the others (Simulazione, Lobo 3D, Sistema parabola + feed,
+    openEMS); it has no design rule, so there is nothing to edit here and the Laboratorio is not offered."""
+    from feedlab_core import step_import
+    st.caption("Importa un feed disegnato con un programma CAD (file .stp / .step) per analizzarlo come i feed di "
+               "mm-FeedLab: S11, diagramma di irradiazione, sistema parabola + feed e soprattutto la simulazione "
+               "openEMS a 100 celle/λ. Il feed deve essere di rivoluzione (guida circolare, coni, gradini, choke, "
+               "corrugazioni assiali) con l'ingresso in guida circolare aperta. Le unità del file diventano mm.")
+    up = st.file_uploader("Importa il file STEP del feed", type=["stp", "step"], key="step_up")
+    ov = S.overrides.setdefault(STEP_KIND, {})
+    if up is not None:
+        sha = step_import.register(up.getvalue(), up.name)
+        if ov.get("step") != sha:                    # a new file: its own orientation
+            ov.clear()
+            ov["step"] = sha
+            S.pop("step_invert", None)
+            for k_ in ("pdf", "step", "stl"):
+                S.pop(k_, None)
+    sha = ov.get("step")
+    if sha not in step_import.REGISTRY:
+        _need()
+        st.info(i18n.tr("Importa un file .stp / .step per continuare."))
+        raise _Skip
+    try:
+        auto = step_import.load(sha, S.f_ghz or 24.048, None)
+    except step_import.StepImportError as e:
+        st.error("❌ " + _T(e.msg, **e.fmt))
+        raise _Skip
+    inv = st.checkbox("Inverti ingresso e apertura", key="step_invert", value=ov.get("flip") is not None,
+                      help="mm-FeedLab mette l'ingresso dalla parte della guida più stretta. Se il disegno qui sotto "
+                           "ha la bocca dalla parte sbagliata, spunta questa casella.")
+    want = (not auto.flipped) if inv else None
+    if ov.get("flip") != want:
+        ov["flip"] = want
+        st.rerun()
+    _need()
+    sf = step_import.load(sha, S.f_ghz, ov.get("flip"))
+    geo = sf.geo
+    lam = geo.lam
+    st.success(_T("Feed importato: {name}", name=sf.name))
+    m = st.columns(4)
+    m[0].metric(i18n.tr("Ø ingresso"), f"{2 * geo.r_input:.3f} mm")
+    m[1].metric(i18n.tr("Ø apertura"), f"{2 * geo.r_aperture:.3f} mm")
+    m[2].metric(i18n.tr("Lunghezza"), f"{geo.length:.3f} mm")
+    m[3].metric(i18n.tr("Ø ingombro"), f"{geo.blockage_diameter():.3f} mm")
+    if not step_import.cutoff_ok(geo):
+        st.error(_T("❌ La guida d'ingresso (Ø {d:.3f} mm) è sotto il taglio del TE11 a {f:g} GHz (serve almeno "
+                    "Ø {dmin:.3f} mm): il feed non si può alimentare a questa frequenza.", d=2 * geo.r_input,
+                    f=S.f_ghz, dmin=1.8412 * lam / math.pi))
+    for msg, kw in sf.notes:
+        st.caption("• " + _T(msg, **kw))
+    fig = section_fig(geo)
+    if fig:
+        st.plotly_chart(fig, width="stretch")
+    st.caption("Il modello rapido (Simulazione & S11, Lobo 3D) segue solo la parete interna: guida, coni e gradini. "
+               "Choke e corrugazioni contano solo nella simulazione openEMS, che usa il profilo completo del file.")
+    st.info(i18n.tr("Prossimo passo: scheda 🖥️ Full-wave openEMS per la simulazione a 100 celle/λ."))
+    raise _Skip
+
+
 def section_fig(geo):
     if isinstance(geo, geometry.RectHornGeometry):
         return None
@@ -538,7 +656,8 @@ def section_fig(geo):
     fig.update_xaxes(range=[-R_all * 1.111, R_all * 1.111], constrain="domain", title_text="x (mm)", row=1, col=2)
     fig.update_yaxes(range=[-R_all * 1.111, R_all * 1.111], scaleanchor="x2", scaleratio=1, constrain="domain", title_text="y (mm)",
                      row=1, col=2)
-    fig.update_layout(height=height, title=f"Sezione assiale · parete {t:.2f} mm", margin=dict(t=60, b=10, l=10, r=10),
+    fig.update_layout(height=height, title=(i18n.tr("Sezione assiale · feed importato da file STEP") if geo.kind == STEP_KIND
+                                            else f"Sezione assiale · parete {t:.2f} mm"), margin=dict(t=60, b=10, l=10, r=10),
                       hovermode="closest")
     return fig
 
@@ -885,7 +1004,7 @@ def _diag_dialog():
                "dish_fD": round(S.dish.fD, 3) if S.get("dish") else None, "dish_D_mm": getattr(S.get("dish"), "D_mm", None)}
     txt = _diag.report(_design)
     st.markdown("Copia questo testo (icona 📋 in alto a destra nel riquadro) e incollalo nella segnalazione su GitHub "
-                "o in una e-mail: aiuta a capire subito il problema. FeedLab non invia nulla da solo.")
+                "o in una e-mail: aiuta a capire subito il problema. mm-FeedLab non invia nulla da solo.")
     _st.code(txt, language=None, height=360)
     c1, c2, c3 = st.columns(3)
     c1.download_button("💾 Salva come file", txt.encode("utf-8"), file_name=f"FeedLab_{feedlab.__version__}_{'diagnostics' if i18n.get_lang() == 'en' else 'diagnostica'}.txt",
@@ -899,19 +1018,62 @@ def _diag_dialog():
     st.caption(_T("File di log: {p}", p=_diag.log_path()))
 
 
+def _band_guard():
+    """The band is chosen once, with the dish, in the guided procedure and belongs to the whole project: once a feed
+    is being designed, a band or frequency changed in the sidebar is refused and put back, with a notice under the
+    menu (Ivan, 2026-12-05: «cambio banda non ammesso, per cambiare riparti dalla procedura guidata»). Runs before
+    the band widgets exist, so their value can still be put back in this run."""
+    last = S.get("band_last")                    # band and frequency of the previous run
+    if not (S.get("feed_kind") and last and last[0]):    # no band yet: the first choice is always free
+        return
+    now = (S.get("band_sel"), S.get("f_other") if S.get("band_sel") == "Altra frequenza…" else None)
+    if now != last:
+        S["band_sel"] = last[0]
+        if last[1] is not None:
+            S["f_other"] = last[1]
+        S["band_refused"] = True
+
+
+def _restart_wizard():
+    """«Riparti dalla procedura guidata»: the project lets go of its feed, so the band can be chosen again."""
+    S.feed_kind = None
+    S["cands"] = None
+    S.pop("proj_loaded", None)
+    S.pop("band_last", None)
+    S.pop("band_refused", None)
+    S["to_wizard"] = S.get("to_wizard", 0) + 1     # the page goes back to the first tab
+
+
+_band_guard()
+
+
 with st.sidebar:
-    st.title(f"📡 FeedLab {feedlab.__version__}")
-    st.subheader("Laboratorio di Progettazione di feed/illuminatori a microonde")
+    st.title(f"📡 mm-FeedLab {feedlab.__version__}")
+    # program line + "for millimetre-wave bands" right under it, same block (Ivan, 2026-12-05)
+    st.markdown(f'<div style="font-size:1.1rem; font-weight:600; line-height:1.35; margin:0 0 0.5rem">'
+                f'{html.escape(i18n.tr("Feed/Illuminatori Design LAB"))}<br>'
+                f'<span style="font-size:0.95rem">{html.escape(i18n.tr("per bande millimetriche"))}</span></div>',
+                unsafe_allow_html=True)
     st.caption("10–241 GHz · Software progettato da Ivan IZ0JNY")
     _bands = list(BANDS) + ["Altra frequenza…"]
     band = st.selectbox("Banda", _bands, index=None, placeholder="Seleziona frequenza", key="band_sel")
     if band is None:
         S.f_ghz = None
     elif band == "Altra frequenza…":
-        S.f_ghz = st.number_input("Frequenza (GHz)", 10.0, 260.0, float(S.get("f_other") or 10.368), 0.001,
+        S.f_ghz = st.number_input("Frequenza (GHz)", feedlab.F_MIN_GHZ, feedlab.F_MAX_GHZ, float(S.get("f_other") or 24.048), 0.001,
                                   format="%.3f", key="f_other")
     else:
         S.f_ghz = BANDS[band]
+    S["band_last"] = (S.get("band_sel"), S.get("f_other") if S.get("band_sel") == "Altra frequenza…" else None)
+    if S.get("band_refused"):                    # stays until «Riparti», so the button stays at hand
+        st.warning(_T("Cambio banda non ammesso: la frequenza resta {f:g} GHz per tutto il progetto. Per cambiarla "
+                      "riparti dalla procedura guidata.", f=S.f_ghz))
+        st.button("🧭 Riparti dalla procedura guidata", key="restart_wizard", on_click=_restart_wizard, width="stretch",
+                  help="il feed scelto viene lasciato: scegli di nuovo banda, parabola e feed")
+    if S.get("to_wizard"):                       # one click on the first tab, once per «Riparti»
+        _components.html(f"<script>/* {S['to_wizard']} */ const t = window.parent.document.querySelector("
+                         "'[data-testid=\"stTabs\"] [role=\"tab\"]'); if (t) t.click();</script>", height=0)
+        S.pop("to_wizard")
     _of = S.get("overrides_f")
     if S.f_ghz and _of and abs(S.f_ghz - _of) > 0.005 * _of:
         # another band: the dimensions of the old one (an opened project, the user's edits) never stay with the new
@@ -938,7 +1100,7 @@ with st.sidebar:
         S.pop("proj_loaded", None)
     if S.f_ghz:
         S["overrides_f"] = S.f_ghz
-    if S.f_ghz and S.get("feed_kind") and S.feed_kind not in geometry.feeds_for(S.f_ghz):
+    if S.f_ghz and S.get("feed_kind") and S.feed_kind not in (*geometry.feeds_for(S.f_ghz), STEP_KIND):
         # 241 GHz offers only the W2IMU family and the Skobelev (Ivan, 2026-12-05): another feed is dropped
         st.warning(_T("A {f:g} GHz per ora solo W2IMU e Skobelev: scegli di nuovo il tipo di feed.", f=S.f_ghz))
         S.feed_kind = None
@@ -950,7 +1112,7 @@ with st.sidebar:
         st.markdown(f"**Parabola:** {'offset' if d.kind == 'offset' else 'prime focus'} · D {d.D_mm:.0f} mm · "
                     f"f/D{' eq.' if d.kind == 'offset' else ''} {d.fD:.3f} · apertura {d.opening_deg:.1f}°")
     if S.feed_kind:
-        st.markdown(f"**Feed:** {geometry.FEED_TYPES[S.feed_kind]}")
+        st.markdown(f"**Feed:** {geometry.feed_name(S.feed_kind)}")
     if S.get("proj_loaded"):                         # where the dimensions come from, always visible
         st.info(_T("📂 Quote dal progetto aperto ({name}, {f:g} GHz). Cambiando banda il feed viene riprogettato "
                    "per la nuova frequenza.", name=S["proj_loaded"]["name"], f=S["proj_loaded"]["f"]))
@@ -976,8 +1138,8 @@ with st.sidebar:
     geometry.MOUNT.update({"wg": None, "system": "metric", "pol": "V", "plate_screw": None, "plate_t": None},
                           **(S.get("mount_cfg") or {}))
     # base of the feed: round disc or square like the waveguide flange (WR-90, WR-75, WR-42… have square flanges)
-    from feedlab import flanges as _fl
-    from feedlab.waveguide import suggest_rect_wg as _sug
+    from feedlab_core import flanges as _fl
+    from feedlab_core.waveguide import suggest_rect_wg as _sug
     # rectangular waveguide the feed is screwed to (through the λ/4 plate): the usual ones for the band
     # (10 GHz WR-90 or WR-75, 24 GHz WR-42, 47 GHz WR-22 or WR-19 …). It drives the matching plate, the flange
     # drilling and the square base.
@@ -1032,8 +1194,8 @@ with st.sidebar:
             S.pop(k, None)
     st.divider()
     if os.environ.get("FEEDLAB_DESKTOP") == "browser":
-        if st.button("⏻ Chiudi FeedLab", help="ferma il programma (le simulazioni openEMS in corso continuano)"):
-            st.write("FeedLab chiuso: puoi chiudere questa scheda del browser.")
+        if st.button("⏻ Chiudi mm-FeedLab", help="ferma il programma (le simulazioni openEMS in corso continuano)"):
+            st.write("mm-FeedLab chiuso: puoi chiudere questa scheda del browser.")
             os._exit(0)
     st.caption(f"Versione {feedlab.__version__}{' BETA TEST' if _bst['beta'] else ''} · © Ivan De Cesaris IZ0JNY")
     st.selectbox("Lingua / Language", list(i18n.LANGS), key="lang", format_func=lambda k: i18n.LANGS[k],
@@ -1044,7 +1206,7 @@ with st.sidebar:
         from feedlab import updates as _updates
         _u = _updates.check(feedlab.__version__, i18n.get_lang())
         if _u:
-            st.markdown(_T("**FeedLab {new}** è disponibile (stai usando la {cur}).", new=_u["version"],
+            st.markdown(_T("**mm-FeedLab {new}** è disponibile (stai usando la {cur}).", new=_u["version"],
                            cur=feedlab.__version__))
             st.link_button("⬇️ Scarica la nuova versione", _u["url"])
         elif _updates.LAST_ERROR:
@@ -1119,7 +1281,7 @@ def _project_snapshot():
 
 
 def _autosave_project():
-    """Keep the open design as a project file for EMELab (it reads it: 📥 Prendi da FeedLab), without slowing
+    """Keep the open design as a project file for EMELab (it reads it: 📥 Prendi da mm-FeedLab), without slowing
     the interface: rebuilt in the background only when the inputs change."""
     if _missing():
         return
@@ -1129,7 +1291,7 @@ def _autosave_project():
         return
     S["_proj_auto_key"] = key
     import threading
-    from feedlab import project as _project
+    from feedlab_core import project as _project
     try:
         geo = current_geometry()
         fdd = _fd_design()
@@ -1149,8 +1311,12 @@ _autosave_project()
 
 def _apply_project(p: dict):
     """Open a project file: restore dish, band, feed, dimensions, material, illumination and mounting."""
-    from feedlab import project as _project
-    from feedlab.waveguide import suggest_rect_wg as _sug
+    from feedlab_core import project as _project
+    from feedlab_core.waveguide import suggest_rect_wg as _sug
+    _f = float(p.get("inputs", {}).get("f_ghz") or 0)
+    if not feedlab.F_MIN_GHZ <= _f <= feedlab.F_MAX_GHZ:      # e.g. a 5.76 GHz project: nothing is changed
+        raise ValueError(_T("progetto a {f:g} GHz: fuori dalle bande di mm-FeedLab "
+                            "(i progetti a 1.3, 2.4, 3.4 e 5.7 GHz si aprono con FeedLab cm)", f=_f))
     _project.apply(S, p)             # clean session first; also maps a feed type no longer in the list to its base type
     i = p["inputs"]
     f = float(i["f_ghz"])
@@ -1159,6 +1325,7 @@ def _apply_project(p: dict):
     if lab is None:
         S["f_other"] = f
     S["overrides_f"] = f                 # the project's dimensions belong to its frequency (see the band change)
+    S.pop("band_last", None)             # an opened project brings its own band: not a refused change
     S["proj_loaded"] = {"name": i.get("feed_name") or i["feed_kind"], "f": f}
     S.pop("band_reset", None)
     S["material_sel"] = i.get("material") or DEFAULT_MATERIAL
@@ -1282,7 +1449,7 @@ with tabs[0]:
                 st.info(dish.note)
     _prio_k = "gt" if "G/T" in prio else "rx" if "RX" in prio else "gain"
     if dish is not None:
-        from feedlab import illumination as _illum
+        from feedlab_core import illumination as _illum
         _ill = _illum.setting(dish.fD, _prio_k, ill_taper if ill_mode == "taper" else None)
         # the feed follows the illumination at once: every tab builds it for this f/D
         if abs(float(S.get("fd_design") or 0) - _ill["fD_design"]) > 1e-6:
@@ -1378,11 +1545,14 @@ with tabs[0]:
 with tabs[1], contextlib.suppress(_Skip):
     st.header("Progetto del feed")
     kinds = sorted(geometry.feeds_for(S.f_ghz), key=lambda k: i18n.tr(geometry.FEED_TYPES[k]).lower())   # alphabetical
+    kinds.append(STEP_KIND)                          # «Feed importato da file STEP» always last
     _kind = st.selectbox("Tipo di feed", kinds, index=kinds.index(S.feed_kind) if S.feed_kind in kinds else None,
-                         placeholder="Seleziona tipo di feed", format_func=lambda k: geometry.FEED_TYPES[k])
+                         placeholder="Seleziona tipo di feed", format_func=geometry.feed_name)
     if _kind is not None and _kind != S.feed_kind:   # rerun so the sidebar summary shows the new feed at once
         S.feed_kind = _kind
         st.rerun()
+    if S.feed_kind == STEP_KIND:
+        _step_import_tab()                           # raises _Skip: nothing below is for an imported feed
     _need()
     if S.feed_kind in geometry.RECT_KINDS:
         st.caption("Opzioni di lavorazione CNC dell'esterno (profilo semplificato, raccordi) non disponibili per questo feed.")
@@ -1530,7 +1700,7 @@ with tabs[1], contextlib.suppress(_Skip):
             if f"in_{S.feed_kind}_{k}" not in S:   # set through the state (not value=): the browser shows the new
                 S[f"in_{S.feed_kind}_{k}"] = float(round(v, 4))   # value after a band change or «Ripristina»
             nv = st.number_input(lab, format="%.4f", key=f"in_{S.feed_kind}_{k}",
-                                 help="angolo del cono: cambiandolo FeedLab ricalcola la lunghezza del cono "
+                                 help="angolo del cono: cambiandolo mm-FeedLab ricalcola la lunghezza del cono "
                                       "(i diametri restano)" if k.endswith("_deg") else
                                  ("lunghezza della guida circolare d'ingresso: allungala se vuoi un feed più lungo; "
                                   "nella guida circolare viaggia solo il TE11, le prestazioni non cambiano"
@@ -1610,17 +1780,242 @@ with tabs[1], contextlib.suppress(_Skip):
             with st.expander("Dati della regola di progetto"):
                 st.text(str(geo.design))
 
+# ---------------------------------------------------------------- dish + feed system (real losses, G/T)
+@st.cache_data(show_spinner=False, max_entries=4)
+def _scan_points(data: bytes, name: str):
+    from feedlab import dish_scan as _sc
+    return _sc.read_points(data, name)
+
+
+@st.cache_data(show_spinner=False, max_entries=4)
+def _scan_fit(data: bytes, name: str, unit: str):
+    from feedlab import dish_scan as _sc
+    return _sc.fit(_scan_points(data, name) * _sc.UNITS[unit])
+
+
+_SCAN_RINGS = ("centro", "zona intermedia", "bordo")
+_SCAN_SECTORS = ("+x", "+y", "−x", "−y")
+
+
+def _dish_scan(dish):
+    """Scan of the real dish (every band, Ivan 2026-12-06): best-fit paraboloid (prime focus or offset), f/D,
+    focus, surface RMS and Ruze loss, rotatable 3D view coloured with the error. No dish simulation."""
+    from feedlab import dish_scan as _sc
+    st.markdown("#### 📡 " + i18n.tr("Scan della parabola reale"))
+    up = st.file_uploader("Importa lo scan della parabola", type=list(_sc.FORMATS), key="scan_file",
+                          help="nuvola di punti della superficie misurata con scanner 3D, laser o braccio di misura: "
+                               "STL, PLY, OBJ oppure testo XYZ/CSV/TXT/ASC/PTS con tre numeri per riga (x y z). "
+                               "Solo la superficie riflettente: togli supporti e braccio del feed")
+    if up is None:
+        st.caption("Dallo scan: il paraboloide che meglio si adatta ai punti (anche offset), f/D reale, posizione "
+                   "del fuoco, errore RMS della superficie e perdita di Ruze, con la mappa 3D delle imperfezioni.")
+        return None
+    data = up.getvalue()
+    try:
+        pts = _scan_points(data, up.name)
+    except _sc.ScanError as e:
+        st.error(i18n.tr(str(e)))
+        return None
+    units = list(_sc.UNITS)
+    c1, c2, c3 = st.columns(3, vertical_alignment="bottom")
+    unit = c1.selectbox("Unità del file", units, index=units.index(_sc.guess_unit(pts)),
+                        key=f"scan_unit_{up.file_id}", help="proposta dalla grandezza della parabola: controllala")
+    try:
+        with st.spinner("Adattamento del paraboloide ai punti…"):
+            sf = _scan_fit(data, up.name, unit)
+    except _sc.ScanError as e:
+        st.error(i18n.tr(str(e)))
+        return None
+    use = c2.toggle("Usa lo scan nel sistema parabola + feed", True, key="scan_use",
+                    help="diametro, f/D e RMS dello scan al posto dei valori della parabola scelta")
+    vu = c3.radio("Scala dei colori", ["µm", "mm"], horizontal=True, key="scan_unit_view")
+    raw = sf
+    cell = round(sf.D_mm / 60, 1)
+    if st.toggle(_T("Togli il rumore dello scanner (media su celle di {c:g} mm)", c=cell), True, key="scan_smooth",
+                 help="il rumore di misura dei punti non è un difetto della parabola: la media locale lo toglie e "
+                      "lascia le deformazioni vere (bozze, avvallamenti, bordi piegati)"):
+        sf = sf.smoothed(cell)
+    lam = wavelength_mm(S.f_ghz)
+    m = st.columns(6)
+    m[0].metric("Diametro (proiettato)", f"{sf.D_mm:.{0 if sf.D_mm >= 1000 else 1}f} mm")   # 4 digits + decimal: cut
+    m[1].metric("Fuoco f", f"{sf.f_mm:.{0 if sf.f_mm >= 1000 else 1}f} mm")
+    m[2].metric("f/D equivalente" if sf.kind == "offset" else "f/D", f"{sf.fD:.3f}")
+    m[3].metric("Errore RMS", f"{1000 * sf.rms_hpl_mm:.0f} µm",
+                help="errore di mezzo cammino (Ruze): errore normale × cos(ψ/2), pesato sull'area dell'apertura")
+    m[4].metric(_T("Ruze @ {f:g} GHz", f=S.f_ghz), f"{sf.ruze_db(S.f_ghz):.2f} dB")
+    m[5].metric("Picco", f"{1000 * sf.peak_mm:.0f} µm", help="errore normale più grande tra i punti tenuti")
+    st.caption(_T("{t}: {n} punti, {u} usati ({o} scartati oltre 4σ). Parabola scelta: D {dn:.0f} mm, f/D {fn:.3f}. "
+                  "RMS = λ/{l:.0f}; senza la media locale {r0:.0f} µm. Errore RMS normale {rn:.0f} µm, assiale {ra:.0f} µm, "
+                  "profondità {d:.1f} mm.",
+                  t=i18n.tr("Parabola offset" if sf.kind == "offset" else "Parabola prime focus"),
+                  n=f"{sf.n_points:,}".replace(",", "."), u=f"{sf.n_used:,}".replace(",", "."),
+                  o=sf.n_points - sf.n_used, dn=dish.D_mm, fn=dish.fD, l=lam / max(sf.rms_hpl_mm, 1e-9),
+                  r0=1000 * raw.rms_hpl_mm, rn=1000 * sf.rms_normal_mm, ra=1000 * sf.rms_axial_mm, d=sf.depth_mm))
+    fx, fy, fz = sf.focus
+    if sf.kind == "offset":
+        st.info(_T("📍 Dove mettere il feed: fuoco a x {x:.1f}, y {y:.1f}, z {z:.1f} mm nelle coordinate dello scan; "
+                   "{lo:.1f} mm dal bordo vicino all'asse e {hi:.1f} mm dal bordo lontano. Asse del feed inclinato di "
+                   "{t:.1f}° rispetto all'asse del paraboloide (verso il centro della parabola); il paraboloide "
+                   "completo avrebbe il vertice a {h:.1f} mm dal bordo vicino.", x=fx, y=fy, z=fz, lo=sf.focus_to_rim_low_mm,
+                   hi=sf.focus_to_rim_high_mm, t=sf.feed_tilt_deg, h=sf.H_mm - sf.D_mm / 2))
+    else:
+        st.info(_T("📍 Dove mettere il feed: fuoco a x {x:.1f}, y {y:.1f}, z {z:.1f} mm nelle coordinate dello scan, "
+                   "{f:.1f} mm dal vertice lungo l'asse e {r:.1f} mm dal bordo.", x=fx, y=fy, z=fz, f=sf.f_mm,
+                   r=sf.focus_to_rim_high_mm))
+    ex = st.select_slider("Esagera le imperfezioni nel disegno", [0, 10, 30, 100, 300, 1000], 0, key="scan_exag",
+                          format_func=lambda v: i18n.tr("forma vera") if v == 0 else f"× {v}",
+                          help="solo il disegno: lo scostamento dal paraboloide ideale moltiplicato, per vederne la forma")
+    st.plotly_chart(_sc.figure(sf, S.f_ghz, vu, float(ex)), width="stretch")
+    _zoom_hint()
+    k = 1000.0 if vu == "µm" else 1.0
+    ruze_db = sf.ruze_db(S.f_ghz)                     # Ruze in dB goes with rms²: each zone takes its share
+    rows = [{"Zona": f"{i18n.tr(_SCAN_RINGS[z['ring']])} {_SCAN_SECTORS[z['sector']]}",
+             "Area (%)": f"{100 * z['area']:.0f}", _T("RMS ({u})", u=vu): f"{k * z['rms_mm']:.{0 if vu == 'µm' else 3}f}",
+             _T("Media ({u})", u=vu): f"{k * z['mean_mm'] + 0.0:+.{0 if vu == 'µm' else 3}f}".replace("-0", "0")
+             if abs(k * z['mean_mm']) < (0.5 if vu == 'µm' else 0.0005) else f"{k * z['mean_mm']:+.{0 if vu == 'µm' else 3}f}",
+             "Peso sulla perdita di Ruze (%)": f"{100 * z['share']:.0f}",
+             "dB": f"{z['share'] * ruze_db:.3f}"}
+            for z in sf.zones(S.f_ghz)[:6]]
+    st.markdown("**" + i18n.tr("Zone che pesano di più sulla perdita di Ruze") + "**")
+    st.dataframe(rows, hide_index=True, width="stretch")
+    st.caption(_T("Anelli attorno al centro dell'apertura, settori come gli assi del disegno{o}. Media positiva: "
+                  "superficie spostata verso il fuoco. Una zona con media grande e RMS piccolo è deformata in blocco "
+                  "(da raddrizzare o spessorare), una con RMS grande è irregolare.",
+                  o=i18n.tr(" (+x: bordo lontano dall'asse, −x: bordo vicino)") if sf.kind == "offset" else ""))
+    return sf if use else None
+
+
+def _ds_scan_min():
+    from feedlab import dish_scan as _sc
+    return _sc.MIN_BAND_GHZ
+
+
+@_fragment
+def _system_budget(geo, pat, dish, s11_now):
+    """Whole system at the band: feed pattern on the dish, blockage, surface, real wall losses of feed and guide,
+    mismatch, noise and G/T. Prime focus, offset or Cassegrain."""
+    from feedlab import dish_system as _ds
+    lam = wavelength_mm(S.f_ghz)
+    is_rect = isinstance(geo, geometry.RectHornGeometry)
+    scan = _dish_scan(dish) if S.f_ghz >= _ds_scan_min() else None
+    if scan is not None:
+        dish = wizard.Dish(scan.kind, scan.D_mm, scan.fD, scan.f_mm, note="scan")
+        st.markdown("#### 🛰️ " + i18n.tr("Sistema con la parabola dello scan"))
+    cfg_opts = ["Prime focus", "Offset", "Cassegrain"]
+    c1, c2, c3, c4 = st.columns(4)
+    cfg = c1.selectbox("Configurazione", cfg_opts, index=1 if dish.kind == "offset" else 0,
+                       key="sys_cfg" if scan is None else f"sys_cfg_scan_{scan.kind}",
+                       help="Cassegrain: il feed guarda il subriflettore e l'f/D della parabola scelta va inteso come "
+                            "f/D equivalente visto dal feed")
+    fin = c2.selectbox("Finitura interna", list(_ds.FINISHES), key="sys_finish",
+                       help="rugosità della superficie interna di feed e guida (Rq ≈ 1.25 Ra): a onde millimetriche "
+                            "pesa quanto il materiale")
+    wall = _ds.wall_for(S.material, fin)
+    if wall.plating:
+        t_pl = c3.number_input(_T("Spessore {p} (µm)", p=wall.plating), 0.05, 50.0, float(wall.plating_um), 0.05,
+                               key=f"sys_plating_{S.material}")
+        wall = _ds.wall_for(S.material, fin, t_pl)
+    else:
+        c3.number_input("Spessore placcatura (µm)", 0.0, 0.0, 0.0, disabled=True, key="sys_plating_none",
+                        help="solo per i materiali argentati o dorati")
+    t_amb = c4.number_input("Temperatura di feed e guida (°C)", -30.0, 60.0, 15.0, 1.0, key="sys_tamb")
+    c1, c2, c3, c4 = st.columns(4)
+    wgs = _ds.suggest_wg(S.f_ghz) or ([S.get("wr_wg")] if S.get("wr_wg") else [])
+    wg_def = S.get("wr_wg") if S.get("wr_wg") in wgs else (wgs[0] if wgs else None)
+    wg = c1.selectbox("Guida verso il preamplificatore", wgs, index=wgs.index(wg_def) if wg_def else None,
+                      key=f"sys_wg_{'_'.join(wgs)}") if wgs else None
+    g_len = c2.number_input("Lunghezza guida (mm)", 0.0, 2000.0, 20.0, 1.0, key="sys_glen",
+                            help="tratto di guida rettangolare tra la flangia del feed e il preamplificatore")
+    if scan is not None:
+        rms = round(scan.rms_hpl_mm, 4)
+        c3.number_input("Errore superficie parabola RMS (mm)", 0.0, 5.0, rms, 0.005, format="%.3f", disabled=True,
+                        key=f"sys_rms_scan_{rms:g}", help="dallo scan della parabola qui sopra")
+    else:
+        rms = c3.number_input("Errore superficie parabola RMS (mm)", 0.0, 5.0, _ds.default_surface_rms_mm(S.f_ghz), 0.005,
+                              format="%.3f", key=f"sys_rms_{S.f_ghz:g}",
+                              help="perdita di Ruze exp(−(4π·rms/λ)²); valore di partenza λ/30: misura la tua parabola")
+    s11 = c4.number_input("S11 del feed (dB)", -60.0, -1.0, float(round(max(min(s11_now, -1.0), -60.0), 1))
+                          if s11_now is not None else -20.0, 0.5, key=f"sys_s11_{S.f_ghz:g}",
+                          help="dalla simulazione rapida qui sopra; metti quello di openEMS o misurato se lo hai")
+    c1, c2, c3, c4 = st.columns(4)
+    el = c1.slider("Elevazione (°)", 5, 90, 30, key="sys_el")
+    nf = c2.number_input("NF ricevitore (dB)", 0.2, 15.0, 1.0, 0.1, key="sys_nf")
+    azen = c3.number_input("Attenuazione zenitale atmosfera (dB)", 0.0, 10.0, _ds.default_zenith_atten_db(S.f_ghz), 0.05,
+                           key=f"sys_azen_{S.f_ghz:g}",
+                           help="valore indicativo per il livello del mare e 7.5 g/m³ di vapore (ITU-R P.676): "
+                                "cresce molto con l'umidità sopra 100 GHz")
+    if cfg == "Cassegrain":
+        blk_mm = c4.number_input("Diametro subriflettore (mm)", 1.0, float(dish.D_mm), round(dish.D_mm / 10, 1), 0.5,
+                                 key=f"sys_sub_{dish.D_mm:g}")
+    else:
+        blk_mm = geo.blockage_diameter() if cfg == "Prime focus" else 0.0
+        c4.metric("Blocco del feed", f"{blk_mm:.1f} mm" if blk_mm else "—")
+    p_ = geo.params
+    rect = (p_["a"], p_["b"], p_["axial_length"]) if is_rect else None
+    secs = () if is_rect else tuple(geo.staircase(lam / 10))
+    kind = {"Prime focus": "prime", "Offset": "offset", "Cassegrain": "cassegrain"}[cfg]
+    args = dict(sections=secs, block_diam_mm=blk_mm, surface_rms_mm=rms, wg=wg, guide_mm=g_len, s11_db=s11,
+                elev_deg=el, zenith_atten_db=azen, t_amb_c=t_amb, nf_db=nf, rect_feed=rect)
+    b = _ds.budget(pat, S.f_ghz, dish.D_mm, dish.fD, kind, wall, **args)
+    names = {"illumination": "Illuminazione", "spillover": "Spillover", "phase": "Fase", "polarization": "Cross-pol",
+             "blockage": "Blocco del subriflettore" if kind == "cassegrain" else "Blocco del feed",
+             "surface": "Superficie (Ruze)", "ohmic": "Perdite ohmiche feed + guida", "mismatch": "Disadattamento (S11)"}
+    rows = [{"Fattore": names[k], "η (%)": f"{100 * v:.1f}", "dB": f"{10 * math.log10(max(v, 1e-12)):.2f}".replace("-0.00", "0.00")}
+            for k, v in b.factors.items()]
+    rows.append({"Fattore": "Totale", "η (%)": f"{100 * b.eta:.1f}", "dB": f"{b.eta_db:.2f}"})
+    c1, c2 = st.columns([2, 3])
+    c1.dataframe(rows, hide_index=True, width="stretch")
+    with c2:
+        m1, m2 = st.columns(2)
+        m1.metric("η del sistema", f"{100 * b.eta:.1f} %")
+        m2.metric("Guadagno", f"{b.gain_dbi:.1f} dBi")
+        m1.metric("T antenna al preamplificatore", f"{b.t_ant:.1f} K")
+        m2.metric("G/T", f"{b.g_over_t:.1f} dB/K")
+        st.caption(_T("T cielo {s:.1f} K · T antenna dal lobo {e:.1f} K · rumore delle perdite +{l:.1f} K · "
+                      "T ricevitore {r:.0f} K → Tsys {t:.1f} K.", s=b.t_sky, e=b.t_ant_ext, l=b.t_loss, r=b.t_rx,
+                      t=b.t_sys))
+    st.caption(_T("Perdite reali ({m}, {f}): feed {fl:.3f} dB (liscio {fl0:.3f} dB), guida {g} {gl:.3f} dB "
+                  "(liscia {gl0:.3f} dB). Profondità di penetrazione δ = {d:.3f} µm, Rq = {rq:.2f} µm → la rugosità "
+                  "moltiplica le perdite per {k:.2f} (al massimo 2).", m=i18n.tr(S.material), f=i18n.tr(fin),
+                  fl=b.feed_loss_db, fl0=b.feed_loss_smooth_db, g=wg or "—", gl=b.guide_loss_db, gl0=b.guide_loss_smooth_db,
+                  d=b.skin_um, rq=wall.rq_um, k=b.k_rough))
+    if wall.plating and wall.plating_um < 3 * _ds.skin_depth_um(wall.plating_sigma, S.f_ghz):
+        st.caption(_T("Placcatura di {t:g} µm più sottile di 3 δ ({d3:.2f} µm): la corrente arriva anche nel metallo "
+                      "sotto ({b}).", t=wall.plating_um, d3=3 * _ds.skin_depth_um(wall.plating_sigma, S.f_ghz),
+                      b=wall.base))
+    # the same system with every finish: what polishing the inside is worth
+    fin_rows = []
+    for f_ in _ds.FINISHES:
+        w_ = _ds.wall_for(S.material, f_, wall.plating_um if wall.plating else None)
+        bf = _ds.budget(pat, S.f_ghz, dish.D_mm, dish.fD, kind, w_, **args)
+        fin_rows.append({"Finitura interna": f_, "Perdite feed + guida (dB)": f"{bf.feed_loss_db + bf.guide_loss_db:.3f}",
+                         "Rumore aggiunto (K)": f"{bf.t_loss:.1f}", "G/T (dB/K)": f"{bf.g_over_t:.2f}"})
+    with st.expander("Confronto delle finiture interne"):
+        st.dataframe(fin_rows, hide_index=True, width="stretch")
+    st.caption("Modello: efficienze dal lobo del feed (W1GHZ), Ruze per la superficie, perdite ohmiche con "
+               "rugosità di Hammerstad e placcatura a due strati, rumore del lobo con cielo e terreno (W1GHZ 2014). "
+               "Diffrazione al bordo e supporti esclusi.")
+
+
 # ---------------------------------------------------------------- 3 simulation
 with tabs[3], contextlib.suppress(_Skip):
     _need()
     st.header("Simulazione rapida: S11, contenuto modale, lobo, efficienza")
+    openems_why.render_short(st)             # fast-model values: check the final design with openEMS
     geo = current_geometry()
     is_rect = isinstance(geo, geometry.RectHornGeometry)
-    if not is_rect and geo.kind not in geometry.MODEMATCH_OK:
-        st.warning("Per i feed con anelli/choke la simulazione rapida non è disponibile (regioni coassiali): "
-                   "usa la scheda **Full-wave openEMS**. Sotto: efficienza attesa dalle simulazioni W1GHZ/WD5AGO.")
-        st.text(str(geo.design))
+    if not is_rect and not _fast_ok(geo):
+        if geo.kind == STEP_KIND:
+            st.warning("Feed importato con choke, anelli o scanalature: la simulazione rapida non è disponibile "
+                       "(regioni coassiali). Usa la scheda **Full-wave openEMS**.")
+        else:
+            st.warning("Per i feed con anelli/choke la simulazione rapida non è disponibile (regioni coassiali): "
+                       "usa la scheda **Full-wave openEMS**. Sotto: efficienza attesa dalle simulazioni W1GHZ/WD5AGO.")
+            st.text(str(geo.design))
     else:
+        if geo.kind == STEP_KIND:
+            st.caption("Feed importato da file STEP: il modello rapido segue la sua parete interna. Per il "
+                       "riferimento usa la scheda Full-wave openEMS (100 celle/λ).")
         c1, c2, c3 = st.columns(3, vertical_alignment="bottom")
         bw = c1.slider("Banda di analisi ± %", 1, 20, 6)
         npts = c2.slider("Punti in frequenza", 5, 41, 15)
@@ -1703,18 +2098,8 @@ with tabs[3], contextlib.suppress(_Skip):
         b3.metric("Primo lobo laterale", f"{beam.first_sidelobe_db:.1f} dB")
         G = reflector.gain_dbi(dish.D_mm, lam, max(here.total, 1e-3))
         st.write(f"Guadagno teorico con questo feed: **{G:.1f} dBi** (reale ≈ {reflector.gain_dbi(dish.D_mm, lam, max(here.total - 0.13, 0.01)):.1f} dBi, −13 punti)")
-        with st.expander("G/T (prime focus, modello W1GHZ 2014)"):
-            el = st.slider("Elevazione (°)", 5, 90, 30)
-            nf = st.number_input("NF ricevitore (dB)", 0.2, 15.0, 1.0)
-            azen = st.number_input("Attenuazione zenitale atmosfera (dB)", 0.0, 5.0, 0.3 if S.f_ghz < 60 else 1.0)
-            tsky = noise.sky_temp(el, azen, f_ghz=S.f_ghz)
-            ta = noise.antenna_temp_prime_focus(pat, dish.fD, el, tsky)
-            st.write(f"T_cielo {tsky:.1f} K · T_antenna {ta:.1f} K · T_rx {noise.receiver_temp(nf):.0f} K → "
-                     f"**G/T = {noise.g_over_t_db(G, ta, noise.receiver_temp(nf)):.1f} dB/K**")
-            st.caption(_T("Tsys = T antenna {a:.1f} K + preamplificatore {r:.1f} K (NF {nf:.2f} dB) = {s:.1f} K. Con 1 dB di "
-                          "NF in più: {s2:.1f} K → G/T {d:+.2f} dB.", a=ta, r=noise.receiver_temp(nf), nf=nf,
-                          s=ta + noise.receiver_temp(nf), s2=ta + noise.receiver_temp(nf + 1),
-                          d=-10 * math.log10((ta + noise.receiver_temp(nf + 1)) / (ta + noise.receiver_temp(nf)))))
+        with st.expander("🛰️ Sistema parabola + feed: perdite reali, efficienza e G/T", expanded=True):
+            _system_budget(geo, pat, dish, None if is_rect else float(mm.s11_db[i0]))
 
 # ---------------------------------------------------------------- 4 lobe 3D
 @_fragment
@@ -1770,7 +2155,7 @@ def _sim_export_section(geo, fname):
     c = st.columns(2)
     c[0].download_button("⬇️ Script openEMS (.zip)", _sim_export.openems_zip(geo, bw, cells, nff, plate=pl_cfg),
                          file_name=f"{fname}_openems.zip", mime="application/zip", key="simx_oems",
-                         help="script Python autonomo (non serve FeedLab): python -u sim_<feed>.py, poi carica "
+                         help="script Python autonomo (non serve mm-FeedLab): python -u sim_<feed>.py, poi carica "
                               "results.json nella scheda 🖥️ Full-wave openEMS")
     c[1].download_button("⬇️ Macro CST (.zip)", _sim_export.cst_zip(geo, bw, cells, nff, name=fname),
                          file_name=f"{fname}_cst.zip", mime="application/zip", key="simx_cst",
@@ -1784,7 +2169,7 @@ with tabs[8], contextlib.suppress(_Skip):
     geo = current_geometry()
     _plate_rf_sync(geo)
     mat = st.text_input("Materiale", f"{S.material}, interno lucidato Ra ≤ {materials.MATERIALS[S.material].rq_um} µm")
-    name = st.text_input("Titolo", geometry.short_title(geometry.FEED_TYPES[geo.kind], S.f_ghz))
+    name = st.text_input("Titolo", geometry.short_title(geometry.feed_name(geo.kind), S.f_ghz))
     _tol_rec = drawing.tolerance_mm(S.f_ghz)
     _tol = st.number_input(_T("Tolleranza generale di lavorazione ± (mm, consigliata {t:g} per {f:g} GHz)", t=_tol_rec, f=S.f_ghz),
                            min_value=0.005, max_value=1.0, value=float(_tol_rec), step=0.005, format="%.3f",
@@ -1801,7 +2186,7 @@ with tabs[8], contextlib.suppress(_Skip):
         _m = geo.mount
         st.success(_T("Foratura della base attiva per la flangia {wg} {name}: {n} fori nel PDF (foglio della flangia), "
                       "nello STEP e nell'STL.", wg=_m.flange.wg, name=_m.flange.name, n=len(_m.feed_holes)))
-    elif not isinstance(geo, geometry.RectHornGeometry):
+    elif not isinstance(geo, geometry.RectHornGeometry) and geo.kind != STEP_KIND:
         st.info(i18n.tr("Base del feed senza fori: scegli lo schema di montaggio nella scheda 🔩 Montaggio, "
                         "poi rigenera STEP/STL."))
     fname = _filenames.pick(st, base.name, "feed")
@@ -1919,7 +2304,7 @@ def _lab_tools(kind, sc, lab_over, objective, _fdd, base, base_vals):
     if kind not in tolerance.TOL_KEYS:
         st.info("L'analisi di tolleranza usa il simulatore rapido a guida circolare: non disponibile per le trombe rettangolari e diagonali.")
     else:
-        st.caption("Ogni quota lavorata varia dentro la sua tolleranza: FeedLab stima come si distribuiscono efficienza, "
+        st.caption("Ogni quota lavorata varia dentro la sua tolleranza: mm-FeedLab stima come si distribuiscono efficienza, "
                    "guadagno, G/T e S11 dei pezzi prodotti (Monte Carlo), quali quote sono critiche e quale tolleranza "
                    "serve davvero a ciascuna. Si analizza il progetto con le quote attuali del laboratorio.")
         c = st.columns(4, vertical_alignment="bottom")
@@ -1997,10 +2382,19 @@ def _lab_tools(kind, sc, lab_over, objective, _fdd, base, base_vals):
             st.write({k: f"{v:.3f} ({100 * (v / base_vals[k] - 1) if base_vals[k] else 0:+.1f}%)" for k, v in over_r.items() if k in base_vals})
             st.button("Applica il progetto robusto", key="rob_apply", on_click=_apply_lab_overrides,
                       args=(kind, over_r, base_vals))
+    if app_mmtol.mmtol.is_mm_band(S.f_ghz):              # 122/134/241 GHz: feed + plate + flange, flange offset
+        with contextlib.suppress(Exception):
+            _plate_rf_sync(current_geometry())
+        app_mmtol.render(S, kind, sc, lab_over, _fdd)
 
 
 with tabs[2], contextlib.suppress(_Skip):
     _need()
+    if S.feed_kind == STEP_KIND:
+        st.header("Laboratorio: varia le quote e guarda cosa cambia")
+        st.info(i18n.tr("Il feed importato da file STEP non ha quote da variare: per cambiarlo modificalo nel programma "
+                        "CAD e importalo di nuovo. Per analizzarlo usa Simulazione & S11 e Full-wave openEMS."))
+        raise _Skip
     st.header("Laboratorio: varia le quote e guarda cosa cambia")
     if "lab_ill_taper" not in S:
         S["lab_ill_taper"] = float(S.get("ill_taper", 10.0))
@@ -2146,7 +2540,7 @@ def _mesh_fig(v, f, title, height=430, eye=(1.4, -1.4, 0.9), far=True, holes=Non
         remap = np.full(len(v), -1)
         remap[used] = np.arange(len(used))
         v, f = v[used], remap[f]
-    from feedlab import view3d
+    from feedlab_core import view3d
     col = materials.color(S.get("material", ""))
     # smooth metal (fine mesh, smooth normals, light from the upper left) and the sharp edges as thin dark lines:
     # flat shading drew the facets of the horn as stripes and the holes were hard to see (Ivan, 2026-12-04)
@@ -2174,7 +2568,7 @@ def _mesh_fig(v, f, title, height=430, eye=(1.4, -1.4, 0.9), far=True, holes=Non
         return _far(fig)
     # camera fitted to the part: 90 % of the frame, whole (frame ≈ 0.9 : 1, half a 1500 px window: on wider
     # screens the frame is wider and the part stays whole, a little narrower than 90 %)
-    from feedlab import view3d
+    from feedlab_core import view3d
     fig.update_layout(height=height, margin=dict(l=0, r=0, t=40, b=0), title=title,
                       # no axes: their titles and ticks lie outside the part and were cut at the frame edge
                       scene=dict(xaxis_visible=False, yaxis_visible=False, zaxis_visible=False))
@@ -2230,7 +2624,7 @@ def _section_card(mounting, scheme, screw=""):
 def _assembly_detail(plv, gfeed, system=None):
     """3D detail of the mating faces: waveguide flange | plate | feed base cut through the holes, with screws,
     threads and hole axes, and the hole-by-hole check that the three parts match."""
-    from feedlab import assembly3d
+    from feedlab_core import assembly3d
     st.subheader("🔍 Dettaglio 3D dell'accoppiamento piastrina – feed")
     st.caption("Flangia della guida, piastrina e base del feed montate e tagliate a metà attraverso i fori. Filettature "
                "dei fori e viti sono disegnate col passo vero: in arancione (viti grigie) quelle che fissano feed e "
@@ -2292,7 +2686,7 @@ def _hole_caption(dia, screw, system, wg=None):
 
 def _production_check(plv, gfeed, system):
     """«Ready for production»: one verdict and, for every point, what was checked or the problem and its fix."""
-    from feedlab import production
+    from feedlab_core import production
     items = production.check(plv, gfeed, i18n.tr, inch=system == "imperial")
     if not items:
         S.pop("production_check", None)
@@ -2357,7 +2751,7 @@ def _quote_files(plv, gfeed) -> dict[str, bytes]:
         mat = i18n.tr(f"{S.material}, interno lucidato Ra ≤ {materials.MATERIALS[S.material].rq_um} µm")
         tt = S.get("tol_table")
         S["pdf"] = drawing.drawing_pdf(gfeed, fbase.with_suffix(".pdf"), mat,
-                                       geometry.short_title(geometry.FEED_TYPES[gfeed.kind], f_),
+                                       geometry.short_title(geometry.feed_name(gfeed.kind), f_),
                                        tolerances=tt[1] if tt and tt[0] == gfeed.kind else None).read_bytes()
     if not S.get("plate_step"):
         S["plate_step"] = Path(plate.export_step(plv, pbase.with_suffix(".step"))).read_bytes()
@@ -2367,19 +2761,43 @@ def _quote_files(plv, gfeed) -> dict[str, bytes]:
             f"{fname}.pdf": S["pdf"], f"{pname}.pdf": S["plate_pdf"]}
 
 
+def _cnc_outputs(pick, geo, base_name, en) -> dict[str, bytes]:
+    """DXF / G-code / advice sheet chosen in Project outputs; the plate is the one drilled in the Assembly tab."""
+    from feedlab_core import cam
+    plv = _QUOTE_PARTS[0] if len(_QUOTE_PARTS) == 3 else None
+    lathe = bool(getattr(geo, "polygons", None))
+    title = geometry.short_title(geometry.feed_name(geo.kind), S.f_ghz)
+    gcode = cam.cut_class(S.material) is not None             # no G-code for printed parts
+    t, m, pl = ("lathe", "mill", "plate") if en else ("tornio", "fresa", "piastrina")
+    out = {}
+    if lathe and pick.get("lathe_dxf"):
+        out[f"{base_name}_{t}.dxf"] = cam.feed_dxf(geo, title)
+    if lathe and gcode and pick.get("lathe_nc"):
+        out[f"{base_name}_{t}.nc"] = cam.feed_gcode(geo, S.material, title).encode("ascii")
+    if plv is not None and pick.get("mill_dxf"):
+        out[f"{base_name}_{pl}_{m}.dxf"] = cam.plate_dxf(plv, title)
+    if plv is not None and gcode and pick.get("mill_nc"):
+        out[f"{base_name}_{pl}_{m}.nc"] = cam.plate_gcode(plv, S.material, title).encode("ascii")
+    if pick.get("cnc_sheet"):
+        out[f"{base_name}_{'cnc_advice' if en else 'cnc_consigli'}.txt"] = cam.advice_text(
+            cam.advice(geo if lathe else None, plv, S.material, S.f_ghz),
+            f"FeedLab - {'CNC machining' if en else 'lavorazione CNC'} - {title}").encode("utf-8")
+    return out
+
+
 _QUOTE_PARTS: list = []        # [plate, feed, screw system] of the Assembly tab, for Project outputs
 
 
 def _quote_section(plv, gfeed):
     """Indicative CNC cost of feed + plate (offline, from the 3D model), the package for a real quote and the
-    online workshops to send it to. Nothing is uploaded by FeedLab (Ivan, 2026-12-04: no service names in the
+    online workshops to send it to. Nothing is uploaded by mm-FeedLab (Ivan, 2026-12-04: no service names in the
     estimate, only suggested sites with their location)."""
-    from feedlab import cnc_services, costing
-    from feedlab import report as _rep
+    from feedlab_core import cnc_services, costing
+    from feedlab_core import report as _rep
     with st.container(border=True):
         st.subheader("💶 Quanto costa farlo? STIMA del prezzo e preventivo")
-        st.caption("Stima calcolata da FeedLab sul modello 3D. Per il prezzo vero carica il pacchetto qui sotto sul sito "
-                   "di un'officina: FeedLab non invia nessun file.")
+        st.caption("Stima calcolata da mm-FeedLab sul modello 3D. Per il prezzo vero carica il pacchetto qui sotto sul sito "
+                   "di un'officina: mm-FeedLab non invia nessun file.")
         tol = drawing.general_tolerance(S.f_ghz)
         try:
             v, f = cad.mesh(gfeed)
@@ -2442,7 +2860,7 @@ def _quote_section(plv, gfeed):
         with st.expander("🌍 Officine CNC online: carica il pacchetto e ricevi il preventivo", expanded=False):
             lang = i18n.get_lang()
             st.caption("Solo servizi online: carichi i file e il prezzo compare sul sito. Tutti accettano i file STEP; "
-                       "allega anche i PDF per i fori filettati. Nessun accordo commerciale con FeedLab.")
+                       "allega anche i PDF per i fori filettati. Nessun accordo commerciale con mm-FeedLab.")
             for reg, it_, en_ in cnc_services.REGIONS:
                 _st.markdown(f"**{en_ if lang == 'en' else it_}**  \n" +   # already in the right language (see above)
                             "  \n".join("• " + cnc_services.line(s_, lang) for s_ in cnc_services.by_region(reg, lang)))
@@ -2450,7 +2868,7 @@ def _quote_section(plv, gfeed):
 
 def _screw_advice(plv, gfeed, d, system):
     """Recommended screws with their commercial length (the same ones drawn in the 3D detail), for every scheme."""
-    from feedlab import assembly3d
+    from feedlab_core import assembly3d
     if plv.mount is None or getattr(gfeed, "mount", None) is None:
         return
     stk = assembly3d.stack(plv, gfeed)
@@ -2491,7 +2909,7 @@ def _screw_advice(plv, gfeed, d, system):
 with tabs[6], contextlib.suppress(_Skip):
     _need()
     st.header("Montaggio sulla guida d'onda")
-    from feedlab import flanges, holes3d, mounting
+    from feedlab_core import flanges, holes3d, mounting
     geo = current_geometry()
     wg = S.get("wr_wg")
     if isinstance(geo, geometry.RectHornGeometry):
@@ -2500,8 +2918,11 @@ with tabs[6], contextlib.suppress(_Skip):
         st.info("Scegli la guida d'onda rettangolare nella barra laterale.")
     else:
         fl = flanges.FLANGES[wg]
+        if geo.kind == STEP_KIND:
+            st.info(i18n.tr("Feed importato da file STEP: la sua base e i suoi fori restano quelli del file. Qui "
+                            "scegli come la piastrina λ/4 si fissa alla guida d'onda."))
         st.caption(_T("Come si fissano il feed e la piastrina λ/4 al tronchetto di guida d'onda esterno {wg} (flangia {name}). "
-                      "Scegli lo schema: FeedLab imposta da solo i fori della base del feed e della piastrina (stesso "
+                      "Scegli lo schema: mm-FeedLab imposta da solo i fori della base del feed e della piastrina (stesso "
                       "pattern della flangia); nel menu avanzato puoi cambiare ogni dettaglio.", wg=wg, name=fl.name))
         a1, a2 = st.columns([1, 1], gap="large")
         with a1:
@@ -2552,7 +2973,7 @@ with tabs[6], contextlib.suppress(_Skip):
             # one long list split in sub-menus (Ivan, 2026-12-04): feed-base holes | waveguide → plate screws |
             # plate → feed screws (or alignment pins) | plate size. Small sketches beside each choice show what
             # changes from one option to another (mount_minis).
-            from feedlab import mount_minis as _mm
+            from feedlab_core import mount_minis as _mm
             _adv_tabs_css()
             if d["holes"]:
                 st.caption("Le opzioni sono divise in schede: clicca su un titolo per aprirla.")
@@ -2621,7 +3042,7 @@ with tabs[6], contextlib.suppress(_Skip):
                                                      value=d["plate_tap"], key=f"adv_ptap_{k_}")
                         _mini(_mm, [(True, "Filettati nella piastrina", _mm.plate_tap(True)),
                                     (False, "Passanti nella piastrina", _mm.plate_tap(False))], bool(d["plate_tap"]), where=_cr)
-                    from feedlab.assembly3d import guide_thickness as _gth   # every scheme: screw lengths depend on it
+                    from feedlab_core.assembly3d import guide_thickness as _gth   # every scheme: screw lengths depend on it
                     d["guide_t"] = st.number_input(
                         "Spessore della flangia della guida esterna (mm, misura la tua)", 1.0, 30.0,
                         float(_gth(_scr)), 0.1, key=f"adv_gt_{wg}",
@@ -2691,7 +3112,9 @@ with tabs[6], contextlib.suppress(_Skip):
                                      pins=d["pins"], plate_t=d["plate_t"], plate_head=d["plate_head"], plate_tap=d["plate_tap"],
                                      outer_mm=d["outer_mm"], outer_r=d["outer_r"], plate_hole_dia=d["plate_hole_dia"],
                                      plate_cb_dia=d.get("plate_cb_dia"), plate_cb_depth=d.get("plate_cb_depth"),
-                                     guide_screw=d.get("guide_screw"))
+                                     guide_screw=d.get("guide_screw"), joint=_projmod.plate_joint(S, S.f_ghz),
+                                     steps=_projmod.plate_steps(S)[0], build=_projmod.plate_steps(S)[1],
+                                     spigot_h=_projmod.plate_spigot(S, S.f_ghz))
             cfg = {"wg": wg if d["holes"] else None, "system": system, "pol": pol0, "plate_screw": d["plate_screw"],
                    "plate_t": plv.body_t if d["holes"] else None, "base_holes": d["base_holes"], "hole_dia": d["hole_dia"],
                    "thread": d["thread"], "cbore": d["cbore"], "cb_depth": d["cb_depth"], "cb_dia": d["cb_dia"],
@@ -2764,7 +3187,7 @@ with tabs[7], contextlib.suppress(_Skip):
     st.caption("Il feed a simmetria circolare irradia la polarizzazione lineare imposta dall'orientamento della guida WR: "
                "il campo E è parallelo al lato corto 'b'. Metodo: design guide OE2IGL (openEMS), ottimizzazione HB9PZK.")
     geo = current_geometry()
-    from feedlab.waveguide import RECT_WG, suggest_rect_wg
+    from feedlab_core.waveguide import RECT_WG, suggest_rect_wg
     if isinstance(geo, geometry.RectHornGeometry):
         st.info(_rect_input_info(geo))
     else:
@@ -2784,8 +3207,47 @@ with tabs[7], contextlib.suppress(_Skip):
         rr = c4.number_input("Raggio angoli apertura (mm)", 0.0, 5.0, step=0.05,
                              key="plate_w_rr", help="raggio della fresa: angoli arrotondati compensati sulla larghezza (HB9PZK)")
         opt = st.checkbox("Versione ottimizzata (b e spessore corretti con openEMS)", True, key="plate_w_opt")
-        from feedlab import flanges
+        s1_, s2_ = st.columns([1, 3], vertical_alignment="bottom")
+        s1_.radio("Numero di gradini", [1, 2, 3], horizontal=True, key="plate_w_steps",
+                  help="trasformatore a gradini dalla guida WR alla guida circolare del feed: 1 = la piastrina λ/4 "
+                       "classica; 2 o 3 finestre rettangolari una dopo l'altra, ognuna lunga circa λg/4. Più gradini "
+                       "allargano la banda e rendono ogni quota meno critica")
+        if int(S.get("plate_w_steps") or 1) == 2:
+            s2_.radio("Lavorazione", ["two_sides", "stack"], horizontal=True, key="plate_w_build",
+                      format_func=lambda v: i18n.tr({"two_sides": "pezzo unico fresato dai due lati",
+                                                     "stack": "due piastrine impilate"}[v]))
+        elif int(S.get("plate_w_steps") or 1) == 3:
+            s2_.caption(i18n.tr("Lavorazione: tre piastrine impilate, centrate sulle spine della flangia (le finestre "
+                                "non stanno una dentro l'altra, quindi non si fresano a scalini da un lato solo)."))
+        if plate.spigot_allowed(S.f_ghz, wg):
+            # centring step on the WR side (Ivan 2026-12-06): Ø of the flange's contact boss, height set by the user
+            from feedlab_core import flanges as _fl_sp
+            k1_, k2_ = st.columns([2, 1], vertical_alignment="bottom")
+            k1_.checkbox(_T("Scalino di centraggio lato guida (Ø{d} mm, risalto della flangia {f})",
+                            d=f"{_fl_sp.FLANGES[wg].boss:.2f}", f=_fl_sp.FLANGES[wg].name),
+                         key="plate_w_spigot",
+                         help="un risalto tondo sul lato della guida, alto quanto scegli, che centra la piastrina sulla "
+                              "flangia della guida. La finestra lo attraversa: la sua lunghezza è disco + scalino, e "
+                              "resta quella ottimizzata insieme al feed; il disco intorno è più sottile dello scalino")
+            if S.get("plate_w_spigot"):
+                if S.get("plate_w_spigot_h") is None:
+                    S["plate_w_spigot_h"] = plate.SPIGOT_H_DEFAULT
+                k2_.number_input("Altezza dello scalino (mm)", min_value=0.05, max_value=5.0, step=0.05,
+                                 format="%.2f", key="plate_w_spigot_h")
+        from feedlab_core import flanges
         S["plate_rf"] = ("V" if pol_ == "Verticale" else "H", float(dcirc), float(rr), bool(opt))
+        _plate_joint_find(geo, wg, S["plate_rf"])
+        _pj = S.get("plate_joint")
+        _pj_ok = bool(_pj) and _projmod.plate_joint(S, S.f_ghz, any_switch=True) is not None
+        if _pj_ok:
+            st.checkbox("Usa la piastrina ottimizzata con il feed (openEMS)", True, key="plate_w_joint",
+                        help="apertura a e spessore trovati da openEMS simulando guida WR + piastrina + feed come un "
+                             "unico sistema: il riflesso della piastrina compensa quello del feed. Spento: la piastrina "
+                             "della formula, che vale per un feed perfettamente adattato")
+        else:
+            st.caption(i18n.tr("La piastrina della formula è calcolata per un feed perfettamente adattato: il riflesso "
+                               "del feed resta tutto. Per calcolarla insieme al feed (S11 totale molto più basso): scheda "
+                               "🖥️ Full-wave openEMS → Nuova analisi → «Piastrina ottimizzata con il feed»."))
         _mu = S.get("mount_ui") or {}
         holes_on, system = bool(_mu.get("holes")), _mu.get("system", "metric")
         base_holes, hole_dia, thread = _mu.get("base_holes", "flange"), _mu.get("hole_dia"), _mu.get("thread")
@@ -2807,7 +3269,10 @@ with tabs[7], contextlib.suppress(_Skip):
                                     cbore=_cbore, cb_depth=cb_depth, cb_dia=cb_dia, pins=pins, plate_t=_pt,
                                     plate_head=plate_head, plate_tap=plate_tap, outer_mm=_outer, outer_r=_outer_r,
                                     plate_hole_dia=_mu.get("plate_hole_dia"), plate_cb_dia=_mu.get("plate_cb_dia"),
-                                    plate_cb_depth=_mu.get("plate_cb_depth"), guide_screw=_mu.get("guide_screw"))
+                                    plate_cb_depth=_mu.get("plate_cb_depth"), guide_screw=_mu.get("guide_screw"),
+                                    joint=_projmod.plate_joint(S, S.f_ghz),
+                                    steps=_projmod.plate_steps(S)[0], build=_projmod.plate_steps(S)[1],
+                                    spigot_h=_projmod.plate_spigot(S, S.f_ghz))
             new_cfg = {"wg": wg if holes_on else None, "system": system, "pol": pol_c, "plate_screw": pscrew,
                        "plate_t": pl.body_t if holes_on else None, "base_holes": base_holes, "hole_dia": hole_dia,
                        "thread": thread, "cbore": _cbore, "cb_depth": cb_depth, "cb_dia": cb_dia, "pins": pins,
@@ -2828,10 +3293,36 @@ with tabs[7], contextlib.suppress(_Skip):
                     _gf.mount.flange.wg == pl.mount.flange.wg:
                 pl.mount.screw_len, pl.mount.screw_len_label = _gf.mount.screw_len, _gf.mount.screw_len_label
                 pl.mount.screw_in, pl.mount.guide_in = _gf.mount.screw_in, _gf.mount.guide_in
-            m1, m2, m3, m4 = st.columns(4)
-            m1.metric("Apertura a", f"{pl.a:.3f} mm"); m2.metric("Apertura b", f"{pl.b:.3f} mm")
-            m3.metric("Spessore", f"{pl.thickness:.3f} mm", f"± {pl.tolerance:.3f} mm", **_INFO_DELTA)
-            m4.metric("Z0 intermedia", f"{pl.z0:.0f} Ω")
+            if pl.steps == 1:
+                m1, m2, m3, m4 = st.columns(4)
+                m1.metric("Apertura a", f"{pl.a:.3f} mm"); m2.metric("Apertura b", f"{pl.b:.3f} mm")
+                m3.metric("Spessore", f"{pl.thickness:.3f} mm", f"± {pl.tolerance:.3f} mm", **_INFO_DELTA)
+                m4.metric("Z0 intermedia", f"{pl.z0:.0f} Ω")
+            if pl.spigot_h > 0:
+                st.caption(_T("Scalino di centraggio Ø{d} × {h} mm sul lato della guida, disco {c} mm: finestra lunga "
+                              "{t} mm in tutto (disco + scalino).", d=f"{pl.spigot_d:.2f}", h=f"{pl.spigot_h:.2f}",
+                              c=f"{pl.disc_t:.2f}", t=f"{pl.thickness:.3f}"))
+            else:
+                st.dataframe([{i18n.tr("Gradino"): f"{i + 1}" + (" (" + i18n.tr("lato WR") + ")" if i == 0 else
+                                                                 " (" + i18n.tr("lato feed") + ")" if i == pl.steps - 1 else ""),
+                               "a (mm)": f"{q['a']:.3f}", "b (mm)": f"{q['b']:.3f}", "R (mm)": f"{q['r']:.2f}",
+                               i18n.tr("Profondità (mm)"): f"{q['t']:.3f} ± {pl.tolerance:.3f}",
+                               i18n.tr("Fresato dal lato"): i18n.tr("WR" if pl.side_of(i) == "wr" else "feed")
+                               if pl.build == "two_sides" else i18n.tr("piastrina {n}").format(n=i + 1)}
+                              for i, q in enumerate(pl.sections)], hide_index=True, width="stretch")
+                st.caption(_T("Spessore totale delle finestre {t:.3f} mm. Fresa più piccola per questa banda: Ø{d:.1f} mm "
+                              "(R{r:.2f} negli angoli).", t=pl.thickness, d=2 * pl.tool_r, r=pl.tool_r)
+                           + (" " + i18n.tr(plate.stack_note(pl)) + "." if pl.build == "stack" else ""))
+            for w_ in pl.machining:
+                st.warning(i18n.tr(w_))
+            if pl.std:
+                _j = _projmod.plate_joint(S, S.f_ghz)
+                st.success(_T("**Piastrina ottimizzata con il feed (openEMS, {c} celle/λ, {n} simulazioni):** S11 totale a "
+                              "{f:g} GHz **{s1:.1f} dB** invece di {s0:.1f} dB con la piastrina della formula "
+                              "(apertura a {a0:.3f} → {a1:.3f} mm, spessore {t0:.3f} → {t1:.3f} mm).",
+                              c=_j.get("cells_per_lambda") or "?", n=_j.get("runs") or "?", f=S.f_ghz,
+                              s1=_j["s11_f0_db"], s0=_j["std_s11_f0_db"], a0=pl.std["a"], a1=pl.a,
+                              t0=pl.std["thickness"], t1=pl.thickness))
             w = RECT_WG[wg]
             st.write(f"{wg}: {w.a_mm} × {w.b_mm} mm (fc TE10 {w.fc_te10_ghz:.2f} GHz) · guida circolare Ø{dcirc:.3f} mm "
                      f"(fc TE11 {299.792458 / (1.706 * dcirc):.2f} GHz)")
@@ -2910,9 +3401,16 @@ with tabs[7], contextlib.suppress(_Skip):
             else:
                 fig.add_shape(type="circle" if pl.shape == "round" else "rect", x0=-h, y0=-h, x1=h, y1=h,
                               line=dict(color="black"), fillcolor="rgba(201,162,39,0.5)")
-            aa, bb = (pl.a, pl.b) if pl.polarization == "V" else (pl.b, pl.a)
-            fig.add_shape(type="rect", x0=-aa / 2, y0=-bb / 2, x1=aa / 2, y1=bb / 2, line=dict(color="black"), fillcolor="white")
+            for i_, q_ in enumerate(pl.sections):           # window 0 (WR side) first, the others over it, dashed
+                aa, bb = (q_["a"], q_["b"]) if pl.polarization == "V" else (q_["b"], q_["a"])
+                fig.add_shape(type="rect", x0=-aa / 2, y0=-bb / 2, x1=aa / 2, y1=bb / 2,
+                              line=dict(color=("black", "green", "darkorange")[i_],
+                                        dash=("solid", "dash", "dashdot")[i_]),
+                              fillcolor="white" if i_ == 0 else None)
             fig.add_shape(type="circle", x0=-dcirc / 2, y0=-dcirc / 2, x1=dcirc / 2, y1=dcirc / 2, line=dict(dash="dash", color="gray"))
+            if pl.spigot_h > 0:                      # centring step on the far (WR) side: hidden edge, dashed
+                _rs = pl.spigot_d / 2
+                fig.add_shape(type="circle", x0=-_rs, y0=-_rs, x1=_rs, y1=_rs, line=dict(dash="dash", color="purple"))
             wa, wb = (w.a_mm, w.b_mm) if pl.polarization == "V" else (w.b_mm, w.a_mm)
             fig.add_shape(type="rect", x0=-wa / 2, y0=-wb / 2, x1=wa / 2, y1=wb / 2, line=dict(dash="dot", color="blue"))
             if pl.mount is not None:
@@ -2931,9 +3429,34 @@ with tabs[7], contextlib.suppress(_Skip):
                               yaxis=dict(range=[-_hv, _hv], scaleanchor="x", constrain="domain"), title="Vista frontale (lato feed)")
             v1, v2 = st.columns(2)
             v1.plotly_chart(fig, width="stretch")
+            if pl.steps > 1:                          # the windows, enlarged: at mm bands they are a dot on the plate
+                fz = go.Figure()
+                for i_, q_ in enumerate(pl.sections):    # rounded corners as machined (R of the window)
+                    aa, bb = (q_["a"], q_["b"]) if pl.polarization == "V" else (q_["b"], q_["a"])
+                    rc_ = min(q_["r"], 0.49 * min(aa, bb))
+                    xs_, ys_ = [], []
+                    for sx_, sy_, a0_ in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
+                        for k_ in range(9):
+                            t_ = math.radians(a0_ + 90 * k_ / 8)
+                            xs_.append(sx_ * (aa / 2 - rc_) + rc_ * math.cos(t_))
+                            ys_.append(sy_ * (bb / 2 - rc_) + rc_ * math.sin(t_))
+                    fz.add_trace(go.Scatter(x=xs_ + xs_[:1], y=ys_ + ys_[:1], mode="lines",
+                                            name=_T("gradino {n}", n=i_ + 1),
+                                            line=dict(color=("black", "green", "darkorange")[i_],
+                                                      dash=("solid", "dash", "dashdot")[i_], width=2)))
+                fz.add_shape(type="circle", x0=-dcirc / 2, y0=-dcirc / 2, x1=dcirc / 2, y1=dcirc / 2,
+                             line=dict(dash="dash", color="gray"))
+                fz.add_shape(type="rect", x0=-wa / 2, y0=-wb / 2, x1=wa / 2, y1=wb / 2, line=dict(dash="dot", color="blue"))
+                _hz = 0.62 * max(max(max(q_["a"], q_["b"]) for q_ in pl.sections), dcirc, wa, wb)
+                fz.update_layout(height=400, margin=dict(l=40, r=10, t=80, b=40), legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0),
+                                 xaxis=dict(range=[-_hz, _hz], title="mm", constrain="domain"),
+                                 yaxis=dict(range=[-_hz, _hz], scaleanchor="x", constrain="domain"),
+                                 title=dict(text=i18n.tr("Finestre dei gradini, ingrandite"), y=0.98))
+                v1.caption(i18n.tr("Tratteggio grigio: Ø guida circolare del feed · punteggiato blu: guida WR."))
+                v1.plotly_chart(fz, width="stretch")
             try:                                      # 3D model of the plate (same solid as the STEP file)
                 pv, pf = plate.mesh(pl)
-                from feedlab import holes3d as _h3
+                from feedlab_core import holes3d as _h3
                 _sys = S.get("mount_sys") or "metric"
                 # same look and behaviour as the mounting tab: smooth metal, edges, holes with their tooltip, 90 %
                 v2.plotly_chart(_mesh_fig(pv, pf, i18n.tr("Vista 3D della piastrina"), 460, (1.2, -1.4, 1.1), far=False,
@@ -2944,6 +3467,67 @@ with tabs[7], contextlib.suppress(_Skip):
             except Exception as ex_:
                 _diag.log_exc("3D view")
                 v2.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
+            if pl.steps > 1:                          # the steps in 3D: opened by a quarter, rotatable, exploded
+                st.subheader(i18n.tr("Gradini in 3D: zona centrale della piastrina, ingrandita"))
+                _tmax = max(q_["t"] for q_ in pl.sections)
+                _ex = st.slider(i18n.tr("Esploso (mm)"), 0.0, round(2 * _tmax, 2), round(0.25 * _tmax, 2),
+                                step=round(_tmax / 20, 3), key="plate_w_explode",
+                                help=i18n.tr("distanza tra le piastrine impilate (il pezzo unico resta intero)"),
+                                disabled=pl.build != "stack")
+                try:
+                    from feedlab_core import view3d as _v3
+                    _R, _parts = plate.steps_detail(pl)
+                    _cols = ["#d4af37", "#b8bcc4", "#d98c3a"]
+                    _tr = []
+                    for k_, (pv_, pf_) in enumerate(_parts):
+                        dz_ = (_ex if pl.build == "stack" else 0.0) * (len(_parts) - 1 - k_)
+                        pv_ = pv_ + np.array([0.0, 0.0, dz_])
+                        if pl.polarization == "H":
+                            pv_ = pv_[:, [1, 0, 2]] * np.array([-1.0, 1.0, 1.0])
+                        _c = _cols[k_ % 3] if len(_parts) > 1 else materials.color(S.get("material", ""))
+                        _tr.append(go.Mesh3d(x=pv_[:, 0], y=pv_[:, 1], z=pv_[:, 2], i=pf_[:, 0], j=pf_[:, 1],
+                                             k=pf_[:, 2], hoverinfo="skip", **_v3.surface(pv_, pf_, _c, (1.3, -1.6, 1.0))))
+                        _e = _v3.edge_trace(pv_, pf_)
+                        if _e is not None:
+                            _tr.append(_e)
+                    f3 = go.Figure(_tr)
+                    f3.update_layout(height=520, margin=dict(l=0, r=0, t=30, b=0), showlegend=False,
+                                     scene=dict(aspectmode="data", xaxis_title="mm", yaxis_title="mm", zaxis_title="mm",
+                                                camera=dict(eye=dict(x=1.3, y=-1.6, z=1.0))))
+                    g1, g2 = st.columns([3, 2])
+                    g1.plotly_chart(f3, width="stretch", config=_NO_WHEEL)
+                    _zoom_hint(g1)
+                    # where this detail is in the whole plate: the plate outline, holes and the trimmed disc in red
+                    fm = go.Figure()
+                    _h = pl.outer / 2
+                    fm.add_shape(type="circle" if pl.shape == "round" else "rect", x0=-_h, y0=-_h, x1=_h, y1=_h,
+                                 line=dict(color="black"), fillcolor="rgba(201,162,39,0.5)")
+                    if pl.mount is not None:
+                        for hl in pl.mount.plate_holes:
+                            fm.add_shape(type="circle", x0=hl.x - hl.dia / 2, y0=hl.y - hl.dia / 2,
+                                         x1=hl.x + hl.dia / 2, y1=hl.y + hl.dia / 2, line=dict(color="#555"),
+                                         fillcolor="white")
+                    fm.add_shape(type="circle", x0=-_R, y0=-_R, x1=_R, y1=_R, line=dict(color="red", width=2),
+                                 fillcolor="rgba(255,0,0,0.15)")
+                    _hm = _h * 1.08
+                    fm.update_layout(height=260, margin=dict(l=10, r=10, t=30, b=10), showlegend=False,
+                                     title=dict(text=_T("Piastrina intera Ø{o:.2f} mm: in rosso la zona ingrandita "
+                                                        "(Ø{d:.1f} mm)", o=pl.outer, d=2 * _R)
+                                                if pl.shape == "round" else
+                                                _T("Piastrina intera {o:.2f} mm: in rosso la zona ingrandita "
+                                                   "(Ø{d:.1f} mm)", o=pl.outer, d=2 * _R), font=dict(size=13)),
+                                     xaxis=dict(range=[-_hm, _hm], visible=False, constrain="domain"),
+                                     yaxis=dict(range=[-_hm, _hm], visible=False, scaleanchor="x", constrain="domain"))
+                    g2.plotly_chart(fm, width="stretch", config={"staticPlot": True})
+                    g2.caption(i18n.tr("È l'interno della piastrina: la zona centrale attorno alle finestre, ritagliata "
+                                       "e aperta di un quarto per vedere i gradini. In alto il lato WR, in basso il lato "
+                                       "feed.")
+                               + " " + (i18n.tr("Colori: piastrina 1 (lato WR), 2, 3 (lato feed).")
+                                        if pl.build == "stack" else
+                                        i18n.tr("Pezzo unico: gradino 1 fresato dal lato WR, gradino 2 dal lato feed.")))
+                except Exception as ex_:
+                    _diag.log_exc("3D steps")
+                    st.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
             _gb = current_geometry()                  # the feed base, drilled like the plate: check the counterbores
             if holes_on and getattr(_gb, "mount", None) is not None:
                 st.subheader("Feed con la base forata (3D, ruotabile)")
@@ -2964,7 +3548,7 @@ with tabs[7], contextlib.suppress(_Skip):
                             st.info(_n)
                 try:
                     bv, bf = cad.mesh(_gb)                 # whole feed, base drilled like the plate
-                    from feedlab import holes3d as _h3
+                    from feedlab_core import holes3d as _h3
                     # the whole feed, base down, like the mounting tab: smooth metal, edges, holes with their tooltip,
                     # 90 % of the frame; wheel scrolls the page, Ctrl + wheel zooms (Ivan, 2026-12-04)
                     st.plotly_chart(_mesh_fig(bv, bf, i18n.tr("Feed: in basso la base (faccia verso la piastrina, z = 0) "
@@ -2989,16 +3573,16 @@ with tabs[7], contextlib.suppress(_Skip):
 @_fragment
 def _compare_section():
     """📊 Several project files side by side: table, E/H patterns, S11 and efficiency factors (no recalculation)."""
-    from feedlab import compare as _cmp
+    from feedlab_core import compare as _cmp
     st.subheader("📊 Confronta progetti")
     st.caption("Metti a confronto due o più file di progetto (.json), anche fatti con f/D, frequenze o parabole diverse: "
-               "FeedLab usa i risultati salvati nei file, senza ricalcolare.")
+               "mm-FeedLab usa i risultati salvati nei file, senza ricalcolare.")
     ups = st.file_uploader("File di progetto da confrontare", type=["json"], accept_multiple_files=True, key="cmp_up")
     use_cur = st.checkbox("Includi il progetto aperto", value=True, key="cmp_cur", disabled=bool(_missing()))
     entries, errs = [], []
     if use_cur and not _missing():
         try:
-            from feedlab import project as _project
+            from feedlab_core import project as _project
             _sig = repr(_project_snapshot())
             if S.get("cmp_cur_sig") != _sig:          # the open design is computed again only when it changed
                 S["cmp_cur_data"] = _project.build(_project_snapshot(), current_geometry(), _fd_design())
@@ -3098,7 +3682,7 @@ with tabs[10]:
     if _missing():
         st.info(_T("Per iniziare seleziona: {m}.", m=", ".join(i18n.tr(x) for x in _missing())))
     else:
-        from feedlab import project as _project, report as _report
+        from feedlab_core import project as _project, report as _report
         # 1) mechanical feasibility (moved here from the Assembly tab in 1.1.0), 2) the files, 3) the price estimate
         if len(_QUOTE_PARTS) == 3:
             try:
@@ -3118,6 +3702,12 @@ with tabs[10]:
                                    ("assembly", "🔩 Montaggio feed + piastrina (PDF)", False)]),
             ("File di produzione", [("cad", "🧊 Modello 3D del feed (STEP + STL)", False),
                                     ("plate3d", "🧊 Modello 3D della piastrina (STEP + STL)", False)]),
+            # workshop files (feedlab_core.cam): DXF in mm, reference ISO/Fanuc G-code, tools and tolerances per band
+            ("Lavorazione CNC", [("lathe_dxf", "🛠️ Profilo del feed per il tornio (DXF)", False),
+                                 ("lathe_nc", "🛠️ G-code del feed per il tornio", False),
+                                 ("mill_dxf", "🛠️ Piastrina λ/4 per la fresa (DXF)", False),
+                                 ("mill_nc", "🛠️ G-code della piastrina per la fresa", False),
+                                 ("cnc_sheet", "📋 Scheda utensili e tolleranze (TXT)", False)]),
             ("Dati", [("data", "📋 Tabella di tutte le quote e i dati (PDF + CSV)", False),
                       ("json", "💾 File di progetto (.json)", True)]),
         ]
@@ -3207,6 +3797,12 @@ with tabs[10]:
                     except Exception as e:
                         _diag.log_exc("project output STEP/STL")
                         st.warning(f"STEP/STL: {e}")
+                if any(pick.get(k) for k in ("lathe_dxf", "lathe_nc", "mill_dxf", "mill_nc", "cnc_sheet")):
+                    try:
+                        files.update(_cnc_outputs(pick, geo_o, base_name, _en))
+                    except Exception as e:
+                        _diag.log_exc("project output CNC")
+                        st.warning(f"CNC: {e}")
                 if pick.get("simx") and _sim_export.supported(geo_o):
                     files[f"{base_name}_openems.zip"] = _sim_export.openems_zip(geo_o)
                     files[f"{base_name}_cst.zip"] = _sim_export.cst_zip(geo_o, name=base_name)
@@ -3254,12 +3850,12 @@ with tabs[10]:
     _oc = st.columns(3, gap="large")
     with _oc[0]:
         st.subheader("📂 Apri un file di progetto")
-        up = st.file_uploader("File di progetto FeedLab (.json)", type=["json"], key="proj_up")
+        up = st.file_uploader("File di progetto mm-FeedLab (.json)", type=["json"], key="proj_up")
 
         def _open_cb():
             """Runs before the widgets are drawn: only here their values (band, material…) may be set."""
             try:
-                from feedlab import project as _project
+                from feedlab_core import project as _project
                 _apply_project(_project.load(S["proj_up"].getvalue()))
                 S["proj_msg"] = ("ok", None)
             except _project.RetiredFeedError as e:
@@ -3277,7 +3873,7 @@ with tabs[10]:
             st.error(i18n.tr("File non valido") + f": {_pm[1]}")
     with _oc[1]:
         st.subheader("📁 Apri dai miei feed")
-        st.caption("Progetti salvati da FeedLab nella cartella output, i più recenti in cima.")
+        st.caption("Progetti salvati da mm-FeedLab nella cartella output, i più recenti in cima.")
         try:
             _recent = _outdir.project_files()
         except Exception:
@@ -3296,7 +3892,7 @@ with tabs[10]:
 
             def _open_recent_cb():
                 try:
-                    from feedlab import project as _project
+                    from feedlab_core import project as _project
                     f = _recent[S["proj_recent"]][0]
                     _apply_project(_project.load(f.read_bytes()))
                     S["proj_msg_mine"] = ("ok", None)
@@ -3305,7 +3901,7 @@ with tabs[10]:
                 except Exception as e:
                     _diag.log_exc("opening a project file from the output folder")
                     S["proj_msg_mine"] = ("err", str(e))
-            st.button("📂 Apri in FeedLab", key="proj_open_recent", on_click=_open_recent_cb)
+            st.button("📂 Apri in mm-FeedLab", key="proj_open_recent", on_click=_open_recent_cb)
             _pm = S.pop("proj_msg_mine", None)
             if _pm and _pm[0] == "ok":
                 st.success("Progetto aperto.")
@@ -3319,7 +3915,7 @@ with tabs[10]:
         st.subheader("🌐 Progetti dal repository pubblico")
         from feedlab import public_projects as _pub
         st.caption(_T("Progetti pronti (file di progetto, disegno PDF e modello STEP) nella cartella [projects]({url}) "
-                      "del repository GitHub di FeedLab: nuovi progetti compaiono lì senza aggiornare FeedLab.",
+                      "del repository GitHub di mm-FeedLab: nuovi progetti compaiono lì senza aggiornare mm-FeedLab.",
                       url=_pub.PAGE))
         if st.button("🌐 Mostra i progetti", key="pub_list_btn"):
             try:
@@ -3337,7 +3933,7 @@ with tabs[10]:
 
             def _pub_open_cb():
                 try:
-                    from feedlab import project as _project
+                    from feedlab_core import project as _project
                     _apply_project(_project.load(_pub.download(S["pub_list"][S["pub_pick"]]["path"])))
                     S["proj_msg_pub"] = ("ok", None)
                 except _project.RetiredFeedError as e:
@@ -3345,7 +3941,7 @@ with tabs[10]:
                 except Exception as e:
                     _diag.log_exc("opening a public project")
                     S["proj_msg_pub"] = ("err", str(e))
-            st.button("📂 Apri in FeedLab", key="pub_open", on_click=_pub_open_cb, type="primary")
+            st.button("📂 Apri in mm-FeedLab", key="pub_open", on_click=_pub_open_cb, type="primary")
             _pm = S.pop("proj_msg_pub", None)
             if _pm and _pm[0] == "ok":
                 st.success("Progetto aperto.")
@@ -3374,11 +3970,11 @@ def _measure_sim_s11(f_lo, f_hi):
     """Simulated S11 curves over the measured range: fast mode matching (where available) and openEMS (if loaded)."""
     out = []
     geo = current_geometry()
-    if not isinstance(geo, geometry.RectHornGeometry) and geo.kind in geometry.MODEMATCH_OK:
+    if not isinstance(geo, geometry.RectHornGeometry) and _fast_ok(geo):
         a, b = max(f_lo, 0.85 * S.f_ghz), min(f_hi, 1.15 * S.f_ghz)
         if b > a:
             mm = run_modematch(tuple(geo.staircase()), tuple(np.linspace(a, b, 31)), 16)
-            out.append(("FeedLab rapido", mm.f_ghz, mm.s11_db))
+            out.append(("mm-FeedLab rapido", mm.f_ghz, mm.s11_db))
     fw = S.get("fullwave")
     if fw is not None and fw.get("s11") is not None:
         out.append(("openEMS", fw["freq_ghz"], 20 * np.log10(np.abs(fw["s11"]) + 1e-15)))
@@ -3391,12 +3987,12 @@ def _measure_sim_pattern():
         return fw["pattern"], "openEMS"
     geo = current_geometry()
     is_rect = isinstance(geo, geometry.RectHornGeometry)
-    if not is_rect and geo.kind not in geometry.MODEMATCH_OK:
+    if not is_rect and not _fast_ok(geo):
         return None, ""
     pat, _ = quick_pattern(geo.kind, tuple(geo.staircase()) if not is_rect else (), S.f_ghz,
                            (geo.params["a"], geo.params["b"], geo.params["aperture_H"], geo.params["aperture_E"],
                             geo.params["axial_length"]) if is_rect else None)
-    return pat, "FeedLab rapido"
+    return pat, "mm-FeedLab rapido"
 
 
 @_fragment
