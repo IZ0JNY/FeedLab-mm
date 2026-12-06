@@ -2119,24 +2119,31 @@ with tabs[5], contextlib.suppress(_Skip):
 
 # ---------------------------------------------------------------- 6 export
 def _dish_for_export(geo) -> dict | None:
-    """Optional (off by default): the prime-focus dish chosen in the sidebar, in the CST macro and in the assembly STEP,
-    with its focus on the feed's phase centre. None when off, for an offset dish or before the first simulation."""
+    """Optional (off by default): the prime-focus dish chosen in the sidebar, as its own part in the CST macro, the
+    assembly STEP and the STL files, with its focus on the feed's phase centre (on the aperture plane before the
+    first simulation). None when off or for an offset dish."""
     dish, pat = S.get("dish"), S.get("last_pattern")
-    ok = dish is not None and dish.kind == "prime" and pat is not None
-    on = st.checkbox("Includi anche la parabola (solo CST e STEP)", False, key="simx_dish", disabled=not ok,
-                     help="parabola prime focus della barra laterale, con il fuoco nel centro di fase del feed. In CST "
-                          "conviene il solutore integrale (Integral Equation): calcola solo le superfici metalliche")
+    ok = dish is not None and dish.kind == "prime"
+    on = st.checkbox("Includi anche la parabola (solo CST, STEP e STL)", False, key="simx_dish", disabled=not ok,
+                     help="parabola prime focus della barra laterale, come pezzo a sé (in CST un componente separato, "
+                          "da escludere con un clic per simulare solo il feed), con il fuoco nel centro di fase del "
+                          "feed. In CST conviene il solutore integrale (Integral Equation): calcola solo le superfici "
+                          "metalliche")
     if not ok:
-        st.caption(i18n.tr("Parabola nello STEP: scegli una parabola prime focus ed esegui la simulazione del feed "
-                           "(serve il centro di fase)."))
+        st.caption(i18n.tr("Parabola nell'export: scegli una parabola prime focus nella barra laterale."))
         return None
     if not on:
         return None
-    blk = geo.blockage_diameter() / dish.D_mm
-    pc, _ = efficiency.phase_center_by_efficiency(pat, dish.fD, span_lambda=1.5, step=0.01, block_diam_ratio=blk)
-    z_f = float(geo.z_aperture) + pc * wavelength_mm(S.f_ghz)
-    st.caption(i18n.tr("Parabola Ø {D:.0f} mm, f/D {fd:.3f}: fuoco a z = {z:.3f} mm (centro di fase del feed).").format(
-        D=dish.D_mm, fd=dish.fD, z=z_f))
+    if pat is not None:
+        blk = geo.blockage_diameter() / dish.D_mm
+        pc, _ = efficiency.phase_center_by_efficiency(pat, dish.fD, span_lambda=1.5, step=0.01, block_diam_ratio=blk)
+        z_f = float(geo.z_aperture) + pc * wavelength_mm(S.f_ghz)
+        st.caption(i18n.tr("Parabola Ø {D:.0f} mm, f/D {fd:.3f}: fuoco a z = {z:.3f} mm (centro di fase del feed).").format(
+            D=dish.D_mm, fd=dish.fD, z=z_f))
+    else:
+        z_f = float(geo.z_aperture)
+        st.caption(i18n.tr("Parabola Ø {D:.0f} mm, f/D {fd:.3f}: fuoco sul piano dell'apertura (z = {z:.3f} mm). Esegui "
+                           "la simulazione del feed per metterlo nel centro di fase.").format(D=dish.D_mm, fd=dish.fD, z=z_f))
     return {"D_mm": float(dish.D_mm), "fD": float(dish.fD), "z_focus": z_f}
 
 
@@ -2149,7 +2156,8 @@ def _sim_export_section(geo, fname):
         return
     st.caption("Per chi ha openEMS o CST Studio Suite: il feed progettato (da solo con porta TE11, oppure con piastrina "
                "λ/4 e guida WR con porta TE10), contorni aperti e monitor del campo lontano, pronto da simulare. Lo ZIP "
-               "CST contiene anche l'assieme in un file STEP e la posizione della porta (PORTA_PORT.txt). Ogni ZIP "
+               "CST contiene anche l'assieme in un file STEP, un file STL per pezzo (FEKO) e la posizione della porta "
+               "(PORTA_PORT.txt). Ogni ZIP "
                "contiene le istruzioni (LEGGIMI).")
     c = st.columns(3, vertical_alignment="bottom")
     bw = c[0].slider("Banda ± %", 2, 25, 10, key="simx_bw")

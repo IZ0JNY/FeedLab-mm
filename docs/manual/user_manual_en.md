@@ -1085,7 +1085,7 @@ A green line confirms the active **base drilling** ("Base drilling active for th
 
 ![openEMS script and CST macro]({IMG}/s29_scripts.jpg)
 
-For those who have openEMS or CST Studio Suite on another PC: the designed feed, with a TE11 waveguide port, open boundaries and far-field monitors, ready to simulate. Each ZIP contains the instructions (README).
+For those who have openEMS or CST Studio Suite on another PC: the designed feed, alone with a TE11 waveguide port or with the λ/4 plate and the WR waveguide with a TE10 port, open boundaries and far-field monitors, ready to simulate. Each ZIP contains the instructions (README).
 
 | Field | Meaning |
 |---|---|
@@ -1093,9 +1093,14 @@ For those who have openEMS or CST Studio Suite on another PC: the designed feed,
 | **Cells per λ** | mesh density in the feed; preset per band (§16.3) |
 | **Pattern frequencies** | 1, 3, 5 or 7 |
 | **openEMS estimate** | millions of cells, RAM and run time on a typical desktop PC |
-| **Include λ/4 plate + WR waveguide (complete assembly)** | openEMS script only: WR waveguide with TE10 port + plate + base + feed (§16.3); the README says which model it contains. The CST macro keeps the feed alone |
+| **Include λ/4 plate + WR waveguide (complete assembly)** | for the openEMS script and the CST macro: WR waveguide with flange and a TE10 port at its back + plate + base + feed (§16.3); the README says which model it contains |
+| **Also include the dish (CST, STEP and STL only)** | optional, off by default: the prime-focus dish from the sidebar, as a part of its own, with its focus on the feed's phase centre (on the aperture plane before the simulation). In CST it is a separate component: to simulate the feed alone, exclude it with one click |
 | **⬇️ openEMS script (.zip)** | stand-alone Python script (mm-FeedLab not needed): `python -u sim_<feed>.py`, then load `results.json` in the 🖥️ Full-wave openEMS tab → ④ Results |
-| **⬇️ CST macro (.zip)** | VBA macro: in an empty CST project, *Home → Macros → Run Macro*. It builds the model in the History List; you start the solver |
+| **⬇️ CST macro + STEP (.zip)** | VBA macro: in an empty CST project, *Home → Macros → Run Macro*. It builds the model in the History List; you start the solver. The ZIP also holds the assembly as one STEP file (named parts: feed, plate, WR waveguide, port, dish), one STL file per part in the `stl/` folder (for FEKO and other surface solvers) and `PORTA_PORT.txt` with the coordinates of port, axis and parts |
+
+**Assembly coordinates.** Units mm, feed axis = z with the aperture towards +z, feed base face at z = 0, plate from −T to 0, WR waveguide behind it. The port is on the lowest plane of the model, normal +z, with the E field along x (waveguide broad wall along y); the real vertical or horizontal polarisation only rotates the whole assembly about z. The macro's Zmin boundary is "open" (no added space), so the port stays on the boundary of the computational domain. For S11 at the flange, move the port's reference plane by the distance written in `PORTA_PORT.txt`: the magnitude of S11 does not change.
+
+**Dish in CST.** With the dish the domain becomes huge for the time-domain solver (hundreds of wavelengths of air): use the **Integral Equation Solver**, which meshes only the metal surfaces. With large files or with the integral solver the results can differ a little from the time-domain solver: check the surface mesh at the rim of the feed's mouth and in the plate's windows.
 
 ## 16. 🖥️ Full-wave openEMS
 
@@ -1180,7 +1185,7 @@ At the top, the line with the **feed** to be simulated: type, frequency, apertur
 - It works with the **full, half and quarter model**. In the model the waveguide is turned so that the E field lies along x as in the feed; the real vertical or horizontal polarisation only rotates the whole assembly.
 - The name of every simulation carries **«WR-xx + λ/4»**, so in ③ Simulations and ④ Results it stands apart from the feed alone.
 - The same option is in the exported **openEMS scripts** (§15.2): the README in the zip says which model it contains.
-- The **fast simulator** (mode matching) and the **CST macro** keep the feed alone.
+- The same option is in the exported **CST macro** (§15.2). The **fast simulator** (mode matching) keeps the feed alone.
 - The feature came from a request by **Alex HB9DRI**.
 
 **Plate optimised with the feed.** With this analysis type mm-FeedLab runs a series of simulations of the complete assembly (usually 5–7, at most 10): each one corrects the plate starting from the previous one (Newton and Broyden steps on the complex S11 at f0), until the total S11 falls below −40 dB. The name of the simulations reads «WR-xx + λ/4 optimised with the feed». The plate found appears by itself in the 🔲 WR plate tab (§14.2).

@@ -1085,7 +1085,7 @@ Una riga verde conferma la **foratura della base** attiva ("Foratura della base 
 
 ![Script per openEMS e macro per CST]({IMG}/s29_scripts.jpg)
 
-Per chi ha openEMS o CST Studio Suite su un altro PC: il feed progettato, con porta guida d'onda TE11, contorni aperti e monitor del campo lontano, pronto da simulare. Ogni ZIP contiene le istruzioni (LEGGIMI).
+Per chi ha openEMS o CST Studio Suite su un altro PC: il feed progettato, da solo con porta guida d'onda TE11 oppure con piastrina λ/4 e guida WR con porta TE10, contorni aperti e monitor del campo lontano, pronto da simulare. Ogni ZIP contiene le istruzioni (LEGGIMI).
 
 | Campo | Significato |
 |---|---|
@@ -1093,9 +1093,14 @@ Per chi ha openEMS o CST Studio Suite su un altro PC: il feed progettato, con po
 | **Celle per λ** | densità della mesh nel feed; preimpostata per banda (§16.3) |
 | **Frequenze del lobo** | 1, 3, 5 o 7 |
 | **Stima openEMS** | milioni di celle, RAM e durata su un PC desktop tipico |
-| **Includi piastrina λ/4 + guida WR (assieme completo)** | solo per lo script openEMS: guida WR con porta TE10 + piastrina + base + feed (§16.3); il LEGGIMI dice quale modello contiene. La macro CST resta con il solo feed |
+| **Includi piastrina λ/4 + guida WR (assieme completo)** | per lo script openEMS e per la macro CST: guida WR con flangia e porta TE10 sul fondo + piastrina + base + feed (§16.3); il LEGGIMI dice quale modello contiene |
+| **Includi anche la parabola (solo CST, STEP e STL)** | facoltativa, spenta di default: la parabola prime focus della barra laterale, come pezzo a sé, con il fuoco nel centro di fase del feed (sul piano dell'apertura prima della simulazione). In CST è un componente separato: per simulare solo il feed lo escludi con un clic |
 | **⬇️ Script openEMS (.zip)** | script Python autonomo (non serve mm-FeedLab): `python -u sim_<feed>.py`, poi carica `results.json` nella scheda 🖥️ Full-wave openEMS → ④ Risultati |
-| **⬇️ Macro CST (.zip)** | macro VBA: in un progetto CST vuoto, *Home → Macros → Run Macro*. Costruisce il modello nella History List; il solutore lo avvii tu |
+| **⬇️ Macro CST + STEP (.zip)** | macro VBA: in un progetto CST vuoto, *Home → Macros → Run Macro*. Costruisce il modello nella History List; il solutore lo avvii tu. Nello ZIP ci sono anche l'assieme in un solo file STEP (pezzi con nome: feed, piastrina, guida WR, porta, parabola), un file STL per pezzo nella cartella `stl/` (per FEKO e altri solutori a superfici) e `PORTA_PORT.txt` con le coordinate di porta, asse e pezzi |
+
+**Coordinate dell'assieme.** Unità mm, asse del feed = z con l'apertura verso +z, faccia della base del feed a z = 0, piastrina da −T a 0, guida WR dietro. La porta è nel piano più basso del modello, normale +z, con il campo E lungo x (lato largo della guida lungo y); la polarizzazione verticale o orizzontale reale ruota solo tutto l'assieme attorno a z. Il contorno Zmin della macro è «open» (senza spazio aggiunto), così la porta resta sul bordo del dominio di calcolo. Per avere S11 alla flangia sposta il piano di riferimento della porta della distanza scritta in `PORTA_PORT.txt`: il modulo di S11 non cambia.
+
+**Parabola in CST.** Con la parabola il dominio diventa enorme per il solutore nel tempo (centinaia di lunghezze d'onda d'aria): conviene il **solutore integrale** (*Integral Equation Solver*), che calcola solo le superfici metalliche. Con file grandi o con il solutore integrale i risultati possono scostarsi un po' da quelli del solutore nel tempo: controlla la mesh di superficie sul bordo della bocca del feed e nelle finestre della piastrina.
 
 ## 16. 🖥️ Full-wave openEMS
 
@@ -1180,7 +1185,7 @@ In testa la riga con il **feed** che verrà simulato: tipo, frequenza, Ø di ape
 - Funziona con **modello intero, mezzo e quarto di modello**. Nel modello la guida è girata in modo che il campo E stia lungo x come nel feed; la polarizzazione verticale o orizzontale reale ruota solo tutto l'assieme.
 - Il nome di ogni simulazione riporta **«WR-xx + λ/4»**, così in ③ Simulazioni e ④ Risultati si distingue dal feed da solo.
 - La stessa opzione c'è negli **script openEMS** esportati (§15.2): il README dello zip dice quale modello contiene.
-- Il **simulatore rapido** (mode matching) e la **macro CST** restano con il solo feed.
+- La stessa opzione c'è nella **macro CST** esportata (§15.2). Il **simulatore rapido** (mode matching) resta con il solo feed.
 - La funzione è nata da una richiesta di **Alex HB9DRI**.
 
 **Piastrina ottimizzata con il feed.** Con questo tipo di analisi mm-FeedLab lancia una serie di simulazioni dell'assieme completo (di solito 5–7, al massimo 10): ognuna corregge la piastrina partendo dalla precedente (passi di Newton e di Broyden sull'S11 complesso a f0), finché l'S11 totale scende sotto −40 dB. Il nome delle simulazioni riporta «WR-xx + λ/4 ottimizzata con il feed». La piastrina trovata compare da sola nella scheda 🔲 Piastrina WR (§14.2).

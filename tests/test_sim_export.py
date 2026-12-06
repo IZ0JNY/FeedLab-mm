@@ -113,7 +113,7 @@ def test_cst_macro_structure(kind):
 def test_cst_zip_contents():
     z = zipfile.ZipFile(io.BytesIO(sim_export.cst_zip(_geo("axial_corrugated"), name="mio_feed")))
     assert set(z.namelist()) == {"mio_feed.bas", "mio_feed_assieme_assembly.stp", "PORTA_PORT.txt",
-                                 "LEGGIMI_README.txt", "feed.json"}
+                                 "LEGGIMI_README.txt", "feed.json", "stl/feed.stl", "stl/input_guide.stl"}
 
 
 def _plate_pl(geo, f=10.368, wg="WR-90"):
@@ -195,6 +195,8 @@ def test_cst_zip_with_plate_and_dish():
     assert "WR-90" in rd and "Integral Equation" in rd
     m = z.read("x.bas").decode()
     assert "define rotate: dish:reflector" in m
+    stl = {n for n in z.namelist() if n.startswith("stl/")}
+    assert stl == {"stl/feed.stl", "stl/matching_plate.stl", "stl/wr_guide.stl", "stl/dish.stl"}   # FEKO: no port sheet
 
 
 def test_rect_horn_refused():
