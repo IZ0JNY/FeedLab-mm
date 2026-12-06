@@ -309,6 +309,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true      # FeedLab-core (public): the donation texts come from core/
       - name: Tag must match the app version (no release for an old or wrong tag, e.g. v1.1.0)
         run: |
           app=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' feedlab/__init__.py | head -1)

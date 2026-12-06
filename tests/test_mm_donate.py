@@ -18,13 +18,13 @@ def test_tiers():
         ("Alluminio", "Aluminium", 5), ("Ottone", "Brass", 10), ("Rame", "Copper", 20),
         ("Argento", "Silver", 50), ("Oro", "Gold", 100), ("Platino", "Platinum", None)]
     q = parse_qs(urlparse(donate.url(20, ACC)).query)
-    assert q == {"business": [ACC], "amount": ["20"], "currency_code": ["EUR"], "item_name": ["FeedLab"]}
+    assert q == {"business": [ACC], "amount": ["20"], "currency_code": ["EUR"], "item_name": ["mm-FeedLab"]}
     assert "amount" not in donate.url(None, ACC)
 
 
 def test_no_account_nothing_shown(monkeypatch):
     monkeypatch.delenv("FEEDLAB_PAYPAL", raising=False)
-    monkeypatch.setattr(donate, "account", lambda: "")
+    monkeypatch.setattr(donate.core, "account", lambda: "")
     assert donate.url(5) == "" and donate.buttons_html() == ""
     assert rn.with_donate("# Note\n", "") == "# Note\n"
 
@@ -35,7 +35,8 @@ def test_credits_buttons_amounts_hidden():
         assert h.count("<a ") == 6 and ">☕ " in h
     assert "Platinum (any amount)" in donate.buttons_html("en", ACC) and "Platino (importo libero)" in donate.buttons_html("it", ACC)
     assert "Aluminium €5" in donate.buttons_html("en", ACC) and "Oro 100 €" in donate.buttons_html("it", ACC)
-    assert i18n.tr(donate.TEXT_IT, "en") == donate.TEXT_EN
+    assert donate.text("it").startswith("mm-FeedLab è il frutto") and donate.text("en").startswith("mm-FeedLab is the result")
+    assert donate.title("it") == "Sostieni mm-FeedLab" and donate.title("en") == "Support mm-FeedLab"
 
 
 def test_release_notes():
@@ -76,6 +77,5 @@ def test_credits_levels_and_button():
     assert donate.levels("en")[-1][1:3] == ("Platinum", "any amount") and donate.levels("en")[2][1:3] == ("Copper", "€20")
     assert donate.button_label("Oro", "100 €") == "💳 Dona con PayPal (Oro, 100 €)"
     assert "amount" not in donate.url(donate.levels()[-1][3], ACC)
-    for it, en in ((donate.BUTTON_IT, donate.BUTTON_EN), (donate.TITLE_IT, donate.TITLE_EN),
-                   (donate.TIERS_IT, donate.TIERS_EN), (donate.FREE_LEVEL_IT, donate.FREE_LEVEL_EN)):
+    for it, en in ((donate.BUTTON_IT, donate.BUTTON_EN), (donate.TIERS_IT, donate.TIERS_EN), (donate.FREE_LEVEL_IT, donate.FREE_LEVEL_EN)):
         assert i18n.tr(it, "en") == en

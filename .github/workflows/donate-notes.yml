@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true      # FeedLab-core (public): the donation texts come from core/
       - name: Update the latest release
         env:
           GH_TOKEN: ${{ github.token }}
