@@ -66,6 +66,7 @@ mm-FeedLab {VERSION} è la **prima versione** di mm-FeedLab. Contiene tutte le f
 | **openEMS sulle bande mm**: sempre 100 celle/λ nell'aria del feed, mesh più larga solo nel metallo pieno; le simulazioni lunghe riprendono da dove si sono fermate | 🖥️ Full-wave openEMS | §16.3 |
 | **Tolleranza consigliata ±0.005 mm a 241 GHz**, fresa minima per banda, attenuazione zenitale di partenza 2 dB sopra i 200 GHz | varie | §22.2, §22.5 |
 | **Nuova icona** di mm-FeedLab (la parabola con il feed e la targhetta «mm») e programma separato da mm-FeedLab: si installa **accanto**, con cartella, impostazioni e voci del menu Start proprie | Windows · Linux | §4 |
+| **Scalino di centraggio** sul lato guida della piastrina, da 47 GHz, nel risalto della flangia tonda, con altezza impostabile | 🔲 Piastrina WR | §14.4 |
 | **Feed importato da file STEP**: un feed disegnato con un programma CAD si analizza come gli altri (S11, lobi, sistema parabola + feed, openEMS); anche la piastrina si può importare da STEP per openEMS | 📐 Progetto feed · 🖥️ Full-wave openEMS | §8.4, §16.3 |
 | **Tutorial passo passo a 122 e a 241 GHz**, dalla procedura guidata ai file per la CNC | — | §27, §28 |
 
@@ -1022,7 +1023,18 @@ L'ottimizzazione insieme al feed (§14.2) funziona anche con i gradini: con *n* 
 
 **Gradini in 3D.** Sotto la tabella, la vista **Finestre dei gradini, ingrandite** mostra le finestre una sull'altra (tratteggio grigio: Ø della guida circolare del feed; punteggiato blu: guida WR) e la vista 3D **Gradini in 3D** la zona centrale della piastrina, ingrandita e aperta di un quarto per vedere i gradini: in alto il lato WR, in basso il lato feed. Con le piastrine impilate il cursore **Esploso (mm)** le allontana (il pezzo unico resta intero). Accanto, la piastrina intera con in rosso la zona ingrandita.
 
-### 14.4 Viste, PDF e STEP
+### 14.4 Scalino di centraggio (da 47 GHz)
+
+Con le flange tonde (da WR-22 a WR-3) sotto **Numero di gradini** c'è la casella **Scalino di centraggio lato guida (Ø… mm, risalto della flangia …)**: sul lato della guida la piastrina ha uno scalino tondo che entra nel risalto della flangia e la centra. Il diametro è fisso e lo dà la flangia: **12.70 mm** con la UG-383 (WR-22, WR-19), **9.53 mm** con la UG-385/387 e la IEEE 1785.2 (da WR-15 a WR-3). A 24 e 10 GHz, con le flange quadre, la casella non c'è.
+
+Con la casella attiva compare **Altezza dello scalino (mm)**, da 0.05 a 5.00 mm a passi di 0.05 (0.50 di partenza).
+
+- La finestra attraversa lo scalino: la sua lunghezza è **disco + scalino**, ed è quella che mm-FeedLab ottimizza insieme al feed (§14.2).
+- Lo **Spessore della piastrina** del Montaggio (§13) diventa lo spessore del disco. Se il disco risulta troppo sottile (succede a 241 GHz) mm-FeedLab lo tiene allo spessore minimo per la banda e aggiunge la tasca sul lato feed.
+- La didascalia riassume le misure: «Scalino di centraggio Ø… × … mm sul lato della guida, disco … mm: finestra lunga … mm in tutto (disco + scalino).»
+- Lo scalino compare nel 3D, nello STEP/STL, nel disegno PDF (cerchio viola e sezione), nel DXF per la fresa (layer `STEP_WR_SIDE`) e nel G-code, dove l'anello si fresa prima dei fori (§17.6).
+
+### 14.5 Viste, PDF e STEP
 
 ![Vista frontale con i fori colorati per funzione e vista 3D]({IMG}/s27_plate_views.jpg)
 

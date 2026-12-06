@@ -66,6 +66,7 @@ mm-FeedLab {VERSION} is the **first version** of mm-FeedLab. It has every functi
 | **openEMS on the mm bands**: always 100 cells/λ in the air of the feed, coarser mesh only in solid metal; long runs resume where they stopped | 🖥️ Full-wave openEMS | §16.3 |
 | **Recommended tolerance ±0.005 mm at 241 GHz**, smallest cutter per band, starting zenith attenuation 2 dB above 200 GHz | various | §22.2, §22.5 |
 | **New icon** of mm-FeedLab (the dish with the feed and the «mm» badge) and a program separate from FeedLab: it installs **next to it**, with its own folder, settings and Start menu entries | Windows · Linux | §4 |
+| **Centring step** on the waveguide side of the plate, from 47 GHz, in the contact boss of the round flange, with adjustable height | 🔲 WR plate | §14.4 |
 | **Feed imported from a STEP file**: a feed drawn in a CAD program is analysed like the others (S11, patterns, dish + feed system, openEMS); the plate too can be imported from STEP for openEMS | 📐 Feed design · 🖥️ Full-wave openEMS | §8.4, §16.3 |
 | **Step-by-step tutorials at 122 and 241 GHz**, from the guided procedure to the files for the CNC | — | §27, §28 |
 
@@ -1022,7 +1023,18 @@ The optimisation together with the feed (§14.2) also works with steps: with *n*
 
 **Steps in 3D.** Below the table, the **Step windows, enlarged** view shows the windows on top of each other (grey dashes: Ø of the feed's circular guide; blue dots: WR waveguide) and the 3D view **Steps in 3D** the centre of the plate, enlarged and cut open by a quarter to show the steps: WR side at the top, feed side at the bottom. With stacked plates the **Exploded (mm)** slider moves them apart (the one-piece plate stays whole). Next to it, the whole plate with the enlarged area in red.
 
-### 14.4 Views, PDF and STEP
+### 14.4 Centring step (from 47 GHz)
+
+With round flanges (WR-22 down to WR-3), under **Number of steps** there is the box **Centring step on the waveguide side (Ø… mm, contact boss of the … flange)**: on the waveguide side the plate gets a round step that fits into the contact boss of the flange and centres it. The diameter is fixed by the flange: **12.70 mm** with the UG-383 (WR-22, WR-19), **9.53 mm** with the UG-385/387 and IEEE 1785.2 (WR-15 down to WR-3). At 24 and 10 GHz, with square flanges, the box is not there.
+
+With the box ticked, **Step height (mm)** appears, from 0.05 to 5.00 mm in steps of 0.05 (0.50 to start).
+
+- The window goes through the step: its length is **disc + step**, and that is the length mm-FeedLab optimises together with the feed (§14.2).
+- The **Plate thickness** in Assembly (§13) becomes the thickness of the disc. If the disc ends up too thin (it happens at 241 GHz), mm-FeedLab keeps it at the minimum thickness for the band and adds the pocket on the feed side.
+- The caption sums up the sizes: step Ø and height, disc thickness and total window length (disc + step).
+- The step appears in the 3D view, in the STEP/STL, in the PDF drawing (purple circle and section), in the DXF for the mill (layer `STEP_WR_SIDE`) and in the G-code, where the ring is milled before the holes (§17.6).
+
+### 14.5 Views, PDF and STEP
 
 ![Front view with the holes coloured by function and 3D view]({IMG}/s27_plate_views.jpg)
 
