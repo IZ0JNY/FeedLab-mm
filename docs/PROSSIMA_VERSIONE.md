@@ -1,3 +1,13 @@
+# mm-FeedLab dopo la 0.4 (prossima versione)
+
+| # | Richiesta | Stato |
+|---|---|---|
+| N1 | **📖 Glossario** nella scheda 📈 Simulazione & S11 (riquadro chiuso sotto il titolo, 6 schede, figure accanto alle voci, IT/EN) e capitolo §2.10 «Richiamo di teoria: i termini usati» nei manuali: testo e figure da FeedLab-core (`feedlab_core.glossary`), uguali per mm-FeedLab e cm-FeedLab | 🔶 in PR, attende l'ok di Ivan |
+| N2 | **💙 Sostieni mm-FeedLab** dal core (`feedlab_core.donate`, lo stesso riquadro di cm-FeedLab): aspetto invariato; i pulsanti portano alla pagina PayPal.me di IZ0JNY | 🔶 in PR |
+| N3 | **Avviso nuove versioni dal core** (`feedlab_core.updates`): avvisa anche quando esce una nuova versione di cm-FeedLab, una volta per versione | 🔶 in PR |
+
+---
+
 # mm-FeedLab 0.4 (prima versione, non ancora pubblicata)
 
 Nasce da FeedLab 1.1.0 (2026-12-05, decisione di Ivan): mm-FeedLab per le bande millimetriche (24–241 GHz) più i
