@@ -124,3 +124,40 @@ def test_feed_type_and_project_carry_the_file(tmp_path):
     assert S2["feed_kind"] == "step_import" and sha in step_import.REGISTRY
     G2 = geometry.build("step_import", 76.032, **S2["overrides"]["step_import"])
     assert G2.z_aperture == pytest.approx(g.z_aperture, abs=1e-6)
+
+
+@pytest.mark.parametrize("f,wg,dc,steps,build,pt", [(47.088, "WR-22", 4.85, 1, None, None),
+                                                    (47.088, "WR-22", 4.85, 1, None, 4.0),
+                                                    (76.032, "WR-12", 2.9, 2, "stack", 4.0),
+                                                    (122.25, "WR-8", 1.9, 3, "stack", None)])
+def test_plate_round_trip(tmp_path, f, wg, dc, steps, build, pt):
+    """A plate designed by FeedLab, exported to STEP and imported: same windows (WR side first), same thickness."""
+    from feedlab_core import plate
+    p = plate.design_plate(f, wg, dc, steps=steps, build=build, plate_t=pt)
+    plate.export_step(p, tmp_path / "pl.step")
+    q = step_import.import_plate(tmp_path / "pl.step")
+    want = p.sections if p.sections else [{"a": p.a, "b": p.b, "r": p.corner_r, "t": p.thickness}]
+    assert len(q.sections) == len(want)
+    for s, w in zip(q.sections, want):
+        assert (s["a"], s["b"], s["corner_r"]) == pytest.approx((w["a"], w["b"], w["r"]), abs=1e-4)
+        assert s["thickness"] == pytest.approx(w["t"], abs=0.01)
+    pay = step_import.plate_payload(q, wg, dc)
+    assert pay["body_t"] == pytest.approx(p.body_t or p.thickness, abs=0.01)
+    if pt:
+        assert q.pocket and q.pocket[0] == pytest.approx(dc, abs=1e-3)
+
+
+def test_plate_with_boss(tmp_path):
+    """Round plate Ø28.6 × 1.3 with a Ø12.7 × 0.5 boss and a 5.54 × 3.60 R1.5 window through both (a 47 GHz plate
+    on a UG-383 flange): the window is 1.8 mm long, and the openEMS model uses 1.8."""
+    import cadquery as cq
+    win = cq.Workplane("XY").workplane(offset=-1).slot2D(5.54, 3.60).extrude(4)
+    body = (cq.Workplane("XY").circle(14.3).extrude(1.3)
+            .union(cq.Workplane("XY").workplane(offset=-0.5).circle(6.35).extrude(0.5))
+            .cut(win).cut(cq.Workplane("XY").polarArray(11.9, 0, 360, 4).circle(1.2).extrude(1.3)))
+    q = step_import.import_plate(_step(tmp_path, body, "boss"))
+    assert (q.a, q.b, q.corner_r, q.thickness, q.body_t) == pytest.approx((5.54, 3.60, 1.80, 1.80, 1.30), abs=1e-3)
+    assert q.shape == "round" and q.outer == pytest.approx(28.6, abs=1e-3)
+    assert any("Spallatura" in m for m, _ in q.notes)
+    pay = step_import.plate_payload(q, "WR-22", 4.85)
+    assert pay["thickness"] == pay["body_t"] == pytest.approx(1.8, abs=1e-3)
