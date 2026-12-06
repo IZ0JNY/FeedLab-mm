@@ -143,3 +143,55 @@ def test_fine_zone_mm_bands():
     whole = openems_sim.mesh_estimate(geo, openems_sim.DeepConfig(plate=pl, symmetry=4, fine_zone="feed"))
     assert inner["cells"] < 0.3 * whole["cells"]
     assert openems_sim.DeepConfig().cells_per_lambda == 100       # still 100 cells/λ in the feed
+
+
+# --- stepped transformer (2 and 3 windows), Ivan 2026-12-05 --------------------------------------------------------
+
+def _stack_steps(x):
+    """Smooth, mildly non-linear S11 at n frequencies of a plate of n windows (x = [a…, t…]), zero near x*."""
+    n = len(x) // 2
+    xs = [1.0 + 0.1 * k for k in range(n)] + [0.35 + 0.01 * k for k in range(n)]
+    out = []
+    for f in range(n):
+        g = 0.05 * cmath.exp(1j * (0.7 + f))
+        for j, (u, v) in enumerate(zip(x, xs)):
+            g += (u - v) * 0.4 * cmath.exp(1j * (0.3 * j + 0.9 * f + 0.2 * j * f)) + 0.2 * (u - v) ** 2
+        out.append(g - 0.05 * cmath.exp(1j * (0.7 + f)))
+    return out
+
+
+@pytest.mark.parametrize("n", [1, 2, 3])
+def test_solve_steps_zeroes_every_frequency(n):
+    x0 = [1.03 + 0.1 * k for k in range(n)] + [0.37 + 0.01 * k for k in range(n)]
+    x, g, hist = plate_opt.solve_steps(_stack_steps, x0, max_runs=2 * n + 1 + 4 * n + 4, log=lambda *a: None)
+    assert max(abs(v) for v in g) < 10 ** (-40 / 20)
+    assert hist[0][0] == x0
+
+
+def test_step_freqs_inside_the_sweep():
+    assert plate_opt.step_freqs(241.92, 1) == [241.92]
+    f = plate_opt.step_freqs(100.0, 3)
+    assert f == pytest.approx([98.0, 100.0, 102.0])
+
+
+def test_driver_stepped_plate_with_fake_openems(tmp_path):
+    geo = geometry.build("pickett_potter", 47.088, fD=0.7)
+    std = plate.design_plate(47.088, "WR-22", 2 * geo.r_input, "V", steps=2)
+    pl = openems_sim.plate_payload(std)
+    assert len(pl["sections"]) == 2 and pl["thickness"] == pytest.approx(sum(q["t"] for q in std.sections))
+    cfg = openems_sim.DeepConfig(f_lo=0.97 * 47.088, f_hi=1.03 * 47.088, cells_per_lambda=15, sphere=False,
+                                 ff_freqs=[47.088], plate=pl)
+    jd = tmp_path / "steps"
+    s = openems_sim.make_deep_script(geo, jd, cfg, name="sim.py")
+    plate_opt.driver_script(jd, s, 47.088, pl)
+    env = dict(os.environ, PYTHONPATH=str(FAKE), FAKE_RUN_SECONDS="0")
+    r = subprocess.run([sys.executable, "-u", "plate_opt.py"], cwd=jd, capture_output=True, text=True, env=env,
+                       timeout=600)
+    assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-3000:]
+    res = plate_opt.result(jd)
+    assert res and len(res["sections"]) == 2 and len(res["freqs"]) == 2
+    src2 = (Path(res["runs"][1]["dir"]) / "sim.py").read_text()
+    assert '"sections"' in src2
+    # the plate found goes back into design_plate
+    pj = plate.design_plate(47.088, "WR-22", 2 * geo.r_input, "V", steps=2, joint={"sections": res["sections"]})
+    assert pj.std and [q["a"] for q in pj.sections] == pytest.approx([q["a"] for q in res["sections"]])
