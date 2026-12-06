@@ -293,28 +293,58 @@ jobs:
   release:
     name: GitHub release (Windows + Linux)
     needs: [build, linux]
-    # mm-FeedLab: a release only from a tag v<version> pushed on purpose (no release when main changes)
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    # mm-FeedLab: a release only for the version of the app, v<__version__>:
+    #  - on main, by itself, when a merge brings a NEW version (no tag v<version> yet): the release PR is the one
+    #    that changes __version__ and pyproject (Ivan, 2026-12-06: no manual tag or click any more);
+    #  - from a tag v<version> pushed or made by hand (it must match the app version).
+    # Merges that keep the same version publish nothing, and an old tag (e.g. v1.1.0) is refused.
+    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: true      # FeedLab-core (public): the donation texts come from core/
       - name: Tag must match the app version (no release for an old or wrong tag, e.g. v1.1.0)
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAYPAL_ACCOUNT: ${{ vars.PAYPAL_ACCOUNT }}
         run: |
           app=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' feedlab/__init__.py | head -1)
           proj=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -1)
-          echo "tag $GITHUB_REF_NAME · app $app · pyproject $proj"
-          if [[ "$GITHUB_REF" != refs/tags/v* || "$GITHUB_REF_NAME" != "v$app" || "$proj" != "$app" ]]; then
-            echo "::error::release refused: the tag ($GITHUB_REF_NAME) must be v$app, the version of the app (pyproject: $proj)"
+          echo "ref $GITHUB_REF_NAME · app $app · pyproject $proj"
+          if [[ "$proj" != "$app" ]]; then
+            echo "::error::release refused: pyproject ($proj) and the app (__version__ $app) have different versions"
             exit 1
           fi
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$app" > /dev/null 2>&1; then
+              echo "v$app already has its tag: nothing to publish (change __version__ to publish a new version)"
+              echo "go=false" >> "$GITHUB_OUTPUT"
+              # only the text of a release made by hand in the browser with no notes (v0.4, 2026-12-06)
+              if gh release view "v$app" > /dev/null 2>&1 && \
+                 [ -z "$(gh release view "v$app" --json body --jq .body | tr -d '[:space:]')" ]; then
+                python3 tools/release_notes_donate.py windows/RELEASE_NOTES.md > notes.md
+                gh release edit "v$app" --notes-file notes.md --title "mm-FeedLab v$app per Windows e Linux"
+              fi
+            else
+              echo "new version v$app on main: publishing it"
+              echo "go=true" >> "$GITHUB_OUTPUT"
+            fi
+          elif [[ "$GITHUB_REF" != refs/tags/v* || "$GITHUB_REF_NAME" != "v$app" ]]; then
+            echo "::error::release refused: the tag ($GITHUB_REF_NAME) must be v$app, the version of the app (pyproject: $proj)"
+            exit 1
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/download-artifact@v4
+        if: steps.gate.outputs.go == 'true'
         with:
           path: dist
           pattern: mm-FeedLab-*
           merge-multiple: true
       - name: Publish (new version) or add what is missing (version already published)
+        if: steps.gate.outputs.go == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -325,12 +355,18 @@ jobs:
           cd dist
           ls -la
           files=(mm-FeedLab-Setup-*.exe mm-FeedLab-*-portable.zip mm-FeedLab-*-x86_64.AppImage)
+          cat SHA256SUMS.txt SHA256SUMS-linux.txt > SHA256SUMS-all.txt
+          mv SHA256SUMS-all.txt SHA256SUMS.txt
           if gh release view "$tag" > /dev/null 2>&1; then
             # never overwrite published files: only add the ones the release does not have yet
             # (e.g. the Linux packages of a version first published for Windows only)
+            # a release made by hand in the browser (empty text): put in the notes of the version
+            if [ -z "$(gh release view "$tag" --json body --jq .body | tr -d '[:space:]')" ]; then
+              gh release edit "$tag" --notes-file ../notes.md --title "mm-FeedLab $tag per Windows e Linux"
+            fi
             have=$(gh release view "$tag" --json assets --jq '.assets[].name')
             add=()
-            for f in "${files[@]}" SHA256SUMS-linux.txt; do
+            for f in "${files[@]}" SHA256SUMS.txt; do
               grep -qxF "$f" <<< "$have" || add+=("$f")
             done
             if [ ${#add[@]} -eq 0 ]; then
@@ -340,8 +376,6 @@ jobs:
               gh release upload "$tag" "${add[@]}"
             fi
           else
-            cat SHA256SUMS.txt SHA256SUMS-linux.txt > SHA256SUMS-all.txt
-            mv SHA256SUMS-all.txt SHA256SUMS.txt
             gh release create "$tag" "${files[@]}" SHA256SUMS.txt --target "$GITHUB_SHA" --latest \
               --title "mm-FeedLab $tag per Windows e Linux" --notes-file ../notes.md
           fi
