@@ -292,8 +292,13 @@ def _new_section(S, geo, dish):
         st.warning("L'analisi full-wave automatica copre i feed a simmetria di rotazione (non le trombe rettangolari e diagonali).")
         return
     f0 = geo.f_ghz
-    st.markdown(i18n.tr("**Feed:** {name} a {f:g} GHz · apertura Ø{d:.2f} mm · lunghezza {l:.1f} mm — quote dalla "
-                        "scheda *Progetto feed* / *Laboratorio*.").format(name=i18n.tr(geometry.FEED_TYPES[geo.kind]),
+    st.markdown(i18n.tr("**Feed:** {name} a {f:g} GHz · apertura Ø{d:.2f} mm · lunghezza {l:.1f} mm — quote dal "
+                        "file STEP importato ({file}).").format(file=geo.params.get("source_file", ""),
+                                                                 name=i18n.tr(geometry.feed_name(geo.kind)),
+                                                                 f=f0, d=2 * geo.r_aperture, l=geo.z_aperture)
+                if geo.kind == "step_import" else
+                i18n.tr("**Feed:** {name} a {f:g} GHz · apertura Ø{d:.2f} mm · lunghezza {l:.1f} mm — quote dalla "
+                        "scheda *Progetto feed* / *Laboratorio*.").format(name=i18n.tr(geometry.feed_name(geo.kind)),
                                                                         f=f0, d=2 * geo.r_aperture, l=geo.z_aperture))
     mode = st.radio("Tipo di analisi", ["Singola simulazione", "Convergenza della mesh", "Sweep di un parametro"],
                     horizontal=True, key="oems_mode")

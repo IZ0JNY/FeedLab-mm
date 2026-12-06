@@ -153,7 +153,25 @@ class _Skip(Exception):
 
 def _missing():
     return [t for t, ok in (("frequenza", S.f_ghz), ("parabola", S.dish), ("tipo di feed", S.feed_kind),
-                            ("materiale", S.material)) if not ok]
+                            ("materiale", S.material), ("file STEP del feed", _step_ready())) if not ok]
+
+
+STEP_KIND = "step_import"
+
+
+def _step_ready() -> bool:
+    """False only while «Feed importato da file STEP» is chosen and no usable file has been imported yet"""
+    if S.get("feed_kind") != STEP_KIND:
+        return True
+    from feedlab_core import step_import
+    ov = (S.get("overrides") or {}).get(STEP_KIND) or {}
+    if ov.get("step") not in step_import.REGISTRY:
+        return False
+    try:
+        step_import.load(ov["step"], S.f_ghz or 24.048, ov.get("flip"))
+        return True
+    except step_import.StepImportError:
+        return False
 
 
 def _need():
@@ -507,6 +525,76 @@ def _cnc_thumb_png(polys: tuple, color: str, selected: bool) -> bytes:
     return buf.getvalue()
 
 
+def _fast_ok(geo) -> bool:
+    """the fast mode-matching model applies: the round feeds listed in MODEMATCH_OK, and an imported feed without
+    chokes, rings or slots (its bore is all the model sees)"""
+    if geo.kind == STEP_KIND:
+        from feedlab_core import step_import
+        return not step_import.has_rings(geo)
+    return geo.kind in geometry.MODEMATCH_OK
+
+
+def _step_import_tab():
+    """Progetto feed with «Feed importato da file STEP»: import the file, turn it round if needed, show the section and
+    the main dimensions. The feed is then analysed like the others (Simulazione, Lobo 3D, Sistema parabola + feed,
+    openEMS); it has no design rule, so there is nothing to edit here and the Laboratorio is not offered."""
+    from feedlab_core import step_import
+    st.caption("Importa un feed disegnato con un programma CAD (file .stp / .step) per analizzarlo come i feed di "
+               "mm-FeedLab: S11, diagramma di irradiazione, sistema parabola + feed e soprattutto la simulazione "
+               "openEMS a 100 celle/λ. Il feed deve essere di rivoluzione (guida circolare, coni, gradini, choke, "
+               "corrugazioni assiali) con l'ingresso in guida circolare aperta. Le unità del file diventano mm.")
+    up = st.file_uploader("Importa il file STEP del feed", type=["stp", "step"], key="step_up")
+    ov = S.overrides.setdefault(STEP_KIND, {})
+    if up is not None:
+        sha = step_import.register(up.getvalue(), up.name)
+        if ov.get("step") != sha:                    # a new file: its own orientation
+            ov.clear()
+            ov["step"] = sha
+            S.pop("step_invert", None)
+            for k_ in ("pdf", "step", "stl"):
+                S.pop(k_, None)
+    sha = ov.get("step")
+    if sha not in step_import.REGISTRY:
+        _need()
+        st.info(i18n.tr("Importa un file .stp / .step per continuare."))
+        raise _Skip
+    try:
+        auto = step_import.load(sha, S.f_ghz or 24.048, None)
+    except step_import.StepImportError as e:
+        st.error("❌ " + _T(e.msg, **e.fmt))
+        raise _Skip
+    inv = st.checkbox("Inverti ingresso e apertura", key="step_invert", value=ov.get("flip") is not None,
+                      help="mm-FeedLab mette l'ingresso dalla parte della guida più stretta. Se il disegno qui sotto "
+                           "ha la bocca dalla parte sbagliata, spunta questa casella.")
+    want = (not auto.flipped) if inv else None
+    if ov.get("flip") != want:
+        ov["flip"] = want
+        st.rerun()
+    _need()
+    sf = step_import.load(sha, S.f_ghz, ov.get("flip"))
+    geo = sf.geo
+    lam = geo.lam
+    st.success(_T("Feed importato: {name}", name=sf.name))
+    m = st.columns(4)
+    m[0].metric(i18n.tr("Ø ingresso"), f"{2 * geo.r_input:.3f} mm")
+    m[1].metric(i18n.tr("Ø apertura"), f"{2 * geo.r_aperture:.3f} mm")
+    m[2].metric(i18n.tr("Lunghezza"), f"{geo.length:.3f} mm")
+    m[3].metric(i18n.tr("Ø ingombro"), f"{geo.blockage_diameter():.3f} mm")
+    if not step_import.cutoff_ok(geo):
+        st.error(_T("❌ La guida d'ingresso (Ø {d:.3f} mm) è sotto il taglio del TE11 a {f:g} GHz (serve almeno "
+                    "Ø {dmin:.3f} mm): il feed non si può alimentare a questa frequenza.", d=2 * geo.r_input,
+                    f=S.f_ghz, dmin=1.8412 * lam / math.pi))
+    for msg, kw in sf.notes:
+        st.caption("• " + _T(msg, **kw))
+    fig = section_fig(geo)
+    if fig:
+        st.plotly_chart(fig, width="stretch")
+    st.caption("Il modello rapido (Simulazione & S11, Lobo 3D) segue solo la parete interna: guida, coni e gradini. "
+               "Choke e corrugazioni contano solo nella simulazione openEMS, che usa il profilo completo del file.")
+    st.info(i18n.tr("Prossimo passo: scheda 🖥️ Full-wave openEMS per la simulazione a 100 celle/λ."))
+    raise _Skip
+
+
 def section_fig(geo):
     if isinstance(geo, geometry.RectHornGeometry):
         return None
@@ -536,7 +624,8 @@ def section_fig(geo):
     fig.update_xaxes(range=[-R_all * 1.111, R_all * 1.111], constrain="domain", title_text="x (mm)", row=1, col=2)
     fig.update_yaxes(range=[-R_all * 1.111, R_all * 1.111], scaleanchor="x2", scaleratio=1, constrain="domain", title_text="y (mm)",
                      row=1, col=2)
-    fig.update_layout(height=height, title=f"Sezione assiale · parete {t:.2f} mm", margin=dict(t=60, b=10, l=10, r=10),
+    fig.update_layout(height=height, title=(i18n.tr("Sezione assiale · feed importato da file STEP") if geo.kind == STEP_KIND
+                                            else f"Sezione assiale · parete {t:.2f} mm"), margin=dict(t=60, b=10, l=10, r=10),
                       hovermode="closest")
     return fig
 
@@ -979,7 +1068,7 @@ with st.sidebar:
         S.pop("proj_loaded", None)
     if S.f_ghz:
         S["overrides_f"] = S.f_ghz
-    if S.f_ghz and S.get("feed_kind") and S.feed_kind not in geometry.feeds_for(S.f_ghz):
+    if S.f_ghz and S.get("feed_kind") and S.feed_kind not in (*geometry.feeds_for(S.f_ghz), STEP_KIND):
         # 241 GHz offers only the W2IMU family and the Skobelev (Ivan, 2026-12-05): another feed is dropped
         st.warning(_T("A {f:g} GHz per ora solo W2IMU e Skobelev: scegli di nuovo il tipo di feed.", f=S.f_ghz))
         S.feed_kind = None
@@ -991,7 +1080,7 @@ with st.sidebar:
         st.markdown(f"**Parabola:** {'offset' if d.kind == 'offset' else 'prime focus'} · D {d.D_mm:.0f} mm · "
                     f"f/D{' eq.' if d.kind == 'offset' else ''} {d.fD:.3f} · apertura {d.opening_deg:.1f}°")
     if S.feed_kind:
-        st.markdown(f"**Feed:** {geometry.FEED_TYPES[S.feed_kind]}")
+        st.markdown(f"**Feed:** {geometry.feed_name(S.feed_kind)}")
     if S.get("proj_loaded"):                         # where the dimensions come from, always visible
         st.info(_T("📂 Quote dal progetto aperto ({name}, {f:g} GHz). Cambiando banda il feed viene riprogettato "
                    "per la nuova frequenza.", name=S["proj_loaded"]["name"], f=S["proj_loaded"]["f"]))
@@ -1424,11 +1513,14 @@ with tabs[0]:
 with tabs[1], contextlib.suppress(_Skip):
     st.header("Progetto del feed")
     kinds = sorted(geometry.feeds_for(S.f_ghz), key=lambda k: i18n.tr(geometry.FEED_TYPES[k]).lower())   # alphabetical
+    kinds.append(STEP_KIND)                          # «Feed importato da file STEP» always last
     _kind = st.selectbox("Tipo di feed", kinds, index=kinds.index(S.feed_kind) if S.feed_kind in kinds else None,
-                         placeholder="Seleziona tipo di feed", format_func=lambda k: geometry.FEED_TYPES[k])
+                         placeholder="Seleziona tipo di feed", format_func=geometry.feed_name)
     if _kind is not None and _kind != S.feed_kind:   # rerun so the sidebar summary shows the new feed at once
         S.feed_kind = _kind
         st.rerun()
+    if S.feed_kind == STEP_KIND:
+        _step_import_tab()                           # raises _Skip: nothing below is for an imported feed
     _need()
     if S.feed_kind in geometry.RECT_KINDS:
         st.caption("Opzioni di lavorazione CNC dell'esterno (profilo semplificato, raccordi) non disponibili per questo feed.")
@@ -1760,11 +1852,18 @@ with tabs[3], contextlib.suppress(_Skip):
     st.header("Simulazione rapida: S11, contenuto modale, lobo, efficienza")
     geo = current_geometry()
     is_rect = isinstance(geo, geometry.RectHornGeometry)
-    if not is_rect and geo.kind not in geometry.MODEMATCH_OK:
-        st.warning("Per i feed con anelli/choke la simulazione rapida non è disponibile (regioni coassiali): "
-                   "usa la scheda **Full-wave openEMS**. Sotto: efficienza attesa dalle simulazioni W1GHZ/WD5AGO.")
-        st.text(str(geo.design))
+    if not is_rect and not _fast_ok(geo):
+        if geo.kind == STEP_KIND:
+            st.warning("Feed importato con choke, anelli o scanalature: la simulazione rapida non è disponibile "
+                       "(regioni coassiali). Usa la scheda **Full-wave openEMS**.")
+        else:
+            st.warning("Per i feed con anelli/choke la simulazione rapida non è disponibile (regioni coassiali): "
+                       "usa la scheda **Full-wave openEMS**. Sotto: efficienza attesa dalle simulazioni W1GHZ/WD5AGO.")
+            st.text(str(geo.design))
     else:
+        if geo.kind == STEP_KIND:
+            st.caption("Feed importato da file STEP: il modello rapido segue la sua parete interna. Per il "
+                       "riferimento usa la scheda Full-wave openEMS (100 celle/λ).")
         c1, c2, c3 = st.columns(3, vertical_alignment="bottom")
         bw = c1.slider("Banda di analisi ± %", 1, 20, 6)
         npts = c2.slider("Punti in frequenza", 5, 41, 15)
@@ -1918,7 +2017,7 @@ with tabs[8], contextlib.suppress(_Skip):
     geo = current_geometry()
     _plate_rf_sync(geo)
     mat = st.text_input("Materiale", f"{S.material}, interno lucidato Ra ≤ {materials.MATERIALS[S.material].rq_um} µm")
-    name = st.text_input("Titolo", geometry.short_title(geometry.FEED_TYPES[geo.kind], S.f_ghz))
+    name = st.text_input("Titolo", geometry.short_title(geometry.feed_name(geo.kind), S.f_ghz))
     _tol_rec = drawing.tolerance_mm(S.f_ghz)
     _tol = st.number_input(_T("Tolleranza generale di lavorazione ± (mm, consigliata {t:g} per {f:g} GHz)", t=_tol_rec, f=S.f_ghz),
                            min_value=0.005, max_value=1.0, value=float(_tol_rec), step=0.005, format="%.3f",
@@ -1935,7 +2034,7 @@ with tabs[8], contextlib.suppress(_Skip):
         _m = geo.mount
         st.success(_T("Foratura della base attiva per la flangia {wg} {name}: {n} fori nel PDF (foglio della flangia), "
                       "nello STEP e nell'STL.", wg=_m.flange.wg, name=_m.flange.name, n=len(_m.feed_holes)))
-    elif not isinstance(geo, geometry.RectHornGeometry):
+    elif not isinstance(geo, geometry.RectHornGeometry) and geo.kind != STEP_KIND:
         st.info(i18n.tr("Base del feed senza fori: scegli lo schema di montaggio nella scheda 🔩 Montaggio, "
                         "poi rigenera STEP/STL."))
     fname = _filenames.pick(st, base.name, "feed")
@@ -2139,6 +2238,11 @@ def _lab_tools(kind, sc, lab_over, objective, _fdd, base, base_vals):
 
 with tabs[2], contextlib.suppress(_Skip):
     _need()
+    if S.feed_kind == STEP_KIND:
+        st.header("Laboratorio: varia le quote e guarda cosa cambia")
+        st.info(i18n.tr("Il feed importato da file STEP non ha quote da variare: per cambiarlo modificalo nel programma "
+                        "CAD e importalo di nuovo. Per analizzarlo usa Simulazione & S11 e Full-wave openEMS."))
+        raise _Skip
     st.header("Laboratorio: varia le quote e guarda cosa cambia")
     if "lab_ill_taper" not in S:
         S["lab_ill_taper"] = float(S.get("ill_taper", 10.0))
@@ -2495,7 +2599,7 @@ def _quote_files(plv, gfeed) -> dict[str, bytes]:
         mat = i18n.tr(f"{S.material}, interno lucidato Ra ≤ {materials.MATERIALS[S.material].rq_um} µm")
         tt = S.get("tol_table")
         S["pdf"] = drawing.drawing_pdf(gfeed, fbase.with_suffix(".pdf"), mat,
-                                       geometry.short_title(geometry.FEED_TYPES[gfeed.kind], f_),
+                                       geometry.short_title(geometry.feed_name(gfeed.kind), f_),
                                        tolerances=tt[1] if tt and tt[0] == gfeed.kind else None).read_bytes()
     if not S.get("plate_step"):
         S["plate_step"] = Path(plate.export_step(plv, pbase.with_suffix(".step"))).read_bytes()
@@ -2510,7 +2614,7 @@ def _cnc_outputs(pick, geo, base_name, en) -> dict[str, bytes]:
     from feedlab_core import cam
     plv = _QUOTE_PARTS[0] if len(_QUOTE_PARTS) == 3 else None
     lathe = bool(getattr(geo, "polygons", None))
-    title = geometry.short_title(geometry.FEED_TYPES.get(geo.kind, geo.kind), S.f_ghz)
+    title = geometry.short_title(geometry.feed_name(geo.kind), S.f_ghz)
     gcode = cam.cut_class(S.material) is not None             # no G-code for printed parts
     t, m, pl = ("lathe", "mill", "plate") if en else ("tornio", "fresa", "piastrina")
     out = {}
@@ -2662,6 +2766,9 @@ with tabs[6], contextlib.suppress(_Skip):
         st.info("Scegli la guida d'onda rettangolare nella barra laterale.")
     else:
         fl = flanges.FLANGES[wg]
+        if geo.kind == STEP_KIND:
+            st.info(i18n.tr("Feed importato da file STEP: la sua base e i suoi fori restano quelli del file. Qui "
+                            "scegli come la piastrina λ/4 si fissa alla guida d'onda."))
         st.caption(_T("Come si fissano il feed e la piastrina λ/4 al tronchetto di guida d'onda esterno {wg} (flangia {name}). "
                       "Scegli lo schema: mm-FeedLab imposta da solo i fori della base del feed e della piastrina (stesso "
                       "pattern della flangia); nel menu avanzato puoi cambiare ogni dettaglio.", wg=wg, name=fl.name))
@@ -3548,7 +3655,7 @@ def _measure_sim_s11(f_lo, f_hi):
     """Simulated S11 curves over the measured range: fast mode matching (where available) and openEMS (if loaded)."""
     out = []
     geo = current_geometry()
-    if not isinstance(geo, geometry.RectHornGeometry) and geo.kind in geometry.MODEMATCH_OK:
+    if not isinstance(geo, geometry.RectHornGeometry) and _fast_ok(geo):
         a, b = max(f_lo, 0.85 * S.f_ghz), min(f_hi, 1.15 * S.f_ghz)
         if b > a:
             mm = run_modematch(tuple(geo.staircase()), tuple(np.linspace(a, b, 31)), 16)
@@ -3565,7 +3672,7 @@ def _measure_sim_pattern():
         return fw["pattern"], "openEMS"
     geo = current_geometry()
     is_rect = isinstance(geo, geometry.RectHornGeometry)
-    if not is_rect and geo.kind not in geometry.MODEMATCH_OK:
+    if not is_rect and not _fast_ok(geo):
         return None, ""
     pat, _ = quick_pattern(geo.kind, tuple(geo.staircase()) if not is_rect else (), S.f_ghz,
                            (geo.params["a"], geo.params["b"], geo.params["aperture_H"], geo.params["aperture_E"],
