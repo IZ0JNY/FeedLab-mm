@@ -281,6 +281,11 @@ def _plate_option(S, f0, key: str = "oems_plate") -> dict:
         return {}
     if not on:
         return {}
+    src = st.radio("Piastrina", ["design", "step"], horizontal=True, key=f"{key}_src",
+                   format_func={"design": i18n.tr("progettata da mm-FeedLab (scheda 🔲 Piastrina WR)"),
+                                "step": i18n.tr("importata da file STEP")}.get)
+    if src == "step":
+        return _plate_step(S, pl, key)
     if pl.steps > 1:
         st.caption(i18n.tr("Trasformatore a {n} gradini per {wg}: spessore totale {t:.2f} mm, Ø guida circolare {d:.2f} mm."
                            ).format(n=pl.steps, wg=pl.wg, t=pl.thickness, d=pl.circ_diam))
@@ -288,6 +293,42 @@ def _plate_option(S, f0, key: str = "oems_plate") -> dict:
         st.caption(i18n.tr("Piastrina per {wg}: apertura {a:.2f} × {b:.2f} mm, spessore λ/4 {t:.2f} mm, Ø guida circolare "
                            "{d:.2f} mm.").format(wg=pl.wg, a=pl.a, b=pl.b, t=pl.thickness, d=pl.circ_diam))
     return openems_sim.plate_payload(pl)
+
+
+def _plate_step(S, pl, key: str) -> dict:
+    """λ/4 plate imported from a STEP file, on the WR guide chosen in the sidebar: window a × b, corner radius and its
+    whole length (a boss around the window counts), for comparing the user's plate with the one mm-FeedLab sizes
+    together with the feed."""
+    from feedlab_core import step_import
+    up = st.file_uploader("Importa il file STEP della piastrina", type=["stp", "step"], key=f"{key}_up")
+    if up is not None:
+        S[f"{key}_stepdata"] = (up.getvalue(), up.name)
+    data = S.get(f"{key}_stepdata")
+    if not data:
+        st.info(i18n.tr("Importa un file .stp / .step per continuare."))
+        return {}
+    try:
+        sp = _plate_cached(data[0], data[1])
+    except step_import.StepImportError as e:
+        st.error("❌ " + i18n.tr(e.msg).format(**e.fmt))
+        return {}
+    if len(sp.sections) > 1:
+        win = " · ".join(f"{q['a']:.3f} × {q['b']:.3f} R{q['corner_r']:.2f} × {q['thickness']:.3f}" for q in sp.sections)
+        st.caption(i18n.tr("Piastrina importata ({name}) per {wg}: finestre dal lato WR {win} mm.").format(
+            name=sp.name, wg=pl.wg, win=win))
+    else:
+        st.caption(i18n.tr("Piastrina importata ({name}) per {wg}: finestra {a:.3f} × {b:.3f} mm, raggio {r:.2f} mm, "
+                           "lunga {t:.3f} mm.").format(name=sp.name, wg=pl.wg, a=sp.a, b=sp.b, r=sp.corner_r,
+                                                       t=sp.thickness))
+    for msg, kw in sp.notes:
+        st.caption("• " + i18n.tr(msg).format(**kw))
+    return step_import.plate_payload(sp, pl.wg, pl.circ_diam, openems_sim.WR_FLANGE_T)
+
+
+@_st.cache_data(show_spinner=False, max_entries=8)
+def _plate_cached(data: bytes, name: str):
+    from feedlab_core import step_import
+    return step_import.import_plate(data, name)
 
 
 def _plate_joint_option(S, f0) -> dict:
@@ -338,8 +379,13 @@ def _new_section(S, geo, dish):
         st.warning("L'analisi full-wave automatica copre i feed a simmetria di rotazione (non le trombe rettangolari e diagonali).")
         return
     f0 = geo.f_ghz
-    st.markdown(i18n.tr("**Feed:** {name} a {f:g} GHz · apertura Ø{d:.2f} mm · lunghezza {l:.1f} mm — quote dalla "
-                        "scheda *Progetto feed* / *Laboratorio*.").format(name=i18n.tr(geometry.FEED_TYPES[geo.kind]),
+    st.markdown(i18n.tr("**Feed:** {name} a {f:g} GHz · apertura Ø{d:.2f} mm · lunghezza {l:.1f} mm — quote dal "
+                        "file STEP importato ({file}).").format(file=geo.params.get("source_file", ""),
+                                                                 name=i18n.tr(geometry.feed_name(geo.kind)),
+                                                                 f=f0, d=2 * geo.r_aperture, l=geo.z_aperture)
+                if geo.kind == "step_import" else
+                i18n.tr("**Feed:** {name} a {f:g} GHz · apertura Ø{d:.2f} mm · lunghezza {l:.1f} mm — quote dalla "
+                        "scheda *Progetto feed* / *Laboratorio*.").format(name=i18n.tr(geometry.feed_name(geo.kind)),
                                                                         f=f0, d=2 * geo.r_aperture, l=geo.z_aperture))
     mode = st.radio("Tipo di analisi", ["Singola simulazione", "Convergenza della mesh", "Sweep di un parametro",
                                         "Piastrina ottimizzata con il feed"],
@@ -419,7 +465,8 @@ def _new_section(S, geo, dish):
         for cl in sorted(cells_list):
             plan.append((f"{cl} {i18n.tr('celle/λ')}" if mode != "Singola simulazione" else "", geo, cfg_for(cl)))
     if pl_cfg:                                   # the stack WR | plate | feed: say it in the name of every run
-        tag = f"{pl_cfg['wg']} + λ/4" + (" " + i18n.tr("ottimizzata con il feed") if mode == "Piastrina ottimizzata con il feed" else "")
+        tag = f"{pl_cfg['wg']} + λ/4" + (" " + i18n.tr("ottimizzata con il feed") if mode == "Piastrina ottimizzata con il feed" else "") \
+            + (f" ({pl_cfg['source_file']})" if pl_cfg.get("source_file") else "")
         plan = [(" · ".join(x for x in (lab, tag) if x), g, cf) for lab, g, cf in plan]
     ul = (user_label or "").strip()
     if ul:

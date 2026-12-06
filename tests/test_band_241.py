@@ -78,7 +78,8 @@ def test_app_feed_list_at_241(tmp_path, monkeypatch):
     assert not at.exception
     assert at.session_state["feed_kind"] is None
     feeds = next(s for s in at.selectbox if s.label == "Tipo di feed")
-    assert set(feeds.options) == {geometry.FEED_TYPES[k] for k in geometry.feeds_for(F)}
+    # the designed feeds of 241 GHz, plus «Feed importato da file STEP» (the user's own file, offered on every band)
+    assert set(feeds.options) == {geometry.FEED_TYPES[k] for k in geometry.feeds_for(F)} | {geometry.feed_name("step_import")}
 
 
 def test_band_menu_order():
