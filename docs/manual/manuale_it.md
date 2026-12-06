@@ -67,6 +67,7 @@ mm-FeedLab {VERSION} è la **prima versione** di mm-FeedLab. Contiene tutte le f
 | **Tolleranza consigliata ±0.005 mm a 241 GHz**, fresa minima per banda, attenuazione zenitale di partenza 2 dB sopra i 200 GHz | varie | §22.2, §22.5 |
 | **Nuova icona** di mm-FeedLab (la parabola con il feed e la targhetta «mm») e programma separato da mm-FeedLab: si installa **accanto**, con cartella, impostazioni e voci del menu Start proprie | Windows · Linux | §4 |
 | **Scalino di centraggio** sul lato guida della piastrina, da 47 GHz, nel risalto della flangia tonda, con altezza impostabile | 🔲 Piastrina WR | §14.4 |
+| **Scan della parabola reale** (da 47 GHz): importi la nuvola di punti della tua parabola, vedi l'errore di superficie in 3D a colori, il fuoco vero e la perdita di Ruze | 📈 Simulazione & S11 | §10.6 |
 | **Feed importato da file STEP**: un feed disegnato con un programma CAD si analizza come gli altri (S11, lobi, sistema parabola + feed, openEMS); anche la piastrina si può importare da STEP per openEMS | 📐 Progetto feed · 🖥️ Full-wave openEMS | §8.4, §16.3 |
 | **Tutorial passo passo a 122 e a 241 GHz**, dalla procedura guidata ai file per la CNC | — | §27, §28 |
 
@@ -813,6 +814,22 @@ Questo riquadro mette insieme tutto quello che sta tra il cielo e il preamplific
 Il risultato è una tabella dei **fattori** (illuminazione, spillover, fase, cross-pol, blocco, superficie, perdite ohmiche di feed e guida, disadattamento) in % e in dB, con il totale, e accanto **η del sistema**, **guadagno**, **T antenna al preamplificatore** e **G/T**. Una riga spiega da dove viene la Tsys (cielo, lobo, perdite, ricevitore) e un'altra le perdite reali: feed e guida rispetto al metallo liscio, profondità di penetrazione δ, rugosità Rq e di quanto la rugosità moltiplica le perdite (al massimo 2 volte, modello di Hammerstad). **Confronto delle finiture interne** mostra le stesse perdite, il rumore aggiunto e il G/T per tutte le finiture: è il modo più rapido per decidere se vale la pena lucidare l'interno o argentarlo.
 
 **W2IMU su una prime focus profonda.** Se la parabola chiede un'apertura più piccola di quella che il W2IMU può avere (f/D 0.38, per esempio), mm-FeedLab usa l'apertura minima (1.22 λ) e un avviso giallo consiglia un altro feed.
+
+### 10.6 📡 Scan della parabola reale (da 47 GHz)
+
+Alle onde millimetriche la superficie della parabola conta quanto il feed. Da 47 GHz in su, in cima al riquadro **🛰️ Sistema parabola + feed** c'è la parte facoltativa **📡 Scan della parabola reale**: importi la scansione 3D della tua parabola e mm-FeedLab la confronta con il paraboloide ideale. Senza scan il riquadro resta come prima.
+
+- **Importa lo scan della parabola**: STL (binario o ASCII), PLY (ASCII o binario), OBJ, oppure testo XYZ/CSV/TXT/ASC/PTS con x y z su ogni riga (va bene anche il «;» con la virgola decimale).
+- **Unità del file**: mm, cm, m o inch; mm-FeedLab propone quella più probabile.
+- **Togli il rumore dello scanner (media su celle di N mm)**: media i punti su celle di circa D/60.
+- **Scala dei colori** in µm o mm e **Esagera le imperfezioni nel disegno** (forma vera, da ×10 a ×1000): cambiano solo la vista.
+- **Usa lo scan nel sistema parabola + feed**: D, f/D ed errore RMS dello scan entrano nel bilancio di efficienza, guadagno e G/T (§10.5) al posto dei dati del catalogo.
+
+**Risultati.** Diametro (proiettato), fuoco f, f/D (per le offset l'f/D equivalente), **errore RMS** (a mezzo cammino, come lo usa Ruze), la perdita **Ruze @ f GHz** in dB e il picco. Il riquadro **📍 Dove mettere il feed** dà il fuoco nelle coordinate dello scan, le distanze dal vertice e dai bordi e, per le offset, l'inclinazione del feed.
+
+**Il 3D colorato** si ruota con il mouse: la superficie è colorata con l'errore lungo la normale rispetto al paraboloide ideale (rosso verso il fuoco, blu dietro), con la barra dei colori in µm o mm, il fuoco e l'asse disegnati. Sotto, la tabella **Zone che pesano di più sulla perdita di Ruze** divide la parabola in centro, zona intermedia e bordo, ciascuna nelle quattro direzioni +x, +y, −x, −y (per le offset +x è il bordo lontano dall'asse), con area %, RMS, media e quota della perdita in % e dB: dice dove conviene correggere la superficie.
+
+Lo scan non fa una simulazione feed + parabola: misura la superficie e ne calcola l'effetto con Ruze.
 
 ## 11. 🌐 Lobo 3D
 

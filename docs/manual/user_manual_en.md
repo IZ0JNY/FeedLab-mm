@@ -67,6 +67,7 @@ mm-FeedLab {VERSION} is the **first version** of mm-FeedLab. It has every functi
 | **Recommended tolerance ±0.005 mm at 241 GHz**, smallest cutter per band, starting zenith attenuation 2 dB above 200 GHz | various | §22.2, §22.5 |
 | **New icon** of mm-FeedLab (the dish with the feed and the «mm» badge) and a program separate from FeedLab: it installs **next to it**, with its own folder, settings and Start menu entries | Windows · Linux | §4 |
 | **Centring step** on the waveguide side of the plate, from 47 GHz, in the contact boss of the round flange, with adjustable height | 🔲 WR plate | §14.4 |
+| **Scan of the real dish** (from 47 GHz): import the point cloud of your dish, see the surface error in colour 3D, the real focus and the Ruze loss | 📈 Simulation & S11 | §10.6 |
 | **Feed imported from a STEP file**: a feed drawn in a CAD program is analysed like the others (S11, patterns, dish + feed system, openEMS); the plate too can be imported from STEP for openEMS | 📐 Feed design · 🖥️ Full-wave openEMS | §8.4, §16.3 |
 | **Step-by-step tutorials at 122 and 241 GHz**, from the guided procedure to the files for the CNC | — | §27, §28 |
 
@@ -813,6 +814,22 @@ This box puts together everything between the sky and the preamplifier and gives
 The result is a table of the **factors** (illumination, spillover, phase, cross-pol, blockage, surface, ohmic losses of feed and guide, mismatch) in % and dB, with the total, and next to it **System η**, **Gain**, **Antenna T at the preamplifier** and **G/T**. One line explains where Tsys comes from (sky, pattern, losses, receiver) and another the real losses: feed and guide compared with smooth metal, skin depth δ, roughness Rq and how much roughness multiplies the losses (at most 2 times, Hammerstad model). **Inner finishes compared** shows the same losses, the added noise and the G/T for every finish: the quickest way to decide whether polishing or silver-plating the inside is worth it.
 
 **W2IMU on a deep prime-focus dish.** If the dish asks for a smaller aperture than the W2IMU can have (f/D 0.38, for example), mm-FeedLab uses the minimum aperture (1.22 λ) and a yellow warning suggests another feed.
+
+### 10.6 📡 Scan of the real dish (from 47 GHz)
+
+At millimetre waves the dish surface counts as much as the feed. From 47 GHz up, at the top of the **🛰️ Dish + feed system** box there is the optional part **📡 Scan of the real dish**: you import the 3D scan of your dish and mm-FeedLab compares it with the ideal paraboloid. Without a scan the box stays as before.
+
+- **Import the dish scan**: STL (binary or ASCII), PLY (ASCII or binary), OBJ, or XYZ/CSV/TXT/ASC/PTS text with x y z on each line («;» with decimal comma is fine too).
+- **File unit**: mm, cm, m or inch; mm-FeedLab proposes the most likely one.
+- **Remove the scanner noise (average over N mm cells)**: averages the points over cells of about D/60.
+- **Colour scale** in µm or mm and **Exaggerate the imperfections in the view** (true shape, ×10 to ×1000): they change only the view.
+- **Use the scan in the dish + feed system**: D, f/D and RMS error of the scan go into the efficiency, gain and G/T budget (§10.5) instead of the catalogue data.
+
+**Results.** Diameter (projected), focus f, f/D (for offset dishes the equivalent f/D), **RMS error** (half path, as Ruze uses it), the **Ruze @ f GHz** loss in dB and the peak. The **📍 Where to put the feed** box gives the focus in the scan coordinates, the distances from the vertex and the rims and, for offset dishes, the feed tilt.
+
+**The colour 3D** rotates with the mouse: the surface is coloured with the error along the normal to the ideal paraboloid (red towards the focus, blue behind), with the colour bar in µm or mm and the focus and axis drawn. Below, the table **Zones that weigh most on the Ruze loss** splits the dish into centre, middle zone and rim, each in the four directions +x, +y, −x, −y (for offset dishes +x is the rim far from the axis), with area %, RMS, mean and share of the loss in % and dB: it tells where it pays to correct the surface.
+
+The scan does not run a feed + dish simulation: it measures the surface and computes its effect with Ruze.
 
 ## 11. 🌐 3D pattern
 
