@@ -55,7 +55,7 @@ mm-FeedLab {VERSION} is the **first version** of mm-FeedLab. It has every functi
 
 | New | Where | Section |
 |---|---|---|
-| **Millimetre-wave bands from 24 to 241 GHz** (24.048, 47.088, 76.032, 122.25, 134.928, 241.92 GHz) with the **IEEE Std 521-2019** designation; **10.368 GHz** at the bottom of the list as «not mm-band» | sidebar · ℹ️ Credits | §1.6, §6.1 |
+| **Millimetre-wave bands from 24 to 241 GHz** (24.048, 47.088, 76.032, 122.25, 134.928, 241.92 GHz) with the **IEEE Std 521-2019** designation; **10.368 GHz** at the top of the list as «10.368 GHz (3 cm)» | sidebar · ℹ️ Credits | §1.6, §6.1 |
 | **241 GHz** with the **WR-4** and **WR-3** waveguides on a round **UG-387/U mod.** flange; for now only the **W2IMU** (three variants) and **Skobelev** feeds | sidebar · 🧭 Guided procedure | §6.1, §7.7 |
 | **Band locked once the feed is chosen**: a band change is refused with a warning and the **🧭 Start again from the Guided procedure** button | sidebar | §6.5 |
 | **Plate optimised together with the feed**: openEMS simulates WR waveguide + plate + feed as a single system and corrects the plate until the **total S11** is below −40 dB | 🔲 WR plate · 🖥️ Full-wave openEMS | §14.2, §16.3 |
@@ -77,7 +77,7 @@ Everything FeedLab 1.1.0 could do is in mm-FeedLab, with the same tabs: dish cat
 
 ### 1.6 Bands and IEEE designation
 
-mm-FeedLab works on the amateur bands below. Each band also has the name given by **IEEE Std 521-2019** (*Standard Letter Designations for Radar-Frequency Bands*). Above 110 GHz the standard uses no letters: 110 to 300 GHz is the «mm» band. 10 GHz stays selectable at the bottom of the list, but it is not a millimetre-wave band. The same table is in ℹ️ Credits.
+mm-FeedLab works on the amateur bands below. Each band also has the name given by **IEEE Std 521-2019** (*Standard Letter Designations for Radar-Frequency Bands*). Above 110 GHz the standard uses no letters: 110 to 300 GHz is the «mm» band. 10 GHz stays selectable at the top of the list, but it is not a millimetre-wave band. The same table is in ℹ️ Credits.
 
 | Band | Frequency | IEEE band | IEEE range | WR guides | Flange |
 |---|---|---|---|---|---|
@@ -224,7 +224,7 @@ This chapter lists **every function** of mm-FeedLab, tab by tab. Each entry poin
 
 ### 3.1 Sidebar (§6)
 
-- Choice of the amateur **band** (24.048, 47.088, 76.032, 122.25, 134.928, 241.92 GHz and, at the bottom, 10.368 GHz «not mm-band») or of **any frequency** with **Other frequency…**; the band name is shown below it (1.2 cm, 6 mm, 4 mm, 2.5 mm, 2 mm, 1.2 mm, 3 cm).
+- Choice of the amateur **band** (24.048, 47.088, 76.032, 122.25, 134.928, 241.92 GHz and, at the top, 10.368 GHz «10.368 GHz (3 cm)») or of **any frequency** with **Other frequency…**; the band name is shown below it (1.2 cm, 6 mm, 4 mm, 2.5 mm, 2 mm, 1.2 mm, 3 cm).
 - **Band locked** once the feed is chosen, with **🧭 Start again from the Guided procedure** (§6.5).
 - **Name and version** at the top of the sidebar (📡 mm-FeedLab {VERSION}), with «Feed/Illuminator Design LAB» and «for millimetre-wave bands» below it.
 - **Summary** of the chosen dish (type, D, f/D, opening angle) and feed.
@@ -400,7 +400,7 @@ While a calculation is running, Streamlit's indicator appears at the top right; 
 | Field | What it is | Notes |
 |---|---|---|
 | **📡 mm-FeedLab {VERSION}** | program name and **version**, at the top of the sidebar, with «Feed/Illuminator Design LAB» and «for millimetre-wave bands» below it | quote it when you report a problem |
-| **Band** | operating frequency | 24.048, 47.088, 76.032, 122.25, 134.928, 241.92 GHz; at the bottom **10.368 GHz (not mm-band)**, always selectable; or **Other frequency…** (field **Frequency (GHz)**, to the MHz, up to 260 GHz). Once the feed is chosen the band stays fixed (§6.5) |
+| **Band** | operating frequency | at the top **10.368 GHz (3 cm)**, always selectable, then 24.048, 47.088, 76.032, 122.25, 134.928, 241.92 GHz; or **Other frequency…** (field **Frequency (GHz)**, to the MHz, up to 260 GHz). Once the feed is chosen the band stays fixed (§6.5) |
 | **Band** (below the list) | ham name of the band: 1.2 cm, 6 mm, 4 mm, 2.5 mm, 2 mm, 1.2 mm, 3 cm | not shown with **Other frequency…** |
 | **Dish / Feed** | summary of the dish (offset or prime focus, D, f/D, opening angle) and of the feed | appears once chosen |
 | **ℹ️ About materials** | comparison table of the materials | see §6.2 |

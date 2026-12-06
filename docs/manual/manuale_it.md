@@ -55,7 +55,7 @@ mm-FeedLab {VERSION} è la **prima versione** di mm-FeedLab. Contiene tutte le f
 
 | Novità | Dove | Paragrafo |
 |---|---|---|
-| **Bande millimetriche da 24 a 241 GHz** (24.048, 47.088, 76.032, 122.25, 134.928, 241.92 GHz) con la designazione **IEEE Std 521-2019**; i **10.368 GHz** in fondo all'elenco come «not mm-band» | barra laterale · ℹ️ Credits | §1.6, §6.1 |
+| **Bande millimetriche da 24 a 241 GHz** (24.048, 47.088, 76.032, 122.25, 134.928, 241.92 GHz) con la designazione **IEEE Std 521-2019**; i **10.368 GHz** in cima all'elenco come «10.368 GHz (3 cm)» | barra laterale · ℹ️ Credits | §1.6, §6.1 |
 | **241 GHz** con le guide **WR-4** e **WR-3** su flangia rotonda **UG-387/U mod.**; per ora solo i feed **W2IMU** (tre varianti) e **Skobelev** | barra laterale · 🧭 Procedura guidata | §6.1, §7.7 |
 | **Banda bloccata dopo la scelta del feed**: un cambio di banda viene rifiutato con un avviso e il pulsante **🧭 Riparti dalla procedura guidata** | barra laterale | §6.5 |
 | **Piastrina ottimizzata insieme al feed**: openEMS simula guida WR + piastrina + feed come un unico sistema e corregge la piastrina finché l'**S11 totale** scende sotto −40 dB | 🔲 Piastrina WR · 🖥️ Full-wave openEMS | §14.2, §16.3 |
@@ -77,7 +77,7 @@ Tutto quello che FeedLab 1.1.0 sapeva fare è in mm-FeedLab, con le stesse sched
 
 ### 1.6 Le bande e la designazione IEEE
 
-mm-FeedLab lavora sulle bande radioamatoriali qui sotto. Ogni banda ha anche il nome della norma **IEEE Std 521-2019** (*Standard Letter Designations for Radar-Frequency Bands*). Sopra i 110 GHz la norma non usa lettere: da 110 a 300 GHz è la banda «mm». I 10 GHz restano selezionabili in fondo all'elenco, ma non sono una banda millimetrica. La stessa tabella è in ℹ️ Credits.
+mm-FeedLab lavora sulle bande radioamatoriali qui sotto. Ogni banda ha anche il nome della norma **IEEE Std 521-2019** (*Standard Letter Designations for Radar-Frequency Bands*). Sopra i 110 GHz la norma non usa lettere: da 110 a 300 GHz è la banda «mm». I 10 GHz restano selezionabili in cima all'elenco, ma non sono una banda millimetrica. La stessa tabella è in ℹ️ Credits.
 
 | Banda | Frequenza | Banda IEEE | Intervallo IEEE | Guide WR | Flangia |
 |---|---|---|---|---|---|
@@ -224,7 +224,7 @@ Questo capitolo elenca **ogni funzione** di mm-FeedLab, scheda per scheda. Ogni 
 
 ### 3.1 Barra laterale (§6)
 
-- Scelta della **banda** radioamatoriale (24.048, 47.088, 76.032, 122.25, 134.928, 241.92 GHz e, in fondo, 10.368 GHz «not mm-band») o di **qualsiasi frequenza** con **Altra frequenza…**; sotto compare il nome della banda (1.2 cm, 6 mm, 4 mm, 2.5 mm, 2 mm, 1.2 mm, 3 cm).
+- Scelta della **banda** radioamatoriale (24.048, 47.088, 76.032, 122.25, 134.928, 241.92 GHz e, in cima, 10.368 GHz «10.368 GHz (3 cm)») o di **qualsiasi frequenza** con **Altra frequenza…**; sotto compare il nome della banda (1.2 cm, 6 mm, 4 mm, 2.5 mm, 2 mm, 1.2 mm, 3 cm).
 - **Banda bloccata** dopo la scelta del feed, con **🧭 Riparti dalla procedura guidata** (§6.5).
 - **Nome e versione** in testa alla barra (📡 mm-FeedLab {VERSION}), sotto «Feed/Illuminatori Design LAB» e «per bande millimetriche».
 - **Riepilogo** di parabola (tipo, D, f/D, angolo di apertura) e feed scelti.
@@ -400,7 +400,7 @@ Mentre un calcolo è in corso, in alto a destra compare l'indicatore di Streamli
 | Campo | Cos'è | Note |
 |---|---|---|
 | **📡 mm-FeedLab {VERSION}** | nome e **versione** del programma, in testa alla barra, con sotto «Feed/Illuminatori Design LAB» e «per bande millimetriche» | citala quando segnali un problema |
-| **Banda** | frequenza di lavoro | 24.048, 47.088, 76.032, 122.25, 134.928, 241.92 GHz; in fondo **10.368 GHz (not mm-band)**, sempre selezionabile; oppure **Altra frequenza…** (campo **Frequenza (GHz)**, al MHz, fino a 260 GHz). Dopo la scelta del feed la banda resta fissa (§6.5) |
+| **Banda** | frequenza di lavoro | in cima **10.368 GHz (3 cm)**, sempre selezionabile, poi 24.048, 47.088, 76.032, 122.25, 134.928, 241.92 GHz; oppure **Altra frequenza…** (campo **Frequenza (GHz)**, al MHz, fino a 260 GHz). Dopo la scelta del feed la banda resta fissa (§6.5) |
 | **Banda** (sotto la tendina) | nome radioamatoriale della banda: 1.2 cm, 6 mm, 4 mm, 2.5 mm, 2 mm, 1.2 mm, 3 cm | non compare con **Altra frequenza…** |
 | **Parabola / Feed** | riepilogo della parabola (offset o prime focus, D, f/D, angolo di apertura) e del feed scelti | compare dopo la scelta |
 | **ℹ️ Informazioni sui materiali** | tabella di confronto dei materiali | vedi §6.2 |
