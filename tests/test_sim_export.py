@@ -112,7 +112,91 @@ def test_cst_macro_structure(kind):
 
 def test_cst_zip_contents():
     z = zipfile.ZipFile(io.BytesIO(sim_export.cst_zip(_geo("axial_corrugated"), name="mio_feed")))
-    assert set(z.namelist()) == {"mio_feed.bas", "LEGGIMI_README.txt", "feed.json"}
+    assert set(z.namelist()) == {"mio_feed.bas", "mio_feed_assieme_assembly.stp", "PORTA_PORT.txt",
+                                 "LEGGIMI_README.txt", "feed.json", "stl/feed.stl", "stl/input_guide.stl"}
+
+
+def _plate_pl(geo, f=10.368, wg="WR-90"):
+    from feedlab_core import openems_sim, plate
+    return openems_sim.plate_payload(plate.design_plate(f, wg, 2 * geo.r_input, "V"))
+
+
+def test_cst_boundary_keeps_port_on_zmin():
+    """Zmin plain "open": with "expanded open" CST added space behind the guide and moved the port off it"""
+    b = dict(_blocks(sim_export.cst_macro(_geo("pickett_potter"))))["define boundaries"]
+    assert any(x.strip() == '.Zmin "open"' for x in b) and not any('Zmin "expanded open"' in x for x in b)
+
+
+def test_cst_macro_with_plate_and_wr():
+    """whole stack WR | λ/4 plate | feed: plate, WR flange and walls, window cut, TE10 port at the guide's back"""
+    geo = _geo("pickett_potter")
+    pl = _plate_pl(geo)
+    m = sim_export.cst_macro(geo, cells_per_lambda=20, plate=pl)
+    m.encode("ascii")
+    blocks = _blocks(m)
+    caps = [c for c, _ in blocks]
+    assert len(caps) == len(set(caps))
+    for _, lines in blocks:
+        assert sum(x.startswith("With ") for x in lines) == sum(x == "End With" for x in lines)
+    assert not any("input_guide" in c for c in caps)
+    assert any(c.endswith("plate:plate") for c in caps) and any("wr_guide:walls" in c for c in caps)
+    assert any(c.startswith("boolean subtract shapes: plate:plate, plate:window_1") for c in caps)
+    lay = sim_export.stack_layout(geo, pl)
+    port = dict(blocks)["define port: 1"]
+    x = [float(v) for v in re.findall(r'"([-\d.]+)"', next(s for s in port if ".Xrange" in s))]
+    y = [float(v) for v in re.findall(r'"([-\d.]+)"', next(s for s in port if ".Yrange" in s))]
+    zr = [float(v) for v in re.findall(r'"([-\d.]+)"', next(s for s in port if ".Zrange" in s))]
+    assert x[1] - x[0] == pytest.approx(pl["wr_b"]) and y[1] - y[0] == pytest.approx(pl["wr_a"])   # E along x
+    assert zr[0] == zr[1] == pytest.approx(lay["port"]["z"], abs=1e-5) and zr[0] < -pl["body_t"] - pl["flange_t"]
+    walls = dict(blocks)["define brick: wr_guide:walls"]
+    zw = [float(v) for v in re.findall(r'"([-\d.]+)"', next(s for s in walls if ".Zrange" in s))]
+    assert zw[0] == pytest.approx(zr[0], abs=1e-5)                 # the guide starts on the port plane (zmin)
+
+
+def test_stack_layout_windows_fill_the_plate():
+    geo = geometry.build("skobelev", 47.088, fD=0.6)
+    from feedlab_core import openems_sim, plate
+    p = plate.design_plate(47.088, "WR-22", 2 * geo.r_input, "V", steps=2)
+    pl = openems_sim.plate_payload(p)
+    lay = sim_export.stack_layout(geo, pl)["plate"]
+    w = lay["windows"]
+    assert len(w) == 2 and w[0]["z0"] == pytest.approx(-lay["T"])
+    assert w[-1]["z1"] == pytest.approx(-(lay["T"] - lay["t_ap"]))
+    assert all(a["z1"] == pytest.approx(b["z0"]) for a, b in zip(w, w[1:]))
+
+
+def test_assembly_step_parts_and_port_txt():
+    geo = _geo("pickett_potter")
+    pl = _plate_pl(geo)
+    dish = {"D_mm": 600.0, "fD": 0.6, "z_focus": float(geo.z_aperture) + 3.0}
+    b = sim_export.assembly_step(geo, pl, dish)
+    names = set(re.findall(rb"PRODUCT\('([^']*)'", b))
+    assert {b"feed", b"matching_plate", b"wr_guide", b"port", b"dish"} <= names
+    parts = sim_export.assembly_parts(geo, pl, dish)
+    bb = parts["dish"].val().BoundingBox()
+    assert bb.xlen == pytest.approx(600.0 + 0.0, abs=0.5)
+    assert bb.zmax == pytest.approx(dish["z_focus"] + 360.0 + sim_export.stack_layout(geo, pl, dish)["dish"]["t"], abs=0.01)
+    pb = parts["port"].val().BoundingBox()
+    assert pb.zlen == pytest.approx(0.0, abs=1e-6) and pb.xlen == pytest.approx(pl["wr_b"], abs=1e-3)
+    gb = parts["wr_guide"].val().BoundingBox()
+    assert gb.zmin == pytest.approx(pb.zmin, abs=1e-6) and gb.zmax == pytest.approx(-pl["body_t"], abs=1e-6)
+    t = sim_export.port_txt(geo, pl, dish)
+    assert "TE10" in t and "Integral Equation" in t and "z = 0" in t
+    t0 = sim_export.port_txt(geo)
+    assert "TE11" in t0 and "dish" not in t0
+
+
+def test_cst_zip_with_plate_and_dish():
+    geo = _geo("w2imu")
+    pl = _plate_pl(geo)
+    z = zipfile.ZipFile(io.BytesIO(sim_export.cst_zip(geo, plate=pl, name="x",
+                                                      dish={"D_mm": 900.0, "fD": 0.45, "z_focus": 30.0})))
+    rd = z.read("LEGGIMI_README.txt").decode()
+    assert "WR-90" in rd and "Integral Equation" in rd
+    m = z.read("x.bas").decode()
+    assert "define rotate: dish:reflector" in m
+    stl = {n for n in z.namelist() if n.startswith("stl/")}
+    assert stl == {"stl/feed.stl", "stl/matching_plate.stl", "stl/wr_guide.stl", "stl/dish.stl"}   # FEKO: no port sheet
 
 
 def test_rect_horn_refused():

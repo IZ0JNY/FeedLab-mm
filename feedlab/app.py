@@ -2118,6 +2118,35 @@ with tabs[5], contextlib.suppress(_Skip):
     _model3d_view(current_geometry())
 
 # ---------------------------------------------------------------- 6 export
+def _dish_for_export(geo) -> dict | None:
+    """Optional (off by default): the prime-focus dish chosen in the sidebar, as its own part in the CST macro, the
+    assembly STEP and the STL files, with its focus on the feed's phase centre (on the aperture plane before the
+    first simulation). None when off or for an offset dish."""
+    dish, pat = S.get("dish"), S.get("last_pattern")
+    ok = dish is not None and dish.kind == "prime"
+    on = st.checkbox("Includi anche la parabola (solo CST, STEP e STL)", False, key="simx_dish", disabled=not ok,
+                     help="parabola prime focus della barra laterale, come pezzo a sé (in CST un componente separato, "
+                          "da escludere con un clic per simulare solo il feed), con il fuoco nel centro di fase del "
+                          "feed. In CST conviene il solutore integrale (Integral Equation): calcola solo le superfici "
+                          "metalliche")
+    if not ok:
+        st.caption(i18n.tr("Parabola nell'export: scegli una parabola prime focus nella barra laterale."))
+        return None
+    if not on:
+        return None
+    if pat is not None:
+        blk = geo.blockage_diameter() / dish.D_mm
+        pc, _ = efficiency.phase_center_by_efficiency(pat, dish.fD, span_lambda=1.5, step=0.01, block_diam_ratio=blk)
+        z_f = float(geo.z_aperture) + pc * wavelength_mm(S.f_ghz)
+        st.caption(i18n.tr("Parabola Ø {D:.0f} mm, f/D {fd:.3f}: fuoco a z = {z:.3f} mm (centro di fase del feed).").format(
+            D=dish.D_mm, fd=dish.fD, z=z_f))
+    else:
+        z_f = float(geo.z_aperture)
+        st.caption(i18n.tr("Parabola Ø {D:.0f} mm, f/D {fd:.3f}: fuoco sul piano dell'apertura (z = {z:.3f} mm). Esegui "
+                           "la simulazione del feed per metterlo nel centro di fase.").format(D=dish.D_mm, fd=dish.fD, z=z_f))
+    return {"D_mm": float(dish.D_mm), "fD": float(dish.fD), "z_focus": z_f}
+
+
 @_fragment
 def _sim_export_section(geo, fname):
     """Scripts for other full-wave programs: openEMS (Python) and CST Studio Suite (VBA macro)."""
@@ -2125,14 +2154,18 @@ def _sim_export_section(geo, fname):
     if not _sim_export.supported(geo):
         st.info("Gli script per i simulatori coprono i feed a simmetria di rotazione (non le trombe rettangolari e diagonali).")
         return
-    st.caption("Per chi ha openEMS o CST Studio Suite: il feed progettato, con porta guida d'onda TE11, contorni "
-               "aperti e monitor del campo lontano, pronto da simulare. Ogni ZIP contiene le istruzioni (LEGGIMI).")
+    st.caption("Per chi ha openEMS o CST Studio Suite: il feed progettato (da solo con porta TE11, oppure con piastrina "
+               "λ/4 e guida WR con porta TE10), contorni aperti e monitor del campo lontano, pronto da simulare. Lo ZIP "
+               "CST contiene anche l'assieme in un file STEP, un file STL per pezzo (FEKO) e la posizione della porta "
+               "(PORTA_PORT.txt). Ogni ZIP "
+               "contiene le istruzioni (LEGGIMI).")
     c = st.columns(3, vertical_alignment="bottom")
     bw = c[0].slider("Banda ± %", 2, 25, 10, key="simx_bw")
     cells = c[1].select_slider("Celle per λ", openems_sim.CELL_PRESETS, openems_sim.suggested_cells(S.f_ghz),
                                key=f"simx_cells_{S.f_ghz:g}", help=app_openems._cells_help(S.f_ghz))
     nff = c[2].select_slider("Frequenze del lobo", [1, 3, 5, 7], 3, key="simx_nff")
-    pl_cfg = app_openems._plate_option(S, S.f_ghz, key="simx_plate")      # openEMS only (the CST macro: feed alone)
+    pl_cfg = app_openems._plate_option(S, S.f_ghz, key="simx_plate")      # openEMS and CST: the same stack
+    dish_cfg = _dish_for_export(geo)
     _est = openems_sim.mesh_estimate(geo, openems_sim.DeepConfig(f_lo=S.f_ghz * (1 - bw / 100), f_hi=S.f_ghz * (1 + bw / 100),
                                                               cells_per_lambda=int(cells), plate=dict(pl_cfg)))
     st.caption(_T("Stima openEMS: {m:.1f} M celle, RAM ≈ {r:.1f} GB, durata ≈ {t} su un PC desktop tipico "
@@ -2143,7 +2176,8 @@ def _sim_export_section(geo, fname):
                          file_name=f"{fname}_openems.zip", mime="application/zip", key="simx_oems",
                          help="script Python autonomo (non serve mm-FeedLab): python -u sim_<feed>.py, poi carica "
                               "results.json nella scheda 🖥️ Full-wave openEMS")
-    c[1].download_button("⬇️ Macro CST (.zip)", _sim_export.cst_zip(geo, bw, cells, nff, name=fname),
+    c[1].download_button("⬇️ Macro CST + STEP (.zip)",
+                         _sim_export.cst_zip(geo, bw, cells, nff, name=fname, plate=pl_cfg or None, dish=dish_cfg),
                          file_name=f"{fname}_cst.zip", mime="application/zip", key="simx_cst",
                          help="macro VBA: in un progetto vuoto CST, Home > Macros > Run Macro. Costruisce il modello "
                               "nella History List; il solutore lo avvii tu")
