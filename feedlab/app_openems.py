@@ -446,7 +446,8 @@ def _new_section(S, geo, dish):
     study = {"Singola simulazione": "", "Convergenza della mesh": "convergenza",
              "Sweep di un parametro": f"sweep {sweep[0] if sweep else ''}",
              "Piastrina ottimizzata con il feed": "piastrina + feed"}[mode]
-    popt = {"body_min": float(((S.get("mount_ui") or {}).get("plate_t")) or 0.0)} \
+    from feedlab_core import project as _prj
+    popt = {"body_min": float(_prj.plate_body_min(S, f0))} \
         if mode == "Piastrina ottimizzata con il feed" else None
     project = {"dish": {"kind": dish.kind, "D_mm": dish.D_mm, "fD": dish.fD}, "material": S.get("material")}
     c = st.columns(3)
