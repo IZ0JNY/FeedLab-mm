@@ -4,7 +4,7 @@
  "wg": "WR-8",
  "cells_per_lambda": 100,
  "symmetry": 4,
- "hours": 3.944387193918228,
+ "hours": 4.814387193918228,
  "fine_zone": "inner",
  "mesh": {
   "cells": 19219936,
@@ -574,6 +574,21 @@
    "s11_max_1pct_db": -33.82622027519804,
    "eta": 0.7003273107104886,
    "Dmax_dbi": 11.982717875471137
+  },
+  {
+   "n": 5,
+   "a": 2.0039,
+   "t": 0.676,
+   "s11_f0_db": -46.1,
+   "s11_max_02pct_db": null,
+   "s11_max_1pct_db": -37.4,
+   "eta": 0.7007,
+   "note": "dal log della run 47601871685: il push dei risultati \u00e8 stato rifiutato (corsa con un altro push), quindi la sweep di questa simulazione non \u00e8 salvata"
   }
- ]
+ ],
+ "optimised": {
+  "a": 2.0039,
+  "thickness": 0.676,
+  "s11_f0_db": -46.1
+ }
 }
