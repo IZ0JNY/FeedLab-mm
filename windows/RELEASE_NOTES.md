@@ -10,7 +10,7 @@
 - **Piastrina ottimizzata insieme al feed**: piastrina e feed dimensionati come un unico sistema (S11 totale), su tutte le bande.
 - **Piastrina a 1, 2 o 3 gradini**: trasformatore a gradini tra la guida WR e la guida circolare, con tabella dei gradini e vista 3D.
 - **Scalino di centraggio della piastrina** (da 47 GHz, flange tonde): risalto lato guida con Ø dalla flangia (12.70 mm UG-383, 9.53 mm UG-385/387 e IEEE 1785.2) e altezza a scelta.
-- **Feed importato da file STEP**: ultima voce del tipo di feed; il feed si analizza come gli altri, soprattutto con openEMS a 100 celle/λ, e il file STEP resta nel progetto.
+- **Feed importato da file STEP**: ultima voce del tipo di feed, su tutte le bande; il feed si analizza come gli altri, soprattutto con openEMS a 100 celle/λ (anche con una piastrina da file STEP), e il file STEP resta nel progetto.
 - **Scan della parabola reale** (facoltativo): da STL, PLY, OBJ o XYZ/CSV il paraboloide più vicino, f/D, errore RMS e perdita di Ruze alla banda, dove mettere il feed e la parabola in 3D colorata secondo l'errore.
 - **openEMS facoltativo, ma consigliato**: spiegazione nella scheda Full-wave openEMS e promemoria in Simulazione & S11.
 - **Tolleranze a 122, 134 e 241 GHz**: Monte Carlo delle quote in µm su feed e piastrina, e disallineamento della flangia UG-387 / IEEE 1785.2.
@@ -27,7 +27,7 @@
 - **Matching plate optimised together with the feed**: plate and feed are sized as one system (total S11), on every band.
 - **Plate with 1, 2 or 3 steps**: stepped transformer between the WR waveguide and the circular waveguide, with a table of the steps and a 3D view.
 - **Centring spigot on the plate** (from 47 GHz, round flanges): waveguide-side boss with its Ø from the flange (12.70 mm UG-383, 9.53 mm UG-385/387 and IEEE 1785.2) and a height of your choice.
-- **Feed imported from a STEP file**: last entry of the feed type; the feed is analysed like the others, above all with openEMS at 100 cells/λ, and the STEP file is kept in the project.
+- **Feed imported from a STEP file**: last entry of the feed type, on every band; the feed is analysed like the others, above all with openEMS at 100 cells/λ (also with a plate from a STEP file), and the STEP file is kept in the project.
 - **Scan of the real dish** (optional): from STL, PLY, OBJ or XYZ/CSV the best-fit paraboloid, f/D, RMS error and Ruze loss at the band, where to place the feed, and the dish in 3D coloured by the error.
 - **openEMS optional, but recommended**: explanation in the Full-wave openEMS tab and a reminder in Simulation & S11.
 - **Tolerances at 122, 134 and 241 GHz**: Monte Carlo of the dimensions in µm on feed and plate, and misalignment of the UG-387 / IEEE 1785.2 flange.
