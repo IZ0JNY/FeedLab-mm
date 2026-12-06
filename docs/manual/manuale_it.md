@@ -55,7 +55,7 @@ mm-FeedLab {VERSION} è la **prima versione** di mm-FeedLab. Contiene tutte le f
 
 | Novità | Dove | Paragrafo |
 |---|---|---|
-| **Bande millimetriche da 24 a 241 GHz** (24.048, 47.088, 76.032, 122.25, 134.928, 241.92 GHz) con la designazione **IEEE Std 521-2019**; i **10.368 GHz** in fondo all'elenco come «not mm-band» | barra laterale · ℹ️ Credits | §1.6, §6.1 |
+| **Bande millimetriche da 24 a 241 GHz** (24.048, 47.088, 76.032, 122.25, 134.928, 241.92 GHz) con la designazione **IEEE Std 521-2019**; i **10.368 GHz** in cima all'elenco come «10.368 GHz (3 cm)» | barra laterale · ℹ️ Credits | §1.6, §6.1 |
 | **241 GHz** con le guide **WR-4** e **WR-3** su flangia rotonda **UG-387/U mod.**; per ora solo i feed **W2IMU** (tre varianti) e **Skobelev** | barra laterale · 🧭 Procedura guidata | §6.1, §7.7 |
 | **Banda bloccata dopo la scelta del feed**: un cambio di banda viene rifiutato con un avviso e il pulsante **🧭 Riparti dalla procedura guidata** | barra laterale | §6.5 |
 | **Piastrina ottimizzata insieme al feed**: openEMS simula guida WR + piastrina + feed come un unico sistema e corregge la piastrina finché l'**S11 totale** scende sotto −40 dB | 🔲 Piastrina WR · 🖥️ Full-wave openEMS | §14.2, §16.3 |
@@ -77,7 +77,7 @@ Tutto quello che FeedLab 1.1.0 sapeva fare è in mm-FeedLab, con le stesse sched
 
 ### 1.6 Le bande e la designazione IEEE
 
-mm-FeedLab lavora sulle bande radioamatoriali qui sotto. Ogni banda ha anche il nome della norma **IEEE Std 521-2019** (*Standard Letter Designations for Radar-Frequency Bands*). Sopra i 110 GHz la norma non usa lettere: da 110 a 300 GHz è la banda «mm». I 10 GHz restano selezionabili in fondo all'elenco, ma non sono una banda millimetrica. La stessa tabella è in ℹ️ Credits.
+mm-FeedLab lavora sulle bande radioamatoriali qui sotto. Ogni banda ha anche il nome della norma **IEEE Std 521-2019** (*Standard Letter Designations for Radar-Frequency Bands*). Sopra i 110 GHz la norma non usa lettere: da 110 a 300 GHz è la banda «mm». I 10 GHz restano selezionabili in cima all'elenco, ma non sono una banda millimetrica. La stessa tabella è in ℹ️ Credits.
 
 | Banda | Frequenza | Banda IEEE | Intervallo IEEE | Guide WR | Flangia |
 |---|---|---|---|---|---|
@@ -216,13 +216,15 @@ Le regole dei feed sono le stesse a 24 e a 241 GHz, perché le quote si scalano 
 | **Piastrina** | l'adattamento della piastrina e quello del feed si sommano: ottimizzarli insieme dà S11 totali sotto −40 dB | §14.2 |
 | **Fresa** | sotto i 200 GHz la fresa più piccola è Ø0.3 mm, sopra Ø0.2 mm: raggi degli angoli e gradini devono rispettarla | §14.3, §22.5 |
 
+{GLOSSARY}
+
 ## 3. Tutte le funzioni in un colpo d'occhio
 
 Questo capitolo elenca **ogni funzione** di mm-FeedLab, scheda per scheda. Ogni voce rimanda al capitolo che la spiega in dettaglio.
 
 ### 3.1 Barra laterale (§6)
 
-- Scelta della **banda** radioamatoriale (24.048, 47.088, 76.032, 122.25, 134.928, 241.92 GHz e, in fondo, 10.368 GHz «not mm-band») o di **qualsiasi frequenza** con **Altra frequenza…**; sotto compare il nome della banda (1.2 cm, 6 mm, 4 mm, 2.5 mm, 2 mm, 1.2 mm, 3 cm).
+- Scelta della **banda** radioamatoriale (24.048, 47.088, 76.032, 122.25, 134.928, 241.92 GHz e, in cima, 10.368 GHz «10.368 GHz (3 cm)») o di **qualsiasi frequenza** con **Altra frequenza…**; sotto compare il nome della banda (1.2 cm, 6 mm, 4 mm, 2.5 mm, 2 mm, 1.2 mm, 3 cm).
 - **Banda bloccata** dopo la scelta del feed, con **🧭 Riparti dalla procedura guidata** (§6.5).
 - **Nome e versione** in testa alla barra (📡 mm-FeedLab {VERSION}), sotto «Feed/Illuminatori Design LAB» e «per bande millimetriche».
 - **Riepilogo** di parabola (tipo, D, f/D, angolo di apertura) e feed scelti.
@@ -327,11 +329,11 @@ Il motore di calcolo è nel sottomodulo `core/` (FeedLab-core): se hai clonato s
 
 ### 4.4 Versioni
 
-**mm-FeedLab 0.4** è la prima versione di mm-FeedLab. Non scade e non ha limiti d'uso, è software libero con licenza GPL v3. Il numero di versione è in testa alla barra laterale e nella scheda ℹ️ Credits; citalo quando segnali un problema.
+**mm-FeedLab 0.5** è la seconda versione di mm-FeedLab (la prima è la 0.4). Non scade e non ha limiti d'uso, è software libero con licenza GPL v3. Il numero di versione è in testa alla barra laterale e nella scheda ℹ️ Credits; citalo quando segnali un problema.
 
 ### 4.5 Nuove versioni
 
-A ogni avvio mm-FeedLab chiede a GitHub l'ultima release di mm-FeedLab. Se c'è una versione più nuova si apre la finestra **🆕 Nuova versione disponibile** con le **novità** (nella tua lingua) e il pulsante **⬇️ Scarica la nuova versione**. In qualunque momento puoi premere **🔄 Controlla aggiornamenti** nella barra laterale: risponde con la versione nuova, con "Hai già l'ultima versione", oppure con il motivo preciso per cui GitHub non risponde.
+A ogni avvio mm-FeedLab chiede a GitHub l'ultima release di mm-FeedLab e quella di **cm-FeedLab**, il programma gemello per le bande centimetriche (da 23 a 3 cm, 1,2–10 GHz). Se c'è una versione più nuova di mm-FeedLab si apre la finestra **🆕 Nuova versione disponibile** con le **novità** (nella tua lingua) e il pulsante **⬇️ Scarica la nuova versione**. Se è uscita una nuova versione di cm-FeedLab, la stessa finestra dice «È uscito **cm-FeedLab** …» con il pulsante **⬇️ Scarica cm-FeedLab**; ogni versione di cm-FeedLab viene annunciata una volta sola. In qualunque momento puoi premere **🔄 Controlla aggiornamenti** nella barra laterale: risponde con la versione nuova, con «Hai già l'ultima versione di mm-FeedLab», oppure con il motivo preciso per cui GitHub non risponde, e sotto dice anche l'ultima versione di cm-FeedLab.
 
 Il certificato di GitHub lo verifica **il sistema operativo**, come fa il browser: il controllo funziona anche con gli antivirus che ispezionano le connessioni HTTPS. Non viene inviato nessun dato personale.
 
@@ -398,7 +400,7 @@ Mentre un calcolo è in corso, in alto a destra compare l'indicatore di Streamli
 | Campo | Cos'è | Note |
 |---|---|---|
 | **📡 mm-FeedLab {VERSION}** | nome e **versione** del programma, in testa alla barra, con sotto «Feed/Illuminatori Design LAB» e «per bande millimetriche» | citala quando segnali un problema |
-| **Banda** | frequenza di lavoro | 24.048, 47.088, 76.032, 122.25, 134.928, 241.92 GHz; in fondo **10.368 GHz (not mm-band)**, sempre selezionabile; oppure **Altra frequenza…** (campo **Frequenza (GHz)**, al MHz, fino a 260 GHz). Dopo la scelta del feed la banda resta fissa (§6.5) |
+| **Banda** | frequenza di lavoro | in cima **10.368 GHz (3 cm)**, sempre selezionabile, poi 24.048, 47.088, 76.032, 122.25, 134.928, 241.92 GHz; oppure **Altra frequenza…** (campo **Frequenza (GHz)**, al MHz, fino a 260 GHz). Dopo la scelta del feed la banda resta fissa (§6.5) |
 | **Banda** (sotto la tendina) | nome radioamatoriale della banda: 1.2 cm, 6 mm, 4 mm, 2.5 mm, 2 mm, 1.2 mm, 3 cm | non compare con **Altra frequenza…** |
 | **Parabola / Feed** | riepilogo della parabola (offset o prime focus, D, f/D, angolo di apertura) e del feed scelti | compare dopo la scelta |
 | **ℹ️ Informazioni sui materiali** | tabella di confronto dei materiali | vedi §6.2 |
@@ -754,6 +756,8 @@ Il risultato dà la **resa** (pezzi con S11 e guadagno entro i limiti), l'**S11 
 
 ![Simulazione rapida: S11 e contenuto modale]({IMG}/s16_sim.jpg)
 
+Tutti i termini di questa scheda (S11, ROS, taper, spillover, centro di fase, HPBW, G/T…) sono spiegati nel riquadro **📖 Glossario** sotto il titolo, con le figure, e nel §2.10.
+
 ### 10.1 Comandi
 
 | Comando | Significato |
@@ -1016,6 +1020,17 @@ Disegno PDF, STEP, file CNC, Monte Carlo (§9.7) e report usano da quel momento 
 | VE4MA 10.368 GHz, WR-90 | S11 −15.4 dB | **−56.1 dB** |
 
 Le verifiche sulle bande da 47 a 241 GHz sono nel file `fdtd/RISULTATI_piastrina_feed.md` del repository.
+
+#### Piastrina corretta dall'S11 misurato
+
+Costruita la piastrina, la misura dice quanto manca davvero. Nella scheda 🔲 Piastrina WR, sotto il riquadro verde, apri **📡 Correggi la piastrina con l'S11 misurato** (con 1 gradino, dopo l'ottimizzazione insieme al feed):
+
+1. Monta il feed con la piastrina indicata e calibra il VNA sulla flangia WR.
+2. Misura l'S11 complesso (modulo **e fase**) e salvalo in Touchstone .s1p (o .s2p).
+3. Carica il file e scrivi apertura *a* e spessore della piastrina misurata: mm-FeedLab calcola la **nuova apertura** e il **nuovo spessore** che annullano l'S11 a f0, con la sensibilità trovata da openEMS nel calcolo piastrina + feed (servono almeno 3 simulazioni). Un grafico e una tabella confrontano misura e previsione a f0, ±0,5 % e ±2 %; una correzione grande viene limitata al 15 %.
+4. **Usa questa piastrina (passaggio 1)**: disegno, STEP e file CNC usano la piastrina corretta, salvata nel progetto. Fresa, rimisura e ripeti: ogni passaggio corregge anche gli errori di lavorazione e di montaggio.
+
+Un CSV o un file con i soli dB non basta: serve la fase.
 
 ### 14.3 Trasformatore a 1, 2 o 3 gradini
 
@@ -1406,7 +1421,7 @@ Chi prova mm-FeedLab, segnala errori e condivide misure viene citato qui e nel f
 
 ### 19.1 💙 Sostieni mm-FeedLab
 
-In cima ai Credits c'è il riquadro azzurro **💙 Sostieni mm-FeedLab**: «mm-FeedLab è il frutto di centinaia di ore di progettazione e sviluppo. Se lo usi e lo apprezzi, considera una piccola donazione per il suo continuo sviluppo. mm-FeedLab te ne sarà grato!» Sotto il pulsante ci sono sei piccoli feed, ognuno colorato nel metallo del suo livello: **Alluminio 5 €**, **Ottone 10 €**, **Rame 20 €**, **Argento 50 €**, **Oro 100 €** e **Platino**, che è l'offerta libera (scelto all'apertura). Premi il pulsante sotto il feed per scegliere il livello: il feed scelto ha la cornice blu. Il pulsante grande **💳 Dona con PayPal** mostra il livello scelto e apre nel browser la pagina di donazione PayPal con quell'importo (con Platino l'importo lo scrivi tu). Gli stessi livelli sono in fondo alla pagina di download su GitHub.
+In cima ai Credits c'è il riquadro azzurro **💙 Sostieni mm-FeedLab**: «mm-FeedLab è il frutto di centinaia di ore di progettazione e sviluppo. Se lo usi e lo apprezzi, considera una piccola donazione per il suo continuo sviluppo. mm-FeedLab te ne sarà grato!» Sotto, con «Scegli il livello, poi premi il pulsante:», ci sono sei piccoli feed, ognuno colorato nel metallo del suo livello: **Alluminio 5 €**, **Ottone 10 €**, **Rame 20 €**, **Argento 50 €**, **Oro 100 €** e **Platino**, che è l'offerta libera (scelto all'apertura). Premi il pulsante sotto il feed per scegliere il livello: il feed scelto ha la cornice blu. Il pulsante grande **💳 Dona con PayPal** mostra il livello scelto e apre nel browser la pagina **PayPal.me** di IZ0JNY (paypal.me/IZ0JNY) con quell'importo in euro (con Platino l'importo lo scrivi tu). Gli stessi livelli sono in fondo alla pagina di download su GitHub.
 
 ## 20. Esempio completo: feed EME a 24 GHz per una offset da 2.4 m
 
@@ -1578,6 +1593,8 @@ La pagina ha anche una tabella **Misure** da riempire con i risultati dei radioa
 3. Incolla il testo diagnostico, descrivi cosa hai fatto e allega, se puoi, il file di progetto (**📦 Output di progetto → 💾 File di progetto**).
 
 ## 25. Glossario
+
+Spiegazione completa dei termini, con formule e figure: §2.10.
 
 | Termine | Significato |
 |---|---|

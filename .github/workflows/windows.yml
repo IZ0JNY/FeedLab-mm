@@ -94,12 +94,6 @@ jobs:
           $v = (Select-String -Path pyproject.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
           if ($env:GITHUB_REF -like "refs/tags/v*") { $v = $env:GITHUB_REF_NAME.Substring(1) }
           "version=$v" >> $env:GITHUB_OUTPUT
-      - name: PayPal account for the donation buttons in Credits (repository variable PAYPAL_ACCOUNT)
-        if: vars.PAYPAL_ACCOUNT != ''
-        shell: pwsh
-        env:
-          PAYPAL_ACCOUNT: ${{ vars.PAYPAL_ACCOUNT }}
-        run: Set-Content -Encoding utf8NoBOM -NoNewline feedlab/paypal.txt $env:PAYPAL_ACCOUNT
       - name: Build
         shell: pwsh
         run: ./windows/build.ps1 -Version ${{ steps.ver.outputs.version }}
@@ -265,11 +259,6 @@ jobs:
           v=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -1)
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v=${GITHUB_REF_NAME#v}; fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
-      - name: PayPal account for the donation buttons in Credits (repository variable PAYPAL_ACCOUNT)
-        if: vars.PAYPAL_ACCOUNT != ''
-        env:
-          PAYPAL_ACCOUNT: ${{ vars.PAYPAL_ACCOUNT }}
-        run: printf '%s' "$PAYPAL_ACCOUNT" > feedlab/paypal.txt
       - name: Build
         run: linux/build.sh --version ${{ steps.ver.outputs.version }} --no-deb
       - name: Tests with the packaged Python
@@ -313,6 +302,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true      # FeedLab-core (public): the donation texts come from core/
       - name: Tag must match the app version (no release for an old or wrong tag, e.g. v1.1.0)
         id: gate
         env:
@@ -356,7 +347,6 @@ jobs:
         if: steps.gate.outputs.go == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          PAYPAL_ACCOUNT: ${{ vars.PAYPAL_ACCOUNT }}
         run: |
           python3 tools/release_notes_donate.py windows/RELEASE_NOTES.md > notes.md
           v=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -1)
