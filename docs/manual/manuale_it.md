@@ -1,4 +1,4 @@
-# FeedLab — Manuale d'uso
+# mm-FeedLab — Manuale d'uso
 
 **Laboratorio di progettazione di feed / illuminatori a microonde, 10–241 GHz**
 Versione {VERSION} · Software progettato da Ivan De Cesaris, IZ0JNY
@@ -88,6 +88,20 @@ Il programma nasce da un'idea semplice: la simulazione numerica dei feed non dev
 |---|---|---|
 | **FeedLab 1.0.0**: prima versione stabile, senza più la dicitura BETA TEST (segue la 0.4.35) | barra laterale · ℹ️ Credits | §4.4 |
 | **💙 Sostieni FeedLab**: riquadro in evidenza con sei piccoli feed colorati nel metallo di ogni livello (Alluminio 5 €, Ottone 10 €, Rame 20 €, Argento 50 €, Oro 100 €, Platino offerta libera): scegli il livello e premi **Dona con PayPal**. Gli stessi livelli sono anche in fondo alla pagina di download | ℹ️ Credits | §19 |
+
+### 1.6 Le bande e la designazione IEEE
+
+mm-FeedLab lavora sulle bande radioamatoriali qui sotto. Ogni banda ha anche il nome della norma **IEEE Std 521-2019** (*Standard Letter Designations for Radar-Frequency Bands*). Sopra i 110 GHz la norma non usa lettere: da 110 a 300 GHz è la banda «mm». I 10 GHz (banda X) restano selezionabili, ma non sono una banda millimetrica. La stessa tabella è in ℹ️ Credits.
+
+| Banda | Frequenza | Banda IEEE | Intervallo IEEE |
+|---|---|---|---|
+| 3 cm (non millimetrica) | 10.368 GHz | **X** | 8–12 GHz |
+| 1.2 cm | 24.048 GHz | **K** | 18–27 GHz |
+| 6 mm | 47.088 GHz | **V** | 40–75 GHz |
+| 4 mm | 76.032 GHz | **W** | 75–110 GHz |
+| 2.5 mm | 122.25 GHz | **mm** | 110–300 GHz |
+| 2 mm | 134.928 GHz | **mm** | 110–300 GHz |
+| 1.2 mm | 241.92 GHz | **mm** | 110–300 GHz |
 
 ## 2. Teoria dei feed in breve
 

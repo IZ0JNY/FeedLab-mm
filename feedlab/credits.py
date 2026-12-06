@@ -23,6 +23,28 @@ CONTRIBUTORS: list[tuple[str, str]] = [
                     "prime focus, flangia WR-22 rotonda nel modello 3D (0.4.35)"),
 ]
 
+# bands of mm-FeedLab with their IEEE Std 521-2019 letter designation (Ivan, 2026-12-05):
+# (amateur band, centre frequency GHz, IEEE letter, IEEE range of that letter)
+IEEE_BANDS: list[tuple[str, float, str, str]] = [
+    ("3 cm", 10.368, "X", "8–12 GHz"),           # not a mm band; frequency order, as in the band menu
+    ("1.2 cm", 24.048, "K", "18–27 GHz"),
+    ("6 mm", 47.088, "V", "40–75 GHz"),
+    ("4 mm", 76.032, "W", "75–110 GHz"),
+    ("2.5 mm", 122.25, "mm", "110–300 GHz"),
+    ("2 mm", 134.928, "mm", "110–300 GHz"),
+    ("1.2 mm", 241.92, "mm", "110–300 GHz"),
+]
+
+
+def ieee_bands_md(T=lambda s: s) -> str:
+    """Markdown table of the bands with the IEEE letter (Credits; the same table is in the manual and README)."""
+    rows = [f"| {T('Banda')} | {T('Frequenza')} | {T('Banda IEEE')} | {T('Intervallo IEEE')} |", "|---|---|---|---|"]
+    for name, f, letter, rng in IEEE_BANDS:
+        note = f" ({T('non millimetrica')})" if f < 18 else ""
+        rows.append(f"| {name}{note} | {f:g} GHz | **{letter}** | {rng} |")
+    return "\n".join(rows)
+
+
 TECH_SOURCES = [
     ("Paul W1GHZ", "*The W1GHZ Online Microwave Antenna Book*, FEEDPATT/PHASEPAT, Microwave Update 2006–2024",
      "efficienza del riflettore, feed W2IMU, VE4MA, Chaparral, trombe rettangolari, Cassegrain, misure di parabole offset",
@@ -106,6 +128,11 @@ def render(st, header: bool = True) -> None:
         st.header("ℹ️ Credits")
     st.markdown(f"**mm-FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde**  \n"
                 f"Versione **{__version__}**")
+    from feedlab_core import i18n as _i18n
+    st.subheader("Bande di lavoro (IEEE Std 521-2019)")
+    st.markdown(ieee_bands_md(_i18n.tr))
+    st.caption("Designazione delle bande secondo IEEE Std 521-2019 (Standard Letter Designations for Radar-Frequency "
+               "Bands). Sopra i 110 GHz la norma non usa lettere: 110–300 GHz è la banda «mm».")
     st.markdown(f"Software sviluppato da **{AUTHOR}**  \n"
                 f"✉️ [{EMAIL}](mailto:{EMAIL}) · GitHub: [{REPO.split('//')[1]}]({REPO})")
     from . import donate

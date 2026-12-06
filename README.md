@@ -15,7 +15,22 @@ Le basi di conoscenza sono:
 - le design guide e le simulazioni openEMS/GRASP di Gerald OE2IGL;
 - la teoria classica: Kildal, Milligan, Baars, Silver, Balanis.
 
-> Stato: **v0.4.0 in sviluppo** (nessuna release pubblicata), software libero con licenza **GPLv3**, senza scadenza. Programma per Windows (installer, interfaccia e manuale PDF in italiano e inglese), interfaccia grafica, simulatore a mode matching, CAD/STEP, disegno PDF, catalogo parabole, materiali, piastrina WR e **deep analysis openEMS opzionale** con installazione guidata.
+> Stato: **v0.4 in sviluppo** (numerazione allineata a FeedLab cm) (nessuna release pubblicata), software libero con licenza **GPLv3**, senza scadenza. Programma per Windows (installer, interfaccia e manuale PDF in italiano e inglese), interfaccia grafica, simulatore a mode matching, CAD/STEP, disegno PDF, catalogo parabole, materiali, piastrina WR e **deep analysis openEMS opzionale** con installazione guidata.
+
+## Bande e designazione IEEE
+
+Bande di mm-FeedLab con il nome della norma **IEEE Std 521-2019** (sopra i 110 GHz la norma non usa lettere:
+110–300 GHz è la banda «mm»). I 10 GHz (banda X) restano selezionabili, ma non sono una banda millimetrica.
+
+| Banda | Frequenza | Banda IEEE | Intervallo IEEE |
+|---|---|---|---|
+| 3 cm (non millimetrica) | 10.368 GHz | **X** | 8–12 GHz |
+| 1.2 cm | 24.048 GHz | **K** | 18–27 GHz |
+| 6 mm | 47.088 GHz | **V** | 40–75 GHz |
+| 4 mm | 76.032 GHz | **W** | 75–110 GHz |
+| 2.5 mm | 122.25 GHz | **mm** | 110–300 GHz |
+| 2 mm | 134.928 GHz | **mm** | 110–300 GHz |
+| 1.2 mm | 241.92 GHz | **mm** | 110–300 GHz |
 
 ## Cosa fa oggi
 | Modulo | Funzioni |

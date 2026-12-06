@@ -1,3 +1,15 @@
+## mm-FeedLab 0.4 per Windows e Linux / for Windows and Linux (in preparazione / in preparation)
+
+**Installazione / Installation:** Windows: `mm-FeedLab-Setup-0.4.exe` (senza diritti di amministratore / no admin rights) oppure / or `mm-FeedLab-0.4-portable.zip`. Linux: `mm-FeedLab-0.4-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
+
+### 🇮🇹 Novità
+- **mm-FeedLab**: prima versione del programma per le bande millimetriche, numerata come FeedLab cm. Nasce da FeedLab 1.1.0 con il motore comune FeedLab-core.
+- **Bande con la designazione IEEE Std 521-2019**: 24 GHz K, 47 GHz V, 76 GHz W, 122/134/241 GHz «mm»; i 10 GHz (X) restano selezionabili, ma non sono una banda millimetrica.
+
+### 🇬🇧 What's new
+- **mm-FeedLab**: first version of the program for the millimetre-wave bands, numbered like FeedLab cm. Born from FeedLab 1.1.0 with the shared FeedLab-core engine.
+- **Bands with their IEEE Std 521-2019 designation**: 24 GHz K, 47 GHz V, 76 GHz W, 122/134/241 GHz "mm"; 10 GHz (X) can still be selected, but it is not a millimetre-wave band.
+
 ## FeedLab 1.1.0 per Windows e Linux / for Windows and Linux
 
 **Installazione / Installation:** Windows: `FeedLab-Setup-1.1.0.exe` (senza diritti di amministratore / no admin rights) oppure / or `FeedLab-1.1.0-portable.zip` → `FeedLab.bat`. Linux: `FeedLab-1.1.0-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.

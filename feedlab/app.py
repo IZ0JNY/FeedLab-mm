@@ -928,7 +928,11 @@ _band_guard()
 
 with st.sidebar:
     st.title(f"📡 mm-FeedLab {feedlab.__version__}")
-    st.subheader("Laboratorio di Progettazione di feed/illuminatori a microonde")
+    # program line + "for millimetre-wave bands" right under it, same block (Ivan, 2026-12-05)
+    st.markdown(f'<div style="font-size:1.1rem; font-weight:600; line-height:1.35; margin:0 0 0.5rem">'
+                f'{html.escape(i18n.tr("Feed/Illuminatori Design LAB"))}<br>'
+                f'<span style="font-size:0.95rem">{html.escape(i18n.tr("per bande millimetriche"))}</span></div>',
+                unsafe_allow_html=True)
     st.caption("10–241 GHz · Software progettato da Ivan IZ0JNY")
     _bands = list(BANDS) + ["Altra frequenza…"]
     band = st.selectbox("Banda", _bands, index=None, placeholder="Seleziona frequenza", key="band_sel")
