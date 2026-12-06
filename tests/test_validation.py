@@ -4,8 +4,8 @@ import numpy as np
 import pytest
 from scipy.integrate import quad
 
-from feedlab import patterns as P, efficiency as E, horns as H, cassegrain as C, reflector as R, noise as N
-from feedlab.waveguide import wavelength_mm, circular_cutoff_wavelength
+from feedlab_core import patterns as P, efficiency as E, horns as H, cassegrain as C, reflector as R, noise as N
+from feedlab_core.waveguide import wavelength_mm, circular_cutoff_wavelength
 
 
 def test_waveguide_cutoffs():

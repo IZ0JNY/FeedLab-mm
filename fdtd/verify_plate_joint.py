@@ -1,5 +1,5 @@
 """Plate and feed as ONE system at 100 cells/λ: the same job FeedLab runs for «Plate optimised with the feed»
-(feedlab.plate_opt driver: WR | plate | feed in openEMS, Newton/Broyden on aperture a and thickness t until the
+(feedlab_core.plate_opt driver: WR | plate | feed in openEMS, Newton/Broyden on aperture a and thickness t until the
 total S11 at f0 is below −40 dB). Run 1 is the standard plate (formula), the last the optimised one.
 Usage (from fdtd/RUN.txt):  verify_plate_joint.py skobelev:10.368:WR-90 [CPL] [SYM] [BUDGET_H]
 -> fdtd/results/plate_joint_<kind>_<f>_<CPL>cpl.json (every run: a, t, S11 sweep ±3 %, efficiency on f/D 0.6)
@@ -14,7 +14,8 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from feedlab import efficiency, geometry, openems_sim, plate, plate_opt  # noqa: E402
+import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = mm-FeedLab)
+from feedlab_core import efficiency, geometry, openems_sim, plate, plate_opt  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 FD = 0.6

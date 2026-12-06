@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from feedlab import deep_analysis, geometry, openems_local, openems_sim
+from feedlab_core import deep_analysis, geometry, openems_local, openems_sim
 
 ROOT = Path(__file__).resolve().parent.parent
 FAKE = Path(__file__).resolve().parent / "fake_openems"
@@ -187,7 +187,7 @@ def test_input_guide_wall_resolved_at_low_frequency(tmp_path):
     """Regression (0.4.25): the input guide that runs into the back PML had a fixed 0.5 mm wall; at 10 GHz the
     cells are ≈1.3 mm, the wall fell between mesh lines and the guide was open (S11 ≈ −2.6 dB). The wall must be
     at least two cells thick and have its own mesh lines."""
-    from feedlab import geometry, openems_sim
+    from feedlab_core import geometry, openems_sim
     script = openems_sim.make_deep_script(geometry.build("iz0jny", 10.3682, fD=0.7), tmp_path).read_text(encoding="utf-8")
     assert "w_in = max(1.0, 2.0 * res)" in script
     assert "R_IN + w_in" in script and "R_IN + 0.5" not in script
@@ -319,7 +319,7 @@ def test_py_info_and_support_of_this_python(tmp_path):
 
 @pytest.mark.parametrize("lang", ["it", "en"])
 def test_support_messages(tmp_path, lang):
-    from feedlab import i18n
+    from feedlab_core import i18n
     inst = _inst_with(tmp_path, ["cp311", "cp312", "cp313"])
     i18n.set_lang(lang)
     try:

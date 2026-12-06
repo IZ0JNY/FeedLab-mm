@@ -1,15 +1,21 @@
-# FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde
+# mm-FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde, da 10 a 241 GHz
 
-*(repository: [IZ0JNY/FeedLab](https://github.com/IZ0JNY/FeedLab))*
+*(repository: [IZ0JNY/FeedLab-mm](https://github.com/IZ0JNY/FeedLab-mm), nato da [FeedLab](https://github.com/IZ0JNY/FeedLab) 1.1.0)*
 
-Software per **progettare e simulare illuminatori (feed) per parabole a microonde, da 10 a 241 GHz**.
+Software per **progettare e simulare illuminatori (feed) per parabole a microonde, da 10 a 241 GHz**
+(10, 24, 47, 76, 122, 134 e 241 GHz).
+
+**Motore comune:** geometria, mode matching, openEMS, meccanica, 3D, disegni PDF/STEP e testi IT/EN sono nel
+repository [FeedLab-core](https://github.com/IZ0JNY/FeedLab-core) (pacchetto `feedlab_core`), incluso qui come
+*git submodule* nella cartella `core/`: una correzione fatta lì arriva a tutti i programmi FeedLab.
+Dopo il clone: `git submodule update --init`.
 
 Le basi di conoscenza sono:
 - il *W1GHZ Online Microwave Antenna Book* e gli articoli di Paul W1GHZ;
 - le design guide e le simulazioni openEMS/GRASP di Gerald OE2IGL;
 - la teoria classica: Kildal, Milligan, Baars, Silver, Balanis.
 
-> Stato: **v1.1.0**, software libero con licenza **GPLv3**, senza scadenza. Programma per Windows (installer, interfaccia e manuale PDF in italiano e inglese), interfaccia grafica, simulatore a mode matching, CAD/STEP, disegno PDF, catalogo parabole, materiali, piastrina WR e **deep analysis openEMS opzionale** con installazione guidata.
+> Stato: **v0.4.0 in sviluppo** (nessuna release pubblicata), software libero con licenza **GPLv3**, senza scadenza. Programma per Windows (installer, interfaccia e manuale PDF in italiano e inglese), interfaccia grafica, simulatore a mode matching, CAD/STEP, disegno PDF, catalogo parabole, materiali, piastrina WR e **deep analysis openEMS opzionale** con installazione guidata.
 
 ## Cosa fa oggi
 | Modulo | Funzioni |
@@ -23,32 +29,32 @@ Le basi di conoscenza sono:
 | `noise` | T_sky (con correzione di Planck), T_rx, T_spillover, T_antenna integrata sul pattern, G/T, sun noise atteso |
 
 
-## 💙 Sostieni FeedLab
+## 💙 Sostieni mm-FeedLab
 
-FeedLab è il frutto di centinaia di ore di progettazione e sviluppo. Se lo usi e lo apprezzi, considera una piccola donazione per il suo continuo sviluppo. FeedLab te ne sarà grato! Nella finestra **ℹ️ Credits** del programma scegli il livello, ognuno con un piccolo feed colorato nel suo metallo (Alluminio 5 €, Ottone 10 €, Rame 20 €, Argento 50 €, Oro 100 €, Platino offerta libera), e premi **Dona con PayPal**; gli stessi livelli sono anche in fondo alla [pagina di download](https://github.com/IZ0JNY/FeedLab/releases/latest).
+mm-FeedLab è il frutto di centinaia di ore di progettazione e sviluppo. Se lo usi e lo apprezzi, considera una piccola donazione per il suo continuo sviluppo. mm-FeedLab te ne sarà grato! Nella finestra **ℹ️ Credits** del programma scegli il livello, ognuno con un piccolo feed colorato nel suo metallo (Alluminio 5 €, Ottone 10 €, Rame 20 €, Argento 50 €, Oro 100 €, Platino offerta libera), e premi **Dona con PayPal**; gli stessi livelli sono anche in fondo alla [pagina di download](https://github.com/IZ0JNY/FeedLab-mm/releases/latest).
 
-*FeedLab is the result of hundreds of hours of design and development. If you use it and find it useful, please consider a small donation towards its continued development. FeedLab will be grateful! In the program's **ℹ️ Credits** window choose the level, each with a little feed coloured in its metal (Aluminium €5, Brass €10, Copper €20, Silver €50, Gold €100, Platinum any amount), and press **Donate with PayPal**; the same levels are also at the bottom of the [download page](https://github.com/IZ0JNY/FeedLab/releases/latest).*
+*mm-FeedLab is the result of hundreds of hours of design and development. If you use it and find it useful, please consider a small donation towards its continued development. mm-FeedLab will be grateful! In the program's **ℹ️ Credits** window choose the level, each with a little feed coloured in its metal (Aluminium €5, Brass €10, Copper €20, Silver €50, Gold €100, Platinum any amount), and press **Donate with PayPal**; the same levels are also at the bottom of the [download page](https://github.com/IZ0JNY/FeedLab-mm/releases/latest).*
 
-## FeedLab per Windows
+## mm-FeedLab per Windows
 
-Scarica **`FeedLab-Setup-<versione>.exe`** dalla pagina [Releases](https://github.com/IZ0JNY/FeedLab/releases) e avvialo: si installa per l'utente corrente, senza diritti di amministratore, con icona nel menu Start (e sul desktop, se vuoi). C'è anche lo zip *portable*: estrai e avvia `FeedLab.bat`.
+Scarica **`mm-FeedLab-Setup-<versione>.exe`** dalla pagina [Releases](https://github.com/IZ0JNY/FeedLab-mm/releases) e avvialo: si installa per l'utente corrente, senza diritti di amministratore, con icona nel menu Start (e sul desktop, se vuoi). C'è anche lo zip *portable*: estrai e avvia `mm-FeedLab.bat`.
 
 - **Bilingue**: italiano e inglese, sia nell'installer sia nell'app (selettore nella barra laterale; la lingua scelta nell'installazione è quella iniziale). Disegni PDF e report seguono la lingua scelta.
-- Tutte le schede di FeedLab in una **finestra propria** (Microsoft Edge WebView2); funziona senza internet. Se WebView2 manca, si apre nel browser.
-- **openEMS è facoltativo.** Il simulatore rapido interno risponde in secondi; openEMS serve solo per l'analisi full-wave di riferimento, che richiede da minuti a ore. Si installa dall'interno del programma, nella scheda **🖥️ Full-wave openEMS → ① Installazione**, con la procedura guidata: scarica l'ultima versione ufficiale per Windows, la estrae in `%LOCALAPPDATA%\Programs\openEMS`, imposta `OPENEMS_INSTALL_PATH`, installa i binding Python nel Python di FeedLab e fa una simulazione di prova. L'installer di FeedLab non scarica nulla.
+- Tutte le schede di mm-FeedLab in una **finestra propria** (Microsoft Edge WebView2); funziona senza internet. Se WebView2 manca, si apre nel browser.
+- **openEMS è facoltativo.** Il simulatore rapido interno risponde in secondi; openEMS serve solo per l'analisi full-wave di riferimento, che richiede da minuti a ore. Si installa dall'interno del programma, nella scheda **🖥️ Full-wave openEMS → ① Installazione**, con la procedura guidata: scarica l'ultima versione ufficiale per Windows, la estrae in `%LOCALAPPDATA%\Programs\openEMS`, imposta `OPENEMS_INSTALL_PATH`, installa i binding Python nel Python di mm-FeedLab e fa una simulazione di prova. L'installer di mm-FeedLab non scarica nulla.
 - **② Nuova analisi**: singola simulazione, **convergenza della mesh** (più risoluzioni) o **sweep di una quota**, con stima di celle, RAM e durata. Gli script openEMS sono generati in automatico dal feed corrente; puoi anche solo scaricarli per un altro PC.
-- **③ Simulazioni**: girano in background una dopo l'altra, con avanzamento (energia residua, tempo stimato), e continuano anche se chiudi FeedLab. Si trovano in `Documenti\FeedLab\openEMS`.
+- **③ Simulazioni**: girano in background una dopo l'altra, con avanzamento (energia residua, tempo stimato), e continuano anche se chiudi mm-FeedLab. Si trovano in `Documenti\mm-FeedLab\openEMS`.
 - **④ Risultati (deep analysis)**: S11, VSWR, banda a −15/−20 dB, impedenza; lobi co/cross-polari (Ludwig-3) a più frequenze; direttività dalla sfera completa e verifica dell'ipotesi BOR1; potenza irradiata/accettata come controllo di convergenza; **centro di fase** (metodo PHASEPAT e formula W1GHZ) e sua deriva in banda; **efficienza vs f/D** scomposta; guadagno, T antenna e **G/T** sulla tua parabola; confronto con il modello rapido; confronto fra simulazioni; report HTML, CSV e file `.dat` W1GHZ. Il lobo full-wave si può usare anche nelle altre schede.
 
 - **Firma digitale**: l'installer è predisposto per la firma gratuita di SignPath Foundation (policy e attivazione in [`docs/CODE_SIGNING.md`](docs/CODE_SIGNING.md)); finché non è attiva, SmartScreen può chiedere *Ulteriori informazioni → Esegui comunque*.
 
 Compilazione: GitHub Actions (`.github/workflows/windows.yml`) esegue i test su Windows e crea installer e zip; in locale `windows\build.ps1` (Python embedded + pacchetti + Inno Setup).
 
-## FeedLab per Linux
+## mm-FeedLab per Linux
 
-Nella stessa pagina [Releases](https://github.com/IZ0JNY/FeedLab/releases) c'è il file per Linux (x86_64) (dalla 0.4.30 solo AppImage, niente più .deb):
+Nella stessa pagina [Releases](https://github.com/IZ0JNY/FeedLab-mm/releases) c'è il file per Linux (x86_64) (dalla 0.4.30 solo AppImage, niente più .deb):
 
-- **`FeedLab-<versione>-x86_64.AppImage`**, per qualsiasi distribuzione e senza installazione: un solo file; rendilo eseguibile (`chmod +x FeedLab-*.AppImage`, oppure Proprietà → «Consenti l'esecuzione») e avvialo con un doppio clic. Se il sistema non ha FUSE (`libfuse2`), avvialo con `--appimage-extract-and-run`.
+- **`mm-FeedLab-<versione>-x86_64.AppImage`**, per qualsiasi distribuzione e senza installazione: un solo file; rendilo eseguibile (`chmod +x mm-FeedLab-*.AppImage`, oppure Proprietà → «Consenti l'esecuzione») e avvialo con un doppio clic. Se il sistema non ha FUSE (`libfuse2`), avvialo con `--appimage-extract-and-run`.
 
 L'app si apre in una finestra propria (GTK/WebKit, pacchetti `gir1.2-webkit2-4.1` e `gir1.2-gtk-3.0`); se mancano, si apre nel browser (`feedlab --browser` per sceglierlo). openEMS su Linux si installa dal gestore di pacchetti o si compila, poi si indica la cartella nella scheda **🖥️ Full-wave openEMS → ① Installazione**.
 
@@ -64,7 +70,7 @@ Si apre nel browser (Windows, Linux, macOS). Schede:
 
 | Scheda | Cosa fa |
 |---|---|
-| 🧭 Procedura guidata | Scegli la parabola dal **catalogo commerciale** (Gibertini, Triax, Fracarro, Kathrein, Channel Master/Skyware, Edmund, dish misurati da W1GHZ, con fonte di ogni dato) oppure una **parabola custom** (offset o prime focus; da f/D, focale, misure o angolo di illuminazione). Indica polarizzazione, obiettivo (guadagno o G/T) e mezzi di costruzione: FeedLab confronta i feed adatti e li ordina per efficienza stimata |
+| 🧭 Procedura guidata | Scegli la parabola dal **catalogo commerciale** (Gibertini, Triax, Fracarro, Kathrein, Channel Master/Skyware, Edmund, dish misurati da W1GHZ, con fonte di ogni dato) oppure una **parabola custom** (offset o prime focus; da f/D, focale, misure o angolo di illuminazione). Indica polarizzazione, obiettivo (guadagno o G/T) e mezzi di costruzione: mm-FeedLab confronta i feed adatti e li ordina per efficienza stimata |
 | 📐 Progetto feed | Quote del feed modificabili, sezione assiale, regola di progetto usata |
 | 🎛️ Laboratorio | **Cursori sulle quote** con ricalcolo immediato e confronto col progetto di partenza: Δ S/N, efficienza, guadagno, G/T, T antenna, S11, taper, perdite ohmiche del materiale. Obiettivo **TX / RX / EME**, consigli ragionati, **analisi di sensibilità** per ogni quota, **ottimizzazione automatica**. **Tolleranze di lavorazione**: Monte Carlo della resa, quote critiche con la tolleranza che serve a ciascuna (anche nel PDF), **ottimizzazione robusta** |
 | 📈 Simulazione & S11 | S11 in banda e contenuto modale (mode matching), lobo polare e cartesiano con fase, efficienza vs f/D scomposta, centro di fase, G/T |
@@ -87,7 +93,7 @@ Nella barra laterale si scelgono la banda (10–241 GHz), il **materiale del fee
   - Va eseguito sul PC dove openEMS è installato (nella versione per Windows l'installazione è guidata).
 
 ## Distribuzione
-FeedLab si distribuisce solo come **programma per Windows** (vedi sopra): non è pensato per essere pubblicato come app web e
+mm-FeedLab si distribuisce solo come **programma per Windows** (vedi sopra): non è pensato per essere pubblicato come app web e
 non si avvia su Streamlit Community Cloud. Per usarlo da sorgente sul proprio PC: `streamlit run feedlab_main.py`.
 
 ## Validazione (`pytest`)
@@ -98,7 +104,7 @@ non si avvia su Streamlit Community Cloud. Per usarlo da sorgente sul proprio PC
 - Guida circolare aperta 0.76λ: ~68% a f/D 0.35 (W1GHZ con NEC2: 67%, f/D 0.35–0.4).
 - W2IMU 1.31λ: ottimo a f/D ~0.56 (W1GHZ: 0.5–0.6).
 - Ruze a 122 e 241 GHz, correzione di Planck a 47 GHz (OE2IGL).
-- Balanis: efficienza del riflettore con feed cos^n uguale al motore di FeedLab entro 0.0002; horn piramidale con integrali di Fresnel uguale all'integrale 2D dell'apertura entro 0.01 dB (`tests/test_balanis.py`).
+- Balanis: efficienza del riflettore con feed cos^n uguale al motore di mm-FeedLab entro 0.0002; horn piramidale con integrali di Fresnel uguale all'integrale 2D dell'apertura entro 0.01 dB (`tests/test_balanis.py`).
 - EME a 24 GHz (W5LUA 2012, calcolatori VK3UM): perdita di percorso EME 295.24 dB, rumore di Luna 2.23 dB e di Sole 12.8 dB, assorbimento atmosferico e rumore del cielo; feed W2IMU modificato di W5LUA con centro di fase ~2.5 mm dietro la faccia (`tests/test_w5lua.py`).
 
 ## Uso rapido
@@ -112,7 +118,7 @@ pytest -q
 python examples/design_report.py
 ```
 ```python
-from feedlab import horns, patterns, efficiency
+from feedlab_core import horns, patterns, efficiency
 print(horns.skobelev(122.25, fD=0.7))
 p = patterns.circular_aperture_pattern(1.7, {"TE11": 1, "TM11": 0.2})
 print(efficiency.best_fD(p))
@@ -149,7 +155,7 @@ Software sviluppato da **Ivan De Cesaris, IZ0JNY**, ivan@iz0jny.it. Nel programm
 ## Licenza
 Copyright © 2026 Ivan De Cesaris, IZ0JNY.
 
-FeedLab è **software libero**: puoi usarlo, studiarlo, ridistribuirlo e modificarlo secondo i termini della **GNU General Public License v3.0 o successiva** ([GPL-3.0-or-later](https://www.gnu.org/licenses/gpl-3.0.html)); il testo completo è nel file [LICENSE](LICENSE). In breve: chi ridistribuisce FeedLab, anche modificato e anche a pagamento, deve rendere disponibile il codice sorgente con la stessa licenza e mantenere le note di copyright dell'autore. FeedLab è fornito **senza alcuna garanzia**: i risultati sono stime di progetto da verificare con simulazione full-wave e misure.
+mm-FeedLab è **software libero**: puoi usarlo, studiarlo, ridistribuirlo e modificarlo secondo i termini della **GNU General Public License v3.0 o successiva** ([GPL-3.0-or-later](https://www.gnu.org/licenses/gpl-3.0.html)); il testo completo è nel file [LICENSE](LICENSE). In breve: chi ridistribuisce mm-FeedLab, anche modificato e anche a pagamento, deve rendere disponibile il codice sorgente con la stessa licenza e mantenere le note di copyright dell'autore. mm-FeedLab è fornito **senza alcuna garanzia**: i risultati sono stime di progetto da verificare con simulazione full-wave e misure.
 
 Le librerie usate restano coperte dalle proprie licenze (Python PSF; NumPy e SciPy BSD; Matplotlib; Plotly MIT; Streamlit Apache-2.0; CadQuery Apache-2.0 e Open CASCADE LGPL-2.1); openEMS (GPL-3.0) si installa a parte come programma esterno.
 
@@ -159,8 +165,8 @@ Prove, misure, segnalazioni e codice sono benvenuti: le regole sono in [CONTRIBU
 ## Crediti e licenze delle fonti
 - Algoritmi e dati da Paul W1GHZ (w1ghz.org). Il suo materiale è gratuito per uso radioamatoriale; per uso commerciale chiede un contributo all'ARRL Foundation.
 - Design guide di Gerald OE2IGL (wettersat.bplaced.net), incluso il *High performance axial corrugated feed* v1.4 (foglio di calcolo e presentazione, Dorsten 2026) → tipo di feed `axial_corrugated`.
-- C. A. Balanis, *Antenna Theory: Analysis and Design*, Wiley (4ª ed. 2016): formule chiuse di horn e riflettori usate come verifica (`feedlab.balanis`).
-- Flann Microwave, *Waveguide and Flange Data*; MIL-DTL-3922/67C: foratura delle flange standard (`feedlab.flanges`).
+- C. A. Balanis, *Antenna Theory: Analysis and Design*, Wiley (4ª ed. 2016): formule chiuse di horn e riflettori usate come verifica (`feedlab_core.balanis`).
+- Flann Microwave, *Waveguide and Flange Data*; MIL-DTL-3922/67C: foratura delle flange standard (`feedlab_core.flanges`).
 - Ivan IZ0JNY, feed W2IMU a 24 GHz (https://www.iz0jny.it/24ghz-feedhorn-w2imu/): schema di accoppiamento piastra WR-42 / feed, riprodotto in `tests/test_flanges.py`.
 - Jeff WA6KBL, *Easy to Manufacture and Extremely High Performance Dual Mode Feedhorns with Direct Waveguide Input For the 10GHz and 24GHz Bands*, DUBUS: criterio TM11 ≈ 15% per il Pickett-Potter (controllo in Simulazione e nei consigli del Laboratorio), avvertenza sulle quote Skobelev.
 - Sergei RW3BP, *EME antenna and Jupiter noise on 77 GHz* (EME 2014); Luis CT1DMK, *EME and Radio Astronomy*; Luis CT1DMK e Willi LX1DB, *Circular Polarized antenna feed* (5.7/10 GHz): verifiche in `tests/test_eme_refs.py`.

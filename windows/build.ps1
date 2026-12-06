@@ -1,8 +1,8 @@
 <#
   Builds FeedLab for Windows:
-    build\FeedLab\            portable folder (embedded Python + packages + app)
-    dist\FeedLab-<ver>-portable.zip
-    dist\FeedLab-Setup-<ver>.exe   (if Inno Setup is installed)
+    build\FeedLab-mm\            portable folder (embedded Python + packages + app)
+    dist\mm-FeedLab-<ver>-portable.zip
+    dist\mm-FeedLab-Setup-<ver>.exe   (if Inno Setup is installed)
 
   Requirements: Windows 10/11 x64, a regular Python 3.x x64 on PATH (same minor version as -PyVersion),
   internet access. Usage (PowerShell):  .\windows\build.ps1 [-Version 0.3.0] [-PyVersion 3.13.9]
@@ -14,7 +14,7 @@ param(
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 $root  = Split-Path $PSScriptRoot -Parent
-$build = Join-Path $root "build\FeedLab"
+$build = Join-Path $root "build\FeedLab-mm"
 $dist  = Join-Path $root "dist"
 
 if (-not $Version) {
@@ -22,7 +22,7 @@ if (-not $Version) {
 }
 if (-not $PyVersion) { $PyVersion = (python -c "import platform; print(platform.python_version())").Trim() }
 $tag = ($PyVersion.Split(".")[0..1] -join "")
-Write-Host "FeedLab $Version  -  Python $PyVersion (embedded)"
+Write-Host "mm-FeedLab $Version  -  Python $PyVersion (embedded)"
 
 if (Test-Path $build) { Remove-Item -Recurse -Force $build }
 New-Item -ItemType Directory -Force $build, $dist | Out-Null
@@ -45,6 +45,8 @@ if ($LASTEXITCODE -ne 0) { throw "pip install failed" }
 # 3. the app
 New-Item -ItemType Directory -Force "$build\app" | Out-Null
 Copy-Item -Recurse "$root\feedlab" "$build\app\feedlab"
+# the engine shared by the FeedLab programs (git submodule core/), next to the program package
+Copy-Item -Recurse "$root\core\feedlab_core" "$build\app\feedlab_core"
 Copy-Item -Recurse "$root\.streamlit" "$build\app\.streamlit"
 Copy-Item -Recurse "$root\docs" "$build\app\docs"
 # the PDFs are enough: the manual sources (screenshots, scripts) stay in the repository
@@ -58,22 +60,22 @@ Get-ChildItem -Recurse -Directory -Filter "__pycache__" "$build\app" | Remove-It
 # Software Foundation's digital signature intact: a renamed / re-iconed copy (formerly FeedLab.exe, made with
 # rcedit) has a broken signature and is what antivirus heuristics flag. The FeedLab icon comes from the
 # shortcuts (and from the window, set at run time).
-Set-Content -Encoding ascii "$build\FeedLab.bat" "@start `"`" `"%~dp0python\pythonw.exe`" -m feedlab.desktop %*`r`n"
-Set-Content -Encoding ascii "$build\FeedLab (browser).bat" "@start `"`" `"%~dp0python\pythonw.exe`" -m feedlab.desktop --browser`r`n"
+Set-Content -Encoding ascii "$build\mm-FeedLab.bat" "@start `"`" `"%~dp0python\pythonw.exe`" -m feedlab.desktop %*`r`n"
+Set-Content -Encoding ascii "$build\mm-FeedLab (browser).bat" "@start `"`" `"%~dp0python\pythonw.exe`" -m feedlab.desktop --browser`r`n"
 Set-Content -Encoding utf8 "$build\LEGGIMI.txt" @"
-FeedLab $Version - Laboratorio di Progettazione di feed/illuminatori a microonde
-Avvio: doppio clic su FeedLab.bat (finestra propria) oppure "FeedLab (browser).bat".
+mm-FeedLab $Version - Laboratorio di Progettazione di feed/illuminatori a microonde
+Avvio: doppio clic su "mm-FeedLab.bat" (finestra propria) oppure "mm-FeedLab (browser).bat".
 openEMS (opzionale, per la deep analysis full-wave): scheda "Full-wave openEMS" > Installazione.
-Progetto: https://github.com/IZ0JNY/FeedLab
+Progetto: https://github.com/IZ0JNY/FeedLab-mm
 "@
 
 # 5. precompile and self-test with the embedded interpreter
-& "$build\python\python.exe" -m compileall -q "$build\app\feedlab" | Out-Null
+& "$build\python\python.exe" -m compileall -q "$build\app\feedlab" "$build\app\feedlab_core" | Out-Null
 & "$build\python\python.exe" -m feedlab.desktop --selftest
 if ($LASTEXITCODE -ne 0) { throw "self-test failed" }
 
 # 6. portable zip
-$portable = Join-Path $dist "FeedLab-$Version-portable.zip"
+$portable = Join-Path $dist "mm-FeedLab-$Version-portable.zip"
 if (Test-Path $portable) { Remove-Item $portable }
 Compress-Archive -Path $build -DestinationPath $portable -CompressionLevel Optimal
 
@@ -90,7 +92,7 @@ if ($iscc) {
   Write-Warning "Inno Setup non trovato: creato solo lo zip portatile."
 }
 # 8. SHA-256 checksums of what is published (users can check the download: Get-FileHash <file>)
-$sums = Get-ChildItem $dist -File | Where-Object { $_.Name -like "FeedLab-*" } | ForEach-Object {
+$sums = Get-ChildItem $dist -File | Where-Object { $_.Name -like "mm-FeedLab-*" } | ForEach-Object {
   "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name }
 Set-Content -Encoding ascii (Join-Path $dist "SHA256SUMS.txt") $sums
 Get-ChildItem $dist | Format-Table Name, Length

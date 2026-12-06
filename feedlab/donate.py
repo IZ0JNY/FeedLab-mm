@@ -1,4 +1,4 @@
-"""«Sostieni FeedLab»: PayPal donation box and buttons (free amount + sponsor tiers named after feed metals).
+"""«Sostieni mm-FeedLab»: PayPal donation box and buttons (free amount + sponsor tiers named after feed metals).
 
 Used by the Credits window and by tools/release_notes_donate.py (which loads this file directly, so it must
 import only the standard library). The PayPal account is never written in the repository: it comes from
@@ -19,17 +19,17 @@ TIERS = [("Alluminio", "Aluminium", "#8a949c", 5),
          ("Argento", "Silver", "#7d8a99", 50),
          ("Oro", "Gold", "#c9a227", 100),
          ("Platino", "Platinum", "#5f6b78", None)]      # for whoever wants to give more
-TEXT_IT = ("FeedLab è il frutto di centinaia di ore di progettazione e sviluppo. Se lo usi e lo apprezzi, "
-           "considera una piccola donazione per il suo continuo sviluppo. FeedLab te ne sarà grato!")
-TEXT_EN = ("FeedLab is the result of hundreds of hours of design and development. If you use it and find it "
-           "useful, please consider a small donation towards its continued development. FeedLab will be grateful!")
+TEXT_IT = ("mm-FeedLab è il frutto di centinaia di ore di progettazione e sviluppo. Se lo usi e lo apprezzi, "
+           "considera una piccola donazione per il suo continuo sviluppo. mm-FeedLab te ne sarà grato!")
+TEXT_EN = ("mm-FeedLab is the result of hundreds of hours of design and development. If you use it and find it "
+           "useful, please consider a small donation towards its continued development. mm-FeedLab will be grateful!")
 # the big button of the Credits box: PayPal page without an amount (Ivan, 1.1.0)
 BUTTON_IT = "Dona con PayPal"
 BUTTON_EN = "Donate with PayPal"
 FREE_LEVEL_IT = "Offerta libera"
 FREE_LEVEL_EN = "Any amount"
-TITLE_IT = "Sostieni FeedLab"
-TITLE_EN = "Support FeedLab"
+TITLE_IT = "Sostieni mm-FeedLab"
+TITLE_EN = "Support mm-FeedLab"
 TIERS_IT = "Scegli il livello, poi premi il pulsante:"
 TIERS_EN = "Choose a level, then press the button:"
 
