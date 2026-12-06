@@ -42,3 +42,4 @@ tolerance
 view3d
 waveguide
 wizard
+cam
