@@ -22,14 +22,18 @@ def test_release_has_windows_and_linux():
     assert "gh release upload" in wf                            # adds missing files, never overwrites
 
 
-def test_release_only_from_a_tag_of_the_app_version():
-    """A release goes out only from a pushed tag v<app version>: never on a merge into main, never for an old tag
-    such as v1.1.0 (Ivan, 2026-12-06: the old workflow re-published v1.1.0 on every merge)."""
+def test_release_only_for_the_app_version():
+    """A release goes out only for v<app version>: by itself when a merge into main brings a new __version__ (no
+    tag yet), or from a tag v<app version>; never for an old tag such as v1.1.0 and never again for a version
+    already tagged (Ivan, 2026-12-06: the old workflow re-published v1.1.0 on every merge; then: no manual tag)."""
     import re
     wf = (ROOT / ".github" / "workflows" / "windows.yml").read_text()
     job = wf[wf.index("\n  release:"):]
     m = re.search(r"\n    if: (.+)", job)
-    assert m and m.group(1).strip() == "github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')"
-    assert "refs/heads/main" not in job
+    assert m and m.group(1).strip() == ("github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') "
+                                        "|| github.ref == 'refs/heads/main')")
     assert '"$GITHUB_REF_NAME" != "v$app"' in job and "exit 1" in job
-    assert job.index("Tag must match the app version") < job.index("gh release")
+    assert 'git/ref/tags/v$app' in job and "go=false" in job                 # main: version already tagged
+    assert job.count("if: steps.gate.outputs.go == 'true'") == 2
+    assert job.index("Tag must match the app version") < job.index("gh release create")
+    assert "gh release edit" in job                                            # notes of a release made by hand
