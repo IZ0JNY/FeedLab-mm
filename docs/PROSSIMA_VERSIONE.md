@@ -3,7 +3,7 @@
 Nasce da FeedLab 1.1.0 (2026-12-05, decisione di Ivan): mm-FeedLab per le bande millimetriche (24–241 GHz) più i
 10 GHz, che restano finché FeedLab cm non arriva alla 1.0; motore comune in FeedLab-core. Prima versione 0.4,
 allineata a FeedLab cm (la 1.0 verrà dopo). Nessuna release finché Ivan non lo dice: la release esce solo completa
-di app, manuali e tutorial, e parte solo da un tag `v0.4.0` (il bump su main non pubblica più nulla).
+di app, manuali e tutorial, e parte solo da un tag `v0.4` (il bump su main non pubblica più nulla).
 
 | # | Richiesta | Stato |
 |---|---|---|

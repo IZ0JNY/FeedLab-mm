@@ -9,6 +9,16 @@ The shared texts are in FeedLab-core (feedlab_core.i18n_catalog); these are adde
 ENTRIES = [
     ('mm-FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde',
      'mm-FeedLab — Microwave Feed/Illuminator Design Lab'),
+    ('Feed/Illuminatori Design LAB', 'Feed/Illuminator Design LAB'),
+    ('per bande millimetriche', 'for millimetre-wave bands'),
+    ('Bande di lavoro (IEEE Std 521-2019)', 'Operating bands (IEEE Std 521-2019)'),
+    ('Banda IEEE', 'IEEE band'),
+    ('Intervallo IEEE', 'IEEE range'),
+    ('non millimetrica', 'not mm-band'),
+    ('Designazione delle bande secondo IEEE Std 521-2019 (Standard Letter Designations for Radar-Frequency '
+     'Bands). Sopra i 110 GHz la norma non usa lettere: 110–300 GHz è la banda «mm».',
+     'Band designations per IEEE Std 521-2019 (Standard Letter Designations for Radar-Frequency Bands). '
+     'Above 110 GHz the standard uses no letter: 110–300 GHz is the "mm" band.'),
     ('Chiudi mm-FeedLab', 'Close mm-FeedLab'),
     ('mm-FeedLab chiuso: puoi chiudere questa scheda del browser.', 'mm-FeedLab closed: you can close this browser tab.'),
     ('**mm-FeedLab {new}** è disponibile (stai usando la {cur}).', '**mm-FeedLab {new}** is available (you are using {cur}).'),

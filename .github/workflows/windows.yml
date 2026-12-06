@@ -10,6 +10,11 @@ on:
 permissions:
   contents: write
 
+# A newer push to the same pull request cancels its run still going (main and tags are never cancelled).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     name: Test (Windows)
@@ -284,7 +289,7 @@ jobs:
             if [ "$(curl -s http://127.0.0.1:8766/_stcore/health)" = "ok" ]; then ok=1; break; fi
             sleep 2
           done
-          [ -n "$ok" ] || { tail -50 ~/.config/FeedLab\ mm/server.log; exit 1; }
+          [ -n "$ok" ] || { tail -50 ~/.config/mm-FeedLab/server.log; exit 1; }
           pkill -f "streamlit run" || true
           ls -la dist
       - uses: actions/upload-artifact@v4
