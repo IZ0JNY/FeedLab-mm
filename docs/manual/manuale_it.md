@@ -331,7 +331,7 @@ Il motore di calcolo è nel sottomodulo `core/` (FeedLab-core): se hai clonato s
 
 ### 4.5 Nuove versioni
 
-A ogni avvio mm-FeedLab chiede a GitHub l'ultima release di mm-FeedLab. Se c'è una versione più nuova si apre la finestra **🆕 Nuova versione disponibile** con le **novità** (nella tua lingua) e il pulsante **⬇️ Scarica la nuova versione**. In qualunque momento puoi premere **🔄 Controlla aggiornamenti** nella barra laterale: risponde con la versione nuova, con "Hai già l'ultima versione", oppure con il motivo preciso per cui GitHub non risponde.
+A ogni avvio mm-FeedLab chiede a GitHub l'ultima release di mm-FeedLab e quella di **cm-FeedLab**, il programma gemello per le bande centimetriche (da 23 a 3 cm, 1,2–10 GHz). Se c'è una versione più nuova di mm-FeedLab si apre la finestra **🆕 Nuova versione disponibile** con le **novità** (nella tua lingua) e il pulsante **⬇️ Scarica la nuova versione**. Se è uscita una nuova versione di cm-FeedLab, la stessa finestra dice «È uscito **cm-FeedLab** …» con il pulsante **⬇️ Scarica cm-FeedLab**; ogni versione di cm-FeedLab viene annunciata una volta sola. In qualunque momento puoi premere **🔄 Controlla aggiornamenti** nella barra laterale: risponde con la versione nuova, con «Hai già l'ultima versione di mm-FeedLab», oppure con il motivo preciso per cui GitHub non risponde, e sotto dice anche l'ultima versione di cm-FeedLab.
 
 Il certificato di GitHub lo verifica **il sistema operativo**, come fa il browser: il controllo funziona anche con gli antivirus che ispezionano le connessioni HTTPS. Non viene inviato nessun dato personale.
 
@@ -1417,7 +1417,7 @@ Chi prova mm-FeedLab, segnala errori e condivide misure viene citato qui e nel f
 
 ### 19.1 💙 Sostieni mm-FeedLab
 
-In cima ai Credits c'è il riquadro azzurro **💙 Sostieni mm-FeedLab**: «mm-FeedLab è il frutto di centinaia di ore di progettazione e sviluppo. Se lo usi e lo apprezzi, considera una piccola donazione per il suo continuo sviluppo. mm-FeedLab te ne sarà grato!» Sotto il pulsante ci sono sei piccoli feed, ognuno colorato nel metallo del suo livello: **Alluminio 5 €**, **Ottone 10 €**, **Rame 20 €**, **Argento 50 €**, **Oro 100 €** e **Platino**, che è l'offerta libera (scelto all'apertura). Premi il pulsante sotto il feed per scegliere il livello: il feed scelto ha la cornice blu. Il pulsante grande **💳 Dona con PayPal** mostra il livello scelto e apre nel browser la pagina di donazione PayPal con quell'importo (con Platino l'importo lo scrivi tu). Gli stessi livelli sono in fondo alla pagina di download su GitHub.
+In cima ai Credits c'è il riquadro azzurro **💙 Sostieni mm-FeedLab**: «mm-FeedLab è il frutto di centinaia di ore di progettazione e sviluppo. Se lo usi e lo apprezzi, considera una piccola donazione per il suo continuo sviluppo. mm-FeedLab te ne sarà grato!» Sotto, con «Scegli il livello, poi premi il pulsante:», ci sono sei piccoli feed, ognuno colorato nel metallo del suo livello: **Alluminio 5 €**, **Ottone 10 €**, **Rame 20 €**, **Argento 50 €**, **Oro 100 €** e **Platino**, che è l'offerta libera (scelto all'apertura). Premi il pulsante sotto il feed per scegliere il livello: il feed scelto ha la cornice blu. Il pulsante grande **💳 Dona con PayPal** mostra il livello scelto e apre nel browser la pagina **PayPal.me** di IZ0JNY (paypal.me/IZ0JNY) con quell'importo in euro (con Platino l'importo lo scrivi tu). Gli stessi livelli sono in fondo alla pagina di download su GitHub.
 
 ## 20. Esempio completo: feed EME a 24 GHz per una offset da 2.4 m
 

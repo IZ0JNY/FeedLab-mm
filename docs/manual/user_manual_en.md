@@ -331,7 +331,7 @@ The calculation engine is in the `core/` submodule (FeedLab-core): if you cloned
 
 ### 4.5 New versions
 
-At every start mm-FeedLab asks GitHub for the latest release of mm-FeedLab. If there is a newer version, the **🆕 New version available** window opens with **what's new** (in your language) and the **⬇️ Download the new version** button. At any time you can press **🔄 Check for updates** in the sidebar: it answers with the new version, with "You already have the latest version.", or with the exact reason why GitHub does not answer.
+At every start mm-FeedLab asks GitHub for the latest release of mm-FeedLab and that of **cm-FeedLab**, the twin program for the centimetre bands (23 to 3 cm, 1.2–10 GHz). If there is a newer version of mm-FeedLab, the **🆕 New version available** window opens with **what's new** (in your language) and the **⬇️ Download the new version** button. If a new version of cm-FeedLab is out, the same window says "**cm-FeedLab** … is out" with the **⬇️ Download cm-FeedLab** button; each version of cm-FeedLab is announced only once. At any time you can press **🔄 Check for updates** in the sidebar: it answers with the new version, with "You already have the latest mm-FeedLab.", or with the exact reason why GitHub does not answer, and below it also gives the latest version of cm-FeedLab.
 
 GitHub's certificate is checked by **the operating system**, as the browser does: the check also works with antivirus programs that inspect HTTPS connections. No personal data is sent.
 
@@ -1418,7 +1418,7 @@ Whoever tests mm-FeedLab, reports bugs and shares measurements is credited here 
 
 ### 19.1 💙 Support mm-FeedLab
 
-At the top of Credits there is the light-blue **💙 Support mm-FeedLab** box: «mm-FeedLab is the result of hundreds of hours of design and development. If you use it and find it useful, please consider a small donation towards its continued development. mm-FeedLab will be grateful!» Below the button there are six little feeds, each coloured in the metal of its level: **Aluminium €5**, **Brass €10**, **Copper €20**, **Silver €50**, **Gold €100** and **Platinum**, which is any amount (selected when the window opens). Press the button under a feed to choose that level: the chosen feed has a blue frame. The large **💳 Donate with PayPal** button shows the chosen level and opens the PayPal donation page in the browser with that amount (with Platinum you type the amount yourself). The same levels are at the bottom of the download page on GitHub.
+At the top of Credits there is the light-blue **💙 Support mm-FeedLab** box: «mm-FeedLab is the result of hundreds of hours of design and development. If you use it and find it useful, please consider a small donation towards its continued development. mm-FeedLab will be grateful!» Below, with "Choose a level, then press the button:", there are six little feeds, each coloured in the metal of its level: **Aluminium €5**, **Brass €10**, **Copper €20**, **Silver €50**, **Gold €100** and **Platinum**, which is any amount (selected when the window opens). Press the button under a feed to choose that level: the chosen feed has a blue frame. The large **💳 Donate with PayPal** button shows the chosen level and opens IZ0JNY's **PayPal.me** page (paypal.me/IZ0JNY) in the browser with that amount in euros (with Platinum you type the amount yourself). The same levels are at the bottom of the download page on GitHub.
 
 ## 20. Complete example: 24 GHz EME feed for a 2.4 m offset dish
 
