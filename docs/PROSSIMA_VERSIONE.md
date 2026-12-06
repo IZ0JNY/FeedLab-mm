@@ -16,6 +16,7 @@ di app, manuali e tutorial, e parte solo da un tag `v0.4` (il bump su main non p
 
 | # | Richiesta | Stato |
 |---|---|---|
+| 1 | **Piastrina λ/4 e feed come un unico sistema** (feedback 2026-12-05): la piastrina della formula (OE2IGL/HB9PZK) vale per un feed perfettamente adattato, quindi il riflesso del feed resta tutto (un feed a −15 dB dà −15 dB anche con la piastrina perfetta). Nuova analisi openEMS **«Piastrina ottimizzata con il feed»** (scheda ⚡ Full-wave openEMS → Nuova analisi): guida WR + piastrina + feed simulati più volte (di solito 5-7, al massimo 10) correggendo apertura a e spessore finché l'S11 totale a f0 scende sotto −40 dB. Poi la scheda 🔲 Piastrina WR propone «Usa la piastrina ottimizzata con il feed (openEMS)» con S11 prima/dopo; PDF, STEP, Montaggio, progetto (.json) e assieme openEMS usano la piastrina trovata. Verifiche a 100 celle/λ in `fdtd/RISULTATI_piastrina_feed.md`. **Da fare per la release:** sezione nei manuali IT/EN (scheda Piastrina WR e openEMS) | 🔶 in PR, attende l'ok di Ivan |
 
 ---
 

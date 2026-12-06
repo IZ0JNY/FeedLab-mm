@@ -53,6 +53,11 @@ jobs:
           sudo chown -R "$(id -u)" fdtd
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add fdtd/results/*.json
+          git add -A fdtd/results
           git commit -m "fdtd: risultati della run $GITHUB_RUN_ID" || exit 0
-          git pull --rebase origin "$GITHUB_REF_NAME" && git push origin HEAD:"$GITHUB_REF_NAME"
+          # several runs end on the same branch: retry when another push got there first
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin "$GITHUB_REF_NAME" && git push origin HEAD:"$GITHUB_REF_NAME" && exit 0
+            sleep $((10 * i))
+          done
+          exit 1
