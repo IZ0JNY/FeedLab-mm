@@ -24,7 +24,7 @@ import markdown
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(ROOT))
-from feedlab import __version__  # noqa: E402
+from feedlab import NAME, __version__  # noqa: E402
 
 __version__ = os.environ.get("FEEDLAB_MANUAL_VERSION") or __version__   # build the manual of the coming release
 from feedlab_core.i18n import MANUALS  # noqa: E402
@@ -34,7 +34,7 @@ TITLES = {"it": "Manuale d’uso", "en": "User Manual"}
 
 COVER_TXT = {
     "it": dict(kicker="Laboratorio di progettazione di feed / illuminatori a microonde",
-               title="Manuale d’uso", band="10 – 134 GHz",
+               title="Manuale d’uso", band="10 – 241 GHz",
                lead="Dalla parabola al pezzo finito: scelta del feed, progetto, simulazione, tolleranze, "
                     "piastrina λ/4, montaggio, disegni PDF, STEP e STL, verifica full-wave con openEMS e confronto "
                     "con le misure.",
@@ -42,10 +42,10 @@ COVER_TXT = {
                plate="Piastrina λ/4 WR-90 del W2IMU: quote in mm dal disegno PDF di FeedLab",
                names=["Axial Corrugated", "VE4MA (choke)", "Chaparral", "Skobelev", "Pickett-Potter"],
                version="Versione", author="Software progettato da Ivan De Cesaris, IZ0JNY",
-               license="Software libero GNU GPL v3 · github.com/IZ0JNY/FeedLab",
+               license="Software libero GNU GPL v3 · github.com/IZ0JNY/FeedLab-mm",
                toc="Indice", page="pag."),
     "en": dict(kicker="Microwave feed / illuminator design laboratory",
-               title="User Manual", band="10 – 134 GHz",
+               title="User Manual", band="10 – 241 GHz",
                lead="From the dish to the finished part: feed choice, design, simulation, tolerances, λ/4 matching "
                     "plate, assembly, PDF drawings, STEP and STL, full-wave check with openEMS and comparison with "
                     "measurements.",
@@ -53,7 +53,7 @@ COVER_TXT = {
                plate="W2IMU λ/4 WR-90 plate: dimensions in mm from FeedLab's PDF drawing",
                names=["Axial Corrugated", "VE4MA (choke)", "Chaparral", "Skobelev", "Pickett-Potter"],
                version="Version", author="Software designed by Ivan De Cesaris, IZ0JNY",
-               license="Free software GNU GPL v3 · github.com/IZ0JNY/FeedLab",
+               license="Free software GNU GPL v3 · github.com/IZ0JNY/FeedLab-mm",
                toc="Contents", page="p."),
 }
 
@@ -145,7 +145,7 @@ body {{ width: 210mm; height: 297mm; overflow: hidden; font-family: "Segoe UI", 
 </style></head><body>
 {_polar_bg()}
 <div class="top"><div class="logo">{LOGO_SVG}</div>
-<div><div class="brand">Feed<span>Lab</span></div><div class="kicker">{t['kicker']}</div></div></div>
+<div><div class="brand">mm-Feed<span>Lab</span></div><div class="kicker">{t['kicker']}</div></div></div>
 <div class="rule"></div>
 <div class="title"><h1>{t['title']}</h1><div class="band">{t['band']}</div><p>{t['lead']}</p></div>
 <div class="ver"><span class="pill">{t['version']} {__version__}</span></div>
@@ -155,7 +155,7 @@ body {{ width: 210mm; height: 297mm; overflow: hidden; font-family: "Segoe UI", 
 <div class="platecap">{t['plate']}</div>
 <div class="strip">{thumbs}</div>
 <div class="foot"><div><div class="a">{t['author']}</div><div class="b">{t['license']}</div></div>
-<div class="r"><div class="a">FeedLab {__version__}</div><div class="b">© 2026 IZ0JNY</div></div></div>
+<div class="r"><div class="a">{NAME} {__version__}</div><div class="b">© 2026 IZ0JNY</div></div></div>
 </body></html>"""
 
 
@@ -292,7 +292,7 @@ def _page_of_headings(pdf: Path, heads: list, skip: int) -> dict:
 
 def build(lang: str) -> Path:
     tmp = Path(tempfile.mkdtemp(prefix="feedlab_manual_"))
-    title = f"FeedLab {__version__} — {TITLES[lang]}"
+    title = f"{NAME} {__version__} — {TITLES[lang]}"
     body, heads = body_html(lang)
     head = f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><style>{CSS}</style></head><body>'
     (tmp / "cover.html").write_text(cover_html(lang), encoding="utf-8")
@@ -324,7 +324,7 @@ def build(lang: str) -> Path:
     for f in ("cover.pdf", "body.pdf"):
         for pg in PdfReader(str(tmp / f)).pages:
             w.add_page(pg)
-    w.add_metadata({"/Title": title, "/Author": "Ivan De Cesaris IZ0JNY", "/Subject": "FeedLab"})
+    w.add_metadata({"/Title": title, "/Author": "Ivan De Cesaris IZ0JNY", "/Subject": NAME})
     out = HERE / MANUALS[lang]
     with open(out, "wb") as fh:
         w.write(fh)
