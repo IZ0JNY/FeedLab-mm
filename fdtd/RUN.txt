@@ -1,1 +1,1 @@
-verify_converge.py pickett_potter:76.032:WR-12 60
+verify_converge.py pickett_potter:47.088:WR-22 60
