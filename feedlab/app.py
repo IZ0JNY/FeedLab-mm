@@ -1007,7 +1007,7 @@ def _diag_dialog():
                 "o in una e-mail: aiuta a capire subito il problema. mm-FeedLab non invia nulla da solo.")
     _st.code(txt, language=None, height=360)
     c1, c2, c3 = st.columns(3)
-    c1.download_button("💾 Salva come file", txt.encode("utf-8"), file_name=f"FeedLab_{feedlab.__version__}_{'diagnostics' if i18n.get_lang() == 'en' else 'diagnostica'}.txt",
+    c1.download_button("💾 Salva come file", txt.encode("utf-8"), file_name=f"{feedlab.NAME}_{feedlab.__version__}_{'diagnostics' if i18n.get_lang() == 'en' else 'diagnostica'}.txt",
                        mime="text/plain", width="stretch")
     if c2.button("📂 Apri la cartella dei log", width="stretch"):
         try:
@@ -2781,7 +2781,7 @@ def _cnc_outputs(pick, geo, base_name, en) -> dict[str, bytes]:
     if pick.get("cnc_sheet"):
         out[f"{base_name}_{'cnc_advice' if en else 'cnc_consigli'}.txt"] = cam.advice_text(
             cam.advice(geo if lathe else None, plv, S.material, S.f_ghz),
-            f"FeedLab - {'CNC machining' if en else 'lavorazione CNC'} - {title}").encode("utf-8")
+            f"{feedlab.NAME} - {'CNC machining' if en else 'lavorazione CNC'} - {title}").encode("utf-8")
     return out
 
 
@@ -2855,7 +2855,7 @@ def _quote_section(plv, gfeed):
                 S["quote_zip"] = (_sig(), _z)
         if S.get("quote_zip") and S["quote_zip"][0] == _sig():
             k2.download_button("⬇️ Scarica il pacchetto (ZIP)", S["quote_zip"][1],
-                               file_name=f"FeedLab_{'quote' if i18n.get_lang() == 'en' else 'preventivo'}_{S.f_ghz:g}GHz.zip",
+                               file_name=f"{feedlab.NAME}_{'quote' if i18n.get_lang() == 'en' else 'preventivo'}_{S.f_ghz:g}GHz.zip",
                                mime="application/zip", key="quote_zip_dl")
         with st.expander("🌍 Officine CNC online: carica il pacchetto e ricevi il preventivo", expanded=False):
             lang = i18n.get_lang()
@@ -3661,7 +3661,7 @@ def _compare_section():
                            yaxis_title="S11 (dB)", margin=dict(t=40, b=10))
         st.plotly_chart(fig3, width="stretch")
     st.download_button("⬇️ Tabella del confronto (CSV)", _cmp.csv_text(entries).encode("utf-8"),
-                       file_name=f"FeedLab_{'comparison' if i18n.get_lang() == 'en' else 'confronto'}.csv", mime="text/csv", key="cmp_csv")
+                       file_name=f"{feedlab.NAME}_{'comparison' if i18n.get_lang() == 'en' else 'confronto'}.csv", mime="text/csv", key="cmp_csv")
 
 
 def _out_save(files: dict, name: str) -> None:
@@ -3678,7 +3678,7 @@ with tabs[10]:
     st.header("📦 Output di progetto")
     st.caption("Scegli quali documenti generare: PDF delle simulazioni e dei disegni, tabella di tutte le quote e i dati, "
                "risultati openEMS, report completo e il file di progetto (.json), che si può scambiare e riaprire in "
-               "FeedLab.")
+               "mm-FeedLab.")
     if _missing():
         st.info(_T("Per iniziare seleziona: {m}.", m=", ".join(i18n.tr(x) for x in _missing())))
     else:
@@ -3731,7 +3731,7 @@ with tabs[10]:
                 pick[k] = col.checkbox(lab, key=f"out_{k}")
         if not S.get("wr_wg") or not S.get("plate_rf"):
             st.caption(i18n.tr("La piastrina si include dopo aver scelto la guida d'onda nella barra laterale."))
-        base_name = f"FeedLab_{S.feed_kind}_{S.f_ghz:.3f}GHz"
+        base_name = f"{feedlab.NAME}_{S.feed_kind}_{S.f_ghz:.3f}GHz"
         out_name = _filenames.pick(st, base_name, "outputs")
         try:
             _odir, _ofb = _outdir.default_dir()

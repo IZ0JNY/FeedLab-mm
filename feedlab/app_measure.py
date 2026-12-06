@@ -287,7 +287,7 @@ def _external_section(S, geo, dish, f0, sim_pattern):
         a_ = me[k] * sc if me[k] is not None else None
         b_ = ms[k] * sc if ms and ms[k] is not None else None
         rows.append({"Grandezza": name, i18n.tr("File importato"): _fmt(a_, f),
-                     i18n.tr("FeedLab") + f" ({i18n.tr(src)})" if src else "FeedLab": _fmt(b_, f),
+                     "mm-FeedLab" + f" ({i18n.tr(src)})" if src else "mm-FeedLab": _fmt(b_, f),
                      "Differenza": _fmt(None if a_ is None or b_ is None else a_ - b_, "{:+.1f}")})
     st.dataframe(rows, hide_index=True, width="stretch")
     st.caption(_T("Efficienza calcolata sulla parabola scelta: f/D {fd:.3f}, semi-angolo {a:.1f}°.", fd=dish.fD, a=psi0))

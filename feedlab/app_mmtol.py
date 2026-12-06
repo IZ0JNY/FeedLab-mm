@@ -18,10 +18,10 @@ st = i18n.wrap(_st)
 TEXTS = [
     ("📏 Tolleranze in banda millimetrica: feed + piastrina + flangia",
      "📏 Millimetre-wave tolerances: feed + plate + flange"),
-    ("A {f:g} GHz pochi µm contano: FeedLab fa variare ogni quota lavorata del feed e della piastrina dentro ±t, "
+    ("A {f:g} GHz pochi µm contano: mm-FeedLab fa variare ogni quota lavorata del feed e della piastrina dentro ±t, "
      "sposta la flangia {wg} dentro il gioco delle spine e mostra come si distribuiscono S11 dell'insieme "
      "(guida → piastrina → feed) e guadagno dei pezzi prodotti (Monte Carlo).",
-     "At {f:g} GHz a few µm matter: FeedLab varies every machined dimension of the feed and of the plate within ±t, "
+     "At {f:g} GHz a few µm matter: mm-FeedLab varies every machined dimension of the feed and of the plate within ±t, "
      "shifts the {wg} flange within the play of the pins and shows how the S11 of the assembly "
      "(waveguide → plate → feed) and the gain of the parts produced are spread (Monte Carlo)."),
     ("Tolleranza di lavorazione ± (µm)", "Machining tolerance ± (µm)"),
@@ -125,7 +125,7 @@ def render(S, kind, sc, lab_over, _fdd):
     wg = S.get("wr_wg") or mmtol.default_wr(f)
     st.divider()
     st.subheader("📏 Tolleranze in banda millimetrica: feed + piastrina + flangia")
-    st.caption(_T("A {f:g} GHz pochi µm contano: FeedLab fa variare ogni quota lavorata del feed e della piastrina "
+    st.caption(_T("A {f:g} GHz pochi µm contano: mm-FeedLab fa variare ogni quota lavorata del feed e della piastrina "
                   "dentro ±t, sposta la flangia {wg} dentro il gioco delle spine e mostra come si distribuiscono S11 "
                   "dell'insieme (guida → piastrina → feed) e guadagno dei pezzi prodotti (Monte Carlo).", f=f, wg=wg))
     try:
