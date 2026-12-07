@@ -1,3 +1,15 @@
+## mm-FeedLab 0.7 per Windows e Linux / for Windows and Linux
+
+**Installazione / Installation:** Windows: `mm-FeedLab-Setup-0.7.exe` (senza diritti di amministratore / no admin rights) oppure / or `mm-FeedLab-0.7-portable.zip`. Linux: `mm-FeedLab-0.7-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
+
+### 🇮🇹 Novità
+- **🖨️ Anello porta LNB**: nuova scheda per i feed tondi a 10 e 24 GHz. Disegna un anello apribile stampato in 3D (due metà con viti e dadi) che si chiude attorno al collo del feed, così il feed si fissa nel porta LNB della parabola come un normale LNB. Imposti diametro esterno (40 mm nelle parabole satellitari) e altezza, scarichi STEP e STL pronti per lo slicer; la scheda spiega anche quale materiale usare (PETG consigliato) e, se il collo è corto, di quanto allungarlo (manuale §13.7).
+
+### 🇬🇧 What's new
+- **🖨️ LNB holder ring**: new tab for round feeds at 10 and 24 GHz. It draws a 3D-printed ring that opens (two halves with screws and nuts) and closes around the neck of the feed, so the feed is clamped in the dish's LNB holder like an ordinary LNB. You set the outer diameter (40 mm on satellite dishes) and the height and download STEP and STL ready for the slicer; the tab also explains which material to use (PETG recommended) and, if the neck is short, how much longer to make it (manual §13.7).
+
+---
+
 ## mm-FeedLab 0.6 per Windows e Linux / for Windows and Linux
 
 **Installazione / Installation:** Windows: `mm-FeedLab-Setup-0.6.exe` (senza diritti di amministratore / no admin rights) oppure / or `mm-FeedLab-0.6-portable.zip`. Linux: `mm-FeedLab-0.6-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
