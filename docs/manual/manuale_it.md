@@ -51,7 +51,31 @@ Il programma nasce da un'idea semplice: la simulazione numerica dei feed non dev
 
 ### 1.4 Novità di mm-FeedLab {VERSION}
 
-mm-FeedLab {VERSION} è la **prima versione** di mm-FeedLab. Contiene tutte le funzioni di FeedLab 1.1.0 e in più:
+mm-FeedLab {VERSION} aggiunge:
+
+| Novità | Dove | Paragrafo |
+|---|---|---|
+| **Export completo per CST e FEKO**: macro CST con guida WR e flangia, piastrina λ/4, feed e porta TE10 sul fondo; nello ZIP l'assieme in un file STEP, un file STL per ogni pezzo (per FEKO) e le coordinate della porta; la parabola si aggiunge solo se la scegli | 📄 Disegno & STEP | §15.2 |
+| **Coda di simulazioni openEMS**: metti in coda più varianti con **➕ Aggiungi alla coda**, le avvii subito o a un'ora scelta (per esempio di notte), girano una dopo l'altra e alla fine **📊 Confronta i risultati** le mette a confronto | 🖥️ Full-wave openEMS | §16.3, §16.4 |
+| **Nome e nominativo** chiesti al primo avvio e stampati alla voce **Progettato da** di disegni, report, DXF e file di progetto | barra laterale | §4.7 |
+| **📘 Apri esempio**: un feed di esempio per ogni banda, scaricato dal repository GitHub | barra laterale | §4.8 |
+| **Campi numerici senza Invio**: il numero scritto vale da solo dopo un attimo; fuori dai limiti il campo usa il limite più vicino e una riga rossa dice minimo e massimo | tutte le schede | §5.4 |
+| **Tutorial: ordinare su JLCCNC** il feed a 24 GHz e la sua piastrina, con un ordine economico (alluminio 6061, tolleranze standard, filetti, finitura di macchina) | — | §29 |
+| **Tutorial a 24 GHz** con le catture dei risultati openEMS rifatte con mm-FeedLab | — | §26 |
+| **Crediti**: il Prof. Dr.-Ing. Rainer Kronberger, DF5MO (TH Köln), per il collaudo dell'export CST/FEKO e della piastrina | ℹ️ Credits | §19 |
+
+#### Novità della 0.5
+
+| Novità | Dove | Paragrafo |
+|---|---|---|
+| **Piastrina corretta dall'S11 misurato**: dalla misura Touchstone (.s1p con fase) del feed con la piastrina montata, la nuova apertura e il nuovo spessore che annullano l'S11 a f0 | 🔲 Piastrina WR | §14.2 |
+| **📖 Glossario** con le figure nella scheda Simulazione & S11 e richiamo di teoria nel manuale | 📈 Simulazione & S11 | §2.10 |
+| **💙 Sostieni mm-FeedLab** con i pulsanti PayPal.me | ℹ️ Credits | §19.1 |
+| **Avviso delle nuove versioni** anche di cm-FeedLab | barra laterale | §4.5 |
+
+#### Novità della 0.4, la prima versione
+
+La 0.4 contiene tutte le funzioni di FeedLab 1.1.0 e in più:
 
 | Novità | Dove | Paragrafo |
 |---|---|---|
@@ -70,7 +94,6 @@ mm-FeedLab {VERSION} è la **prima versione** di mm-FeedLab. Contiene tutte le f
 | **Scan della parabola reale** (tutte le bande): importi la nuvola di punti della tua parabola, vedi l'errore di superficie in 3D a colori, il fuoco vero e la perdita di Ruze | 📈 Simulazione & S11 | §10.6 |
 | **Feed importato da file STEP**: un feed disegnato con un programma CAD si analizza come gli altri (S11, lobi, sistema parabola + feed, openEMS); anche la piastrina si può importare da STEP per openEMS | 📐 Progetto feed · 🖥️ Full-wave openEMS | §8.4, §16.3 |
 | **Tutorial passo passo a 122 e a 241 GHz**, dalla procedura guidata ai file per la CNC | — | §27, §28 |
-| **Tutorial: ordinare su JLCCNC** il feed a 24 GHz e la sua piastrina, con un ordine economico (alluminio 6061, tolleranze standard, filetti, finitura di macchina) | — | §29 |
 
 ### 1.5 Le funzioni ereditate da FeedLab
 
@@ -330,7 +353,7 @@ Il motore di calcolo è nel sottomodulo `core/` (FeedLab-core): se hai clonato s
 
 ### 4.4 Versioni
 
-**mm-FeedLab 0.5** è la seconda versione di mm-FeedLab (la prima è la 0.4). Non scade e non ha limiti d'uso, è software libero con licenza GPL v3. Il numero di versione è in testa alla barra laterale e nella scheda ℹ️ Credits; citalo quando segnali un problema.
+**mm-FeedLab 0.6** è la terza versione di mm-FeedLab (dopo la 0.4 e la 0.5). Non scade e non ha limiti d'uso, è software libero con licenza GPL v3. Il numero di versione è in testa alla barra laterale e nella scheda ℹ️ Credits; citalo quando segnali un problema.
 
 ### 4.5 Nuove versioni
 
@@ -400,6 +423,8 @@ Ogni **5 modifiche della geometria del feed** (tipo di feed, banda, quote intern
 I calcoli pesanti (mode matching, modelli 3D con OpenCascade, progetto completo per il salvataggio automatico) vengono **messi in cache** e ricalcolati solo quando cambiano i dati che li riguardano; il salvataggio del progetto gira in background.
 
 In molte parti dell'app un clic o un cursore **aggiorna solo quella parte**, non tutte le 13 schede: nel Laboratorio le sezioni 🔬 Sensibilità, 🤖 Ottimizzazione automatica, 🎯 Tolleranze di lavorazione e resa e l'ottimizzazione robusta; il cursore **Dinamica (dB)** del 🌐 Lobo 3D; la casella **Sezione a quarto** del 🧊 Modello 3D; gli script per simulatori in Disegno & STEP; **📊 Confronta progetti** e tutta la scheda **🧪 Misure vs simulazione**. I modelli 3D reali (base forata, base quadrata, piastrina) non si ricalcolano a ogni clic se la geometria non cambia. **Applica l'ottimo al progetto** e **Applica il progetto robusto** aggiornano invece tutta la pagina, così disegno, STEP e openEMS usano subito le quote nuove.
+
+**Campi numerici senza Invio.** Il numero scritto in un campo viene preso da solo circa un secondo dopo l'ultimo tasto: non serve premere Invio. Se è fuori dai limiti del campo, mm-FeedLab usa il limite più vicino e sotto il campo compare una riga rossa, per esempio «⚠️ Fuori dai limiti: minimo 0.05, massimo 5. Uso 5.».
 
 Mentre un calcolo è in corso, in alto a destra compare l'indicatore di Streamlit; i calcoli lunghi (ricerca del feed, tolleranze, ottimizzazione) hanno il loro messaggio di attesa.
 
@@ -1228,10 +1253,13 @@ In testa la riga con il **feed** che verrà simulato: tipo, frequenza, Ø di ape
 ![Stima di celle, RAM e durata e avvio]({IMG}/s32_openems_new2.jpg)
 
 La **tabella** sotto mostra per ogni simulazione **celle (M)**, **RAM** e **durata stimata**, e si aggiorna a ogni cambio. La stima dei tempi è **calibrata** sulle simulazioni già completate su quel PC. Le linee di griglia stanno sempre su ogni spigolo del feed: raggi e lunghezze sono esatti; con poche celle per λ si perde la forma delle scanalature e delle pareti inclinate. L'**anteprima della geometria** mostra il modello che openEMS vedrà (e, se qualcosa non va, l'errore e il log completo). Poi avvii la simulazione, oppure scarichi lo **script** per farla girare su un altro PC.
+Accanto all'avvio c'è **➕ Aggiungi alla coda**: la variante non parte subito, va nella coda di ③ Simulazioni insieme alle altre che aggiungi, e la coda si avvia poi subito o a un'ora scelta (§16.4).
 
 ### 16.4 ③ Simulazioni
 
 Elenco delle simulazioni con stato (in coda, in corso, completata, errore, ferma, interrotta), avanzamento e ultime righe del log. Per ognuna: **⏹️ Ferma**, **📂 Apri cartella**, **🗑️ Elimina**, **📊 Vedi i risultati**. **🔄 Aggiorna lo stato** rilegge tutto; una simulazione viene detta "interrotta" solo se il suo log è fermo da almeno 3 minuti.
+
+**Coda di simulazioni.** In **② Nuova analisi** il pulsante **➕ Aggiungi alla coda** non avvia la simulazione: la mette nella coda, con un nome breve (V1, V2…). Cambi feed, quote o impostazioni e aggiungi ancora. In cima a ③ compare **📋 Coda da avviare** con le varianti in ordine: le frecce **↑** e **↓** le spostano, **🗑️** ne toglie una, **🗑️ Svuota la coda** le toglie tutte. Sotto **Quando parte** scegli **Subito** oppure **A un'ora scelta** (proposta 23:00) con l'**Ora di partenza**; mm-FeedLab dice la durata stimata e l'ora in cui la coda finisce. **▶️ Avvia la coda** fa girare le varianti una dopo l'altra in background, mai due openEMS insieme: se c'è già una simulazione in corso, la coda parte quando finisce. Puoi chiudere il programma, ma il PC deve restare acceso. La coda al lavoro mostra «Coda del …» con le varianti completate e **⏹️ Ferma la coda**; con almeno due varianti finite, **📊 Confronta i risultati** apre in ④ Risultati il confronto di tutte, con i nomi brevi e le colonne delle quote che cambiano.
 
 ### 16.5 ④ Risultati
 
@@ -1436,7 +1464,7 @@ mm-FeedLab mostra la riga "Letto come …; angoli fino a …°; fase: sì/no", i
 
 La scheda riporta autore e versione, la **tabella delle bande con la designazione IEEE** (§1.6), la **licenza** (GNU GPL v3 o successiva: puoi ridistribuire e modificare mm-FeedLab, pubblicando il sorgente con la stessa licenza e citando l'autore), i **contributori e beta tester**, tutte le **fonti tecniche** (W1GHZ, OE2IGL, Balanis, Kildal, Skobelev, Love, HB9PZK, WA6KBL e gli altri), i progetti GitHub di riferimento, le fonti dei **dati delle parabole** commerciali e le **librerie software** con le loro licenze. mm-FeedLab è una reimplementazione indipendente.
 
-Chi prova mm-FeedLab, segnala errori e condivide misure viene citato qui e nel file `CONTRIBUTORS.md` del repository.
+Chi prova mm-FeedLab, segnala errori e condivide misure viene citato qui e nel file `CONTRIBUTORS.md` del repository: tra gli altri HB9DRI, Luis CT1DMK, Barry VE4MA e il **Prof. Dr.-Ing. Rainer Kronberger, DF5MO** (TH Köln), per il collaudo dell'export per CST e FEKO e della piastrina λ/4.
 
 ### 19.1 💙 Sostieni mm-FeedLab
 

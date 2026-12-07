@@ -1,3 +1,27 @@
+## mm-FeedLab 0.6 per Windows e Linux / for Windows and Linux
+
+**Installazione / Installation:** Windows: `mm-FeedLab-Setup-0.6.exe` (senza diritti di amministratore / no admin rights) oppure / or `mm-FeedLab-0.6-portable.zip`. Linux: `mm-FeedLab-0.6-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
+
+### 🇮🇹 Novità
+- **Export completo per CST e FEKO**: macro CST con guida WR e flangia, piastrina λ/4, feed e porta TE10 sul fondo; nello ZIP anche l'assieme in un file STEP, un file STL per ogni pezzo (per FEKO) e le coordinate della porta. La parabola si aggiunge solo se la scegli (manuale §15.2).
+- **Coda di simulazioni openEMS**: metti in coda più varianti con **➕ Aggiungi alla coda**, le avvii subito o a un'ora scelta (per esempio di notte), girano una dopo l'altra e alla fine **📊 Confronta i risultati** le mette a confronto (§16.4).
+- **Nome e nominativo** chiesti al primo avvio e stampati alla voce «Progettato da» di disegni, report, DXF e file di progetto (§4.7).
+- **📘 Apri esempio**: un feed di esempio per ogni banda, scaricato dal repository GitHub (§4.8).
+- **Campi numerici senza Invio**: il numero scritto vale da solo dopo un attimo; fuori dai limiti il campo usa il limite più vicino e lo dice in rosso (§5.4).
+- **Nuovo tutorial**: ordinare su JLCCNC il feed a 24 GHz e la sua piastrina con un ordine economico (§29); tutorial a 24 GHz con le catture openEMS rifatte con mm-FeedLab (§26).
+- **Crediti**: Prof. Dr.-Ing. Rainer Kronberger, DF5MO (TH Köln), per il collaudo dell'export CST/FEKO e della piastrina.
+
+### 🇬🇧 What's new
+- **Complete export for CST and FEKO**: CST macro with the WR waveguide and flange, λ/4 plate, feed and TE10 port at the bottom; the ZIP also holds the assembly in one STEP file, one STL file per part (for FEKO) and the port coordinates. The dish is added only if you choose it (manual §15.2).
+- **Queue of openEMS simulations**: queue several variants with **➕ Add to queue**, start them now or at a chosen time (at night, for example), they run one after the other and at the end **📊 Compare the results** sets them side by side (§16.4).
+- **Name and call sign** asked at the first start and printed under «Designed by» on drawings, reports, DXF and project files (§4.7).
+- **📘 Open example**: one example feed for each band, downloaded from the GitHub repository (§4.8).
+- **Number fields without Enter**: the number you type is taken after a moment; out of range, the field uses the nearest limit and says so in red (§5.4).
+- **New tutorial**: ordering the 24 GHz feed and its plate from JLCCNC with an economical order (§29); 24 GHz tutorial with the openEMS screenshots redone with mm-FeedLab (§26).
+- **Credits**: Prof. Dr.-Ing. Rainer Kronberger, DF5MO (TH Köln), for testing the CST/FEKO export and the plate.
+
+---
+
 ## mm-FeedLab 0.5 per Windows e Linux / for Windows and Linux
 
 **Installazione / Installation:** Windows: `mm-FeedLab-Setup-0.5.exe` (senza diritti di amministratore / no admin rights) oppure / or `mm-FeedLab-0.5-portable.zip`. Linux: `mm-FeedLab-0.5-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
