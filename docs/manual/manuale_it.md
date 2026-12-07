@@ -7,7 +7,7 @@ Versione {VERSION} · Software progettato da Ivan De Cesaris, IZ0JNY
 
 mm-FeedLab progetta i **feed delle parabole** (l'illuminatore che sta nel fuoco del riflettore) per le bande radioamatoriali **millimetriche**, da **24 a 241 GHz**, e produce tutto quello che serve all'officina per costruirli. È pensato per chi lavora in EME, in tropo e in satellite: dalla scelta del feed per la *tua* parabola fino al disegno quotato, al file STEP, ai programmi per il tornio e la fresa e alla verifica con un simulatore full-wave. I **10.368 GHz** restano selezionabili in fondo all'elenco delle bande, con tutte le funzioni, anche se non sono una banda millimetrica.
 
-mm-FeedLab nasce da **FeedLab 1.1.0** e ne usa lo stesso motore di calcolo (**FeedLab-core**), condiviso con FeedLab e con **FeedLab cm** (le bande centimetriche). Rispetto a FeedLab aggiunge quello che serve sopra i 24 GHz: la banda dei 241 GHz con le guide WR-4 e WR-3, la piastrina ottimizzata insieme al feed, il trasformatore a gradini, le tolleranze in micrometri, il disallineamento delle flange, le perdite reali con rugosità e placcatura e i file per le macchine CNC.
+mm-FeedLab nasce da **FeedLab 1.1.0** e ne usa lo stesso motore di calcolo (**FeedLab-core**), condiviso con FeedLab e con **cm-FeedLab** (le bande centimetriche). Rispetto a FeedLab aggiunge quello che serve sopra i 24 GHz: la banda dei 241 GHz con le guide WR-4 e WR-3, la piastrina ottimizzata insieme al feed, il trasformatore a gradini, le tolleranze in micrometri, il disallineamento delle flange, le perdite reali con rugosità e placcatura e i file per le macchine CNC.
 
 Il programma nasce da un'idea semplice: la simulazione numerica dei feed non deve essere un privilegio di chi ha licenze costose. mm-FeedLab mette insieme le regole di progetto pubblicate (W1GHZ, OE2IGL, Skobelev, IZ0JNY…), un risolutore rapido a mode matching che risponde in pochi secondi e, quando serve, openEMS, un simulatore FDTD gratuito, che mm-FeedLab installa e pilota da solo.
 
@@ -28,7 +28,7 @@ Il programma nasce da un'idea semplice: la simulazione numerica dei feed non dev
 ### 1.2 Cosa mm-FeedLab non fa
 
 - **Non sostituisce le misure**: i risultati sono *stime di progetto*. Sulle parabole reali l'efficienza è di solito 12–15 punti sotto il valore calcolato (W1GHZ, WD5AGO), e alle onde millimetriche la precisione della superficie e il puntamento contano ancora di più.
-- **Non copre le bande centimetriche** sotto i 10 GHz (per esempio i septum per 1296 MHz): per quelle c'è **FeedLab cm**.
+- **Non copre le bande centimetriche** sotto i 10 GHz (per esempio i septum per 1296 MHz): per quelle c'è **cm-FeedLab**.
 - Il risolutore rapido non vede tutto: transizioni dalla WR, viti, raccordi e difetti di lavorazione restano fuori. Per un progetto nuovo o molto modificato la conferma è openEMS.
 - Il **G-code** è un programma **di riferimento**: va sempre verificato nel simulatore della tua macchina prima di lavorare il pezzo (§17.6).
 
@@ -321,7 +321,7 @@ Questo capitolo elenca **ogni funzione** di mm-FeedLab, scheda per scheda. Ogni 
    - **Portable** `mm-FeedLab-x.y-portable.zip` — estrai in una cartella qualsiasi e fai doppio clic su `mm-FeedLab.bat`. Non installa nulla; la lingua segue Windows e si cambia nella barra laterale.
 3. Facoltativo: controlla il file scaricato con `SHA256SUMS.txt`, pubblicato con la release.
 
-**mm-FeedLab accanto a FeedLab.** mm-FeedLab è un programma a sé: si installa in `%LOCALAPPDATA%\Programs\mm-FeedLab`, ha le sue voci nel menu Start, la sua icona e le sue impostazioni. Se hai già FeedLab o FeedLab cm, restano dove sono e funzionano come prima.
+**mm-FeedLab accanto a FeedLab.** mm-FeedLab è un programma a sé: si installa in `%LOCALAPPDATA%\Programs\mm-FeedLab`, ha le sue voci nel menu Start, la sua icona e le sue impostazioni. Se hai già FeedLab o cm-FeedLab, restano dove sono e funzionano come prima.
 
 **Avviso SmartScreen.** Finché l'installer non è firmato digitalmente, Windows **SmartScreen** può dire "Windows ha protetto il PC": clicca **Ulteriori informazioni → Esegui comunque**. La firma è predisposta: quando arriverà il certificato (SignPath Foundation), `mm-FeedLab-Setup-x.y.exe` uscirà firmato con editore verificato e l'avviso sparirà. Lo zip portable e l'AppImage non sono firmati.
 

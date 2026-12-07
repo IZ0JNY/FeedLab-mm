@@ -7,7 +7,7 @@ Version {VERSION} · Software designed by Ivan De Cesaris, IZ0JNY
 
 mm-FeedLab designs **dish feeds** (the illuminator at the focus of the reflector) for the amateur **millimetre-wave** bands, from **24 to 241 GHz**, and produces everything the workshop needs to build them. It is meant for EME, tropo and satellite operators: from choosing the right feed for *your* dish to the dimensioned drawing, the STEP file, the programs for the lathe and the mill and a check with a full-wave simulator. **10.368 GHz** remains selectable at the bottom of the band list, with every function, even though it is not a millimetre-wave band.
 
-mm-FeedLab was born from **FeedLab 1.1.0** and uses the same calculation engine (**FeedLab-core**), shared with FeedLab and with **FeedLab cm** (the centimetre bands). Compared with FeedLab it adds what is needed above 24 GHz: the 241 GHz band with the WR-4 and WR-3 waveguides, the plate optimised together with the feed, the stepped transformer, tolerances in micrometres, flange misalignment, real losses with roughness and plating, and the files for CNC machines.
+mm-FeedLab was born from **FeedLab 1.1.0** and uses the same calculation engine (**FeedLab-core**), shared with FeedLab and with **cm-FeedLab** (the centimetre bands). Compared with FeedLab it adds what is needed above 24 GHz: the 241 GHz band with the WR-4 and WR-3 waveguides, the plate optimised together with the feed, the stepped transformer, tolerances in micrometres, flange misalignment, real losses with roughness and plating, and the files for CNC machines.
 
 The program grew from a simple idea: numerical simulation of feeds should not be a privilege of those who own expensive licences. mm-FeedLab brings together the published design rules (W1GHZ, OE2IGL, Skobelev, IZ0JNY…), a fast mode-matching solver that answers in a few seconds and, when needed, openEMS, a free FDTD simulator that mm-FeedLab installs and drives by itself.
 
@@ -28,7 +28,7 @@ The program grew from a simple idea: numerical simulation of feeds should not be
 ### 1.2 What mm-FeedLab does not do
 
 - **It does not replace measurements**: results are *design estimates*. On real dishes the efficiency is usually 12–15 points below the computed value (W1GHZ, WD5AGO), and at millimetre waves surface accuracy and pointing matter even more.
-- **It does not cover the centimetre bands** below 10 GHz (for example septum feeds for 1296 MHz): that is what **FeedLab cm** is for.
+- **It does not cover the centimetre bands** below 10 GHz (for example septum feeds for 1296 MHz): that is what **cm-FeedLab** is for.
 - The fast solver does not see everything: the WR transition, screws, fillets and machining defects are left out. For a new or heavily modified design the confirmation is openEMS.
 - The **G-code** is a **reference** program: always check it in your machine's simulator before cutting the part (§17.6).
 
@@ -57,7 +57,7 @@ mm-FeedLab {VERSION} adds:
 |---|---|---|
 | **Complete export for CST and FEKO**: CST macro with the WR waveguide and flange, λ/4 plate, feed and TE10 port at the bottom; in the ZIP the assembly in one STEP file, one STL file per part (for FEKO) and the port coordinates; the dish is added only if you choose it | 📄 Drawing & STEP | §15.2 |
 | **Queue of openEMS simulations**: queue several variants with **➕ Add to queue**, start them now or at a chosen time (at night, for example), they run one after the other and at the end **📊 Compare the results** sets them side by side | 🖥️ Full-wave openEMS | §16.3, §16.4 |
-| **Name and call sign** asked at the first start and printed under **Designed by** on drawings, reports, DXF and project files | sidebar | §4.7 |
+| **Name and callsign** asked at the first start and printed under **Designed by** on drawings, reports, DXF and project files | sidebar | §4.7 |
 | **📘 Open example**: one example feed for each band, downloaded from the GitHub repository | sidebar | §4.8 |
 | **Number fields without Enter**: the number you type is taken after a moment; out of range, the field uses the nearest limit and a red line gives the minimum and maximum | every tab | §5.4 |
 | **Tutorial: ordering from JLCCNC** the 24 GHz feed and its plate, with an economical order (6061 aluminium, standard tolerances, threads, as-machined finish) | — | §29 |
@@ -321,7 +321,7 @@ This chapter lists **every function** of mm-FeedLab, tab by tab. Each entry poin
    - **Portable** `mm-FeedLab-x.y-portable.zip` — extract it to any folder and double-click `mm-FeedLab.bat`. It installs nothing; the language follows Windows and can be changed in the sidebar.
 3. Optional: check the downloaded file against `SHA256SUMS.txt`, published with the release.
 
-**mm-FeedLab next to FeedLab.** mm-FeedLab is a program of its own: it installs in `%LOCALAPPDATA%\Programs\mm-FeedLab`, with its own Start-menu entries, icon and settings. If you already have FeedLab or FeedLab cm, they stay where they are and work as before.
+**mm-FeedLab next to FeedLab.** mm-FeedLab is a program of its own: it installs in `%LOCALAPPDATA%\Programs\mm-FeedLab`, with its own Start-menu entries, icon and settings. If you already have FeedLab or cm-FeedLab, they stay where they are and work as before.
 
 **SmartScreen warning.** As long as the installer is not digitally signed, Windows **SmartScreen** may say "Windows protected your PC": click **More info → Run anyway**. Signing is prepared: when the certificate arrives (SignPath Foundation), `mm-FeedLab-Setup-x.y.exe` will be signed with a verified publisher and the warning will go away. The portable zip and the AppImage are not signed.
 
