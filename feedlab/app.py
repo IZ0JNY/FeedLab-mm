@@ -1268,7 +1268,17 @@ with st.sidebar:
 
 tabs = st.tabs(["🧭 Procedura guidata", "📐 Progetto feed", "🎛️ Laboratorio", "📈 Simulazione & S11", "🌐 Lobo 3D",
                 "🧊 Modello 3D", "🔩 Montaggio", "🔲 Piastrina WR", "📄 Disegno & STEP",
-                "🖥️ Full-wave openEMS", "📦 Output di progetto", "🧪 Misure vs simulazione", "ℹ️ Credits"])
+                "🖥️ Full-wave openEMS", "📦 Output di progetto", "🧪 Misure vs simulazione", "🖨️ Anello porta LNB",
+                "ℹ️ Credits"], key="main_tabs")
+# «🖨️ Anello porta LNB» only for the round feeds at 10 and 24 GHz (Ivan 7/12/2026: from 47 GHz up it is not
+# needed): above 30 GHz its tab button is hidden and its panel draws nothing.
+LNB_RING_TAB = 12
+_LNB_RING_HERE = not S.get("f_ghz") or S.f_ghz < 30.0
+if not _LNB_RING_HERE:
+    st.markdown(f"""<style>
+.st-key-main_tabs [role="tablist"]:not(.st-key-main_tabs [role="tabpanel"] [role="tablist"]) > [role="tab"]:nth-of-type({LNB_RING_TAB + 1}) {{
+  display: none;
+}}</style>""", unsafe_allow_html=True)
 
 
 def _project_snapshot():
@@ -4043,6 +4053,18 @@ def _measure_tab(geo, dish, f0):
 with tabs[11], contextlib.suppress(_Skip):
     _need()
     _measure_tab(current_geometry(), S.dish or wizard.dish_from_prime(600, 0.6), S.f_ghz)
+
+# ---------------------------------------------------------------- adapter ring for the LNB holder (Ivan 7/12/2026)
+with tabs[LNB_RING_TAB], contextlib.suppress(_Skip):
+    if not _LNB_RING_HERE:
+        raise _Skip
+    from feedlab_core import lnb_ring as _lnbr
+    _need()
+    _geo_r = current_geometry()
+    _lnbr.render(st, _geo_r, lambda: cad.profile_mesh(_geo_r, n_phi=96), WORK / "lnb_ring",
+                 file_base=f"anello_LNB_{_geo_r.kind}_{S.f_ghz:g}GHz".replace(".", "p"), key="lnbr",
+                 feed_color=materials.color(S.get("material", "")),
+                 file_name=lambda st_, d: _filenames.pick(st_, d, "lnbring"))
 
 with tabs[-1]:
     from feedlab import credits as _credits
