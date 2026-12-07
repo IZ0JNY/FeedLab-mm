@@ -397,7 +397,9 @@ def test_second_queue_waits_for_the_first(fake_env):
         t0 = time.time()
         while time.time() - t0 < 60:
             s = [openems_local.job_state(j)["state"] for j in (a, b)]
-            if s == ["done", "done"]:
+            # runner.json is closed a moment after the results: wait for both, not only for job_state
+            r = [openems_local.read_json(Path(j) / "runner.json").get("state") for j in (a, b)]
+            if s == ["done", "done"] and r == ["done", "done"]:
                 break
             time.sleep(0.2)
     finally:
