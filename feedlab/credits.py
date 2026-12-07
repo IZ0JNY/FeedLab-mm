@@ -21,6 +21,8 @@ CONTRIBUTORS: list[tuple[str, str]] = [
     ("Luis CT1DMK", "feedback e prove di FeedLab (0.4.32)"),
     ("Barry VE4MA", "feedback sulla 0.4.34: sezione a quarto della tromba diagonale, nota OE2IGL sulle parabole "
                     "prime focus, flangia WR-22 rotonda nel modello 3D (0.4.35)"),
+    ("Prof. Dr.-Ing. Rainer Kronberger, DF5MO (TH Köln)",
+     "collaudo dell'export per CST e FEKO e della piastrina λ/4"),
 ]
 
 # bands of mm-FeedLab with their IEEE Std 521-2019 letter designation (Ivan, 2026-12-05):
