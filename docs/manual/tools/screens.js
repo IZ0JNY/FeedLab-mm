@@ -121,6 +121,7 @@ const rx = (s) => new RegExp(esc(s));
     await p.locator('[data-testid="stFileUploader"]', { hasText: L.cut_up.slice(0, 14) }).first().locator('input[type=file]').setInputFiles(L.cut_file);
     await idle(3000); await shot('s43_measure_cst'); await scrollBy(600); await shot('s44_measure_cst2'); });
 
-  await tab(12); await idle(2000); await shot('s39_credits');
+  await tab(12); await idle(4000); await shot('s54_lnb_ring'); await safe('lnb3d', async () => { await to3d(); await shot('s55_lnb_ring_3d'); });
+  await tab(13); await idle(2000); await shot('s39_credits');
   await b.close();
 })();

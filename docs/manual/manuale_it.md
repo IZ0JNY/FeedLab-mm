@@ -1031,11 +1031,16 @@ Con tolleranze strette (±0.02 mm o meno) mm-FeedLab ricorda di scriverle nella 
 
 La scheda **🖨️ Anello porta LNB** (prima di ℹ️ Credits) disegna un anello adattatore stampato in 3D che si chiude attorno al collo del feed, così il feed si fissa nel porta LNB della parabola come un normale LNB. La scheda c'è solo a **10 e 24 GHz**: da 47 GHz in su è nascosta. Funziona con i feed a collo tondo; con le trombe rettangolari o diagonali dice che serve un collo tondo.
 
+![La scheda 🖨️ Anello porta LNB con diametro esterno, altezza e viti di chiusura]({IMG}/s54_lnb_ring.jpg)
+
 - In alto mm-FeedLab mostra il **diametro del collo** e il tratto libero più lungo (lontano dai connettori).
 - **Diametro esterno dell'anello (mm)**: quello del collare del porta LNB, **40 mm** nelle parabole satellitari (Ku); misuralo col calibro se il tuo è diverso. **Altezza dell'anello (mm)**: quanto è lungo il collare lungo il feed, di solito 20–30 mm (default 25 mm). Il **diametro interno** è il collo del feed e non si imposta.
 - L'anello è **apribile**: due metà che si chiudono sul collo con **2 viti a brugola** (ISO 4762) e **2 dadi** (ISO 4032), una per lato; tra le metà resta una fessura, e stringendo le viti l'anello serra il collo. Se la parete è sottile per il dado, la vite si avvita direttamente nella plastica; se è troppo sottile per le viti, le due metà sono lisce e le tiene chiuse il morsetto del porta LNB.
 - Se il collo libero è più corto dell'anello, mm-FeedLab dice **di quanti mm allungare il collo** del feed (guida d'ingresso, scheda 📐 Progetto feed).
 - Il **3D** mostra l'anello sul collo, anche aperto (**Mostra l'anello aperto**). Sulla parabola lo fai scorrere lungo il collo finché il centro di fase del feed è nel fuoco.
+
+![L'anello sul collo del feed in 3D]({IMG}/s55_lnb_ring_3d.jpg)
+
 - **🧊 Genera STEP** (le due metà chiuse, per il CAD) e **🖨️ Genera STL** (le due metà distese sul piatto, pronte per lo slicer, senza supporti), poi **Scarica .stp** / **Scarica .stl**.
 - Il riquadro **🧵 Quale materiale: PETG, ABS o PLA?** spiega la scelta: per un anello all'aperto, al sole, si consiglia il **PETG**.
 
