@@ -2,6 +2,7 @@
 
     python docs/manual/tools/make_tutorial.py design it [--launch]   # up to the openEMS launch (--launch: start it)
     python docs/manual/tools/make_tutorial.py results it en           # after the simulation: results and CNC files
+    python docs/manual/tools/make_tutorial.py jlc it en               # economical JLCCNC order (standard tolerance)
 
 W2IMU dual-mode at 24.048 GHz on the Channel Master Type 243 (D 2400 mm), CNC option 1 (solid body down to the
 plate), plate screwed to the base with M2 socket screws in counterbores, openEMS at 100 cells/λ. All languages
@@ -34,6 +35,9 @@ IT.update({
     "plate3d": "Piastrina (3D, si aggiorna a ogni modifica)", "sym": "Simmetria", "bw": "Banda ± %", "sym_q": "mezzo modello (parete PEC x = 0)",
     "go": "▶️ Avvia in background", "runs": "③ Simulazioni", "sel_all": "✅ Seleziona tutto (pacchetto completo)",
     "cost": "💶 Quanto costa farlo? STIMA del prezzo e preventivo", "pack": "📦 Prepara il pacchetto (STEP + PDF)",
+    "lab_tol": "Tolleranza di lavorazione ± (mm)", "tol_go": "🎲 Analizza tolleranze (≈ 20 simulazioni rapide)",
+    "tol_hdr": "🎯 Tolleranze di lavorazione e resa", "pack_dl": "⬇️ Scarica il pacchetto (ZIP)",
+    "mat_field": "Materiale", "shops": "🌍 Officine CNC online: carica il pacchetto e ricevi il preventivo",
 })
 
 
@@ -41,6 +45,8 @@ def labels(lang):
     t = lambda s: i18n.tr(s, lang)  # noqa: E731
     L = {k: ([t(x) for x in v] if isinstance(v, list) else t(v)) for k, v in IT.items()}
     L["advice_hdr"] = L["advice_hdr"].rstrip("):")       # the app adds the flange thickness after "lengths"
+    # the label of the drawing tolerance carries the band: only its start is matched
+    L["draw_tol"] = "General machining tolerance ±" if lang == "en" else "Tolleranza generale di lavorazione ±"
     return L
 
 
@@ -82,7 +88,28 @@ def run(phase, lang, port, launch=False):
     from PIL import Image                                 # PNG → JPEG (smaller PDF)
     for png in sorted(tmp.glob("*.png")):
         Image.open(png).convert("RGB").save(out / ("tut_" + png.stem + ".jpg"), quality=84, optimize=True)
+    if (tmp / "package.zip").exists():                    # the drawings of the package: first page of each PDF
+        _package_pages(tmp / "package.zip", out)
     return out
+
+
+def _package_pages(zp, out):
+    """tut_j06 (feed: the sheet of the tapped holes, its last page) and tut_j07 (plate): the drawings of the package
+    as the workshop sees them."""
+    import zipfile
+    import pymupdf as fitz                                # PyMuPDF
+    from PIL import Image
+    with zipfile.ZipFile(zp) as z:
+        pdfs = sorted(n for n in z.namelist() if n.endswith(".pdf"))
+        feed = [n for n in pdfs if not n.startswith("plate")]
+        for tag, names in (("j06_drawing_feed", feed), ("j07_drawing_plate", [n for n in pdfs if n not in feed])):
+            if not names:
+                continue
+            doc = fitz.open(stream=z.read(names[0]), filetype="pdf")
+            pix = doc[len(doc) - 1].get_pixmap(dpi=130)
+            img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+            img.save(out / f"tut_{tag}.jpg", quality=84, optimize=True)
+        print("package:", ", ".join(sorted(z.namelist())))
 
 
 if __name__ == "__main__":

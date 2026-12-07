@@ -1,0 +1,73 @@
+name: Catture del tutorial 24 GHz (openEMS)
+
+# Redoes the openEMS captures of the 24 GHz tutorial of the manuals (tut_t32–t35, and t36–t41) with the current
+# mm-FeedLab: design phase + launch of the simulation at 100 cells/λ from the app, wait for the end, results phase
+# in Italian and English. Started by a push of docs/manual/tools/TUTORIAL_RUN.txt on a claude/** branch.
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["docs/manual/tools/TUTORIAL_RUN.txt"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  tutorial:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    env:
+      FEEDLAB_TUT_WORK: /opt/FeedLab/openEMS
+      FEEDLAB_TUT_OPENEMS: /opt/openEMS
+      FEEDLAB_TUT_PYTHON: /opt/openEMS/venv/bin/python
+      FEEDLAB_SHOT_OUTPUT: /opt/FeedLab/output
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: openEMS v0.37.0 (compilato, ~5 min)
+        run: sudo bash fdtd/setup_cloud.sh
+      - name: mm-FeedLab e Playwright
+        run: |
+          python -m pip install -q -r requirements.txt pillow
+          npm install -g playwright@1
+          npx playwright install --with-deps chromium
+          sudo mkdir -p /opt/FeedLab && sudo chown -R "$(id -u)" /opt/FeedLab
+      - name: Progetto e avvio della simulazione (100 celle/λ)
+        run: python docs/manual/tools/make_tutorial.py design it --launch
+      - name: Attesa della fine della simulazione
+        run: |
+          nproc; free -g
+          for i in $(seq 1 1800); do
+            st=$(cat /opt/FeedLab/openEMS/*/runner.json 2>/dev/null | python -c "import sys,json; print(json.loads(sys.stdin.read() or '{}').get('state',''))" 2>/dev/null || true)
+            [ $((i % 30)) -eq 0 ] && { echo "$(date -u +%H:%M) state=$st"; tail -c 300 /opt/FeedLab/openEMS/*/run.log 2>/dev/null | tr '\r' '\n' | tail -2; }
+            case "$st" in done) echo "simulazione finita"; exit 0;; error|stopped) tail -60 /opt/FeedLab/openEMS/*/run.log; exit 1;; esac
+            sleep 10
+          done
+          exit 1
+      - name: Risultati (IT, EN)
+        run: python docs/manual/tools/make_tutorial.py results it en
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tutorial-24ghz
+          path: |
+            docs/manual/img/*/tut_t*.jpg
+            /opt/FeedLab/openEMS/*/results.json
+            /opt/FeedLab/openEMS/*/run.log
+            /opt/FeedLab/openEMS/*/meta.json
+      - name: Catture sul ramo (t32–t41)
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/manual/img/*/tut_t3[2-9]_*.jpg docs/manual/img/*/tut_t4[01]_*.jpg
+          git commit -m "Tutorial 24 GHz: catture openEMS rifatte con mm-FeedLab (run $GITHUB_RUN_ID)" || exit 0
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin "$GITHUB_REF_NAME" && git push origin HEAD:"$GITHUB_REF_NAME" && exit 0
+            sleep $((10 * i))
+          done
+          exit 1
