@@ -48,6 +48,21 @@ jobs:
             sleep 10
           done
           exit 1
+      - name: Numeri della simulazione (per il testo del tutorial)
+        run: |
+          for f in /opt/FeedLab/openEMS/*/results.json; do python - "$f" <<'PY'
+          import json, sys
+          r = json.load(open(sys.argv[1]))
+          def walk(d, p=""):
+              for k, v in d.items():
+                  if isinstance(v, dict):
+                      walk(v, p + k + ".")
+                  elif isinstance(v, (int, float, str)) and not isinstance(v, bool):
+                      print(p + k, v)
+          walk(r)
+          PY
+          done
+          cat /opt/FeedLab/openEMS/*/runner.json; echo; grep -h -i "cells\|celle" /opt/FeedLab/openEMS/*/run.log | head -5
       - name: Risultati (IT, EN)
         run: python docs/manual/tools/make_tutorial.py results it en
       - uses: actions/upload-artifact@v4
@@ -66,6 +81,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/manual/img/*/tut_t3[2-9]_*.jpg docs/manual/img/*/tut_t4[01]_*.jpg
           git commit -m "Tutorial 24 GHz: catture openEMS rifatte con mm-FeedLab (run $GITHUB_RUN_ID)" || exit 0
+          # the design phase also rewrote t01–t31: only t32–t41 go on the branch
+          git checkout -- . && git clean -fdq docs/manual/img
           for i in 1 2 3 4 5; do
             git pull --rebase origin "$GITHUB_REF_NAME" && git push origin HEAD:"$GITHUB_REF_NAME" && exit 0
             sleep $((10 * i))
