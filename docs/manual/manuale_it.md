@@ -70,6 +70,7 @@ mm-FeedLab {VERSION} è la **prima versione** di mm-FeedLab. Contiene tutte le f
 | **Scan della parabola reale** (tutte le bande): importi la nuvola di punti della tua parabola, vedi l'errore di superficie in 3D a colori, il fuoco vero e la perdita di Ruze | 📈 Simulazione & S11 | §10.6 |
 | **Feed importato da file STEP**: un feed disegnato con un programma CAD si analizza come gli altri (S11, lobi, sistema parabola + feed, openEMS); anche la piastrina si può importare da STEP per openEMS | 📐 Progetto feed · 🖥️ Full-wave openEMS | §8.4, §16.3 |
 | **Tutorial passo passo a 122 e a 241 GHz**, dalla procedura guidata ai file per la CNC | — | §27, §28 |
+| **Tutorial: ordinare su JLCCNC** il feed a 24 GHz e la sua piastrina, con un ordine economico (alluminio 6061, tolleranze standard, filetti, finitura di macchina) | — | §29 |
 
 ### 1.5 Le funzioni ereditate da FeedLab
 
@@ -1795,7 +1796,7 @@ Terzo: **💶 Quanto costa farlo?** dà una STIMA del prezzo di feed e piastrina
 
 ![Pacchetto STEP + PDF per il preventivo]({IMG}/tut_t41_package.jpg)
 
-Il feed è progettato, verificato full-wave e pronto per l'officina. A pezzo costruito, carica l'S11 misurato e il Sun noise nella scheda **🧪 Misure vs simulazione** (capitolo 18).
+Il feed è progettato, verificato full-wave e pronto per l'officina. Il capitolo 29 mostra come ordinarlo su JLCCNC, insieme alla piastrina, con un ordine economico. A pezzo costruito, carica l'S11 misurato e il Sun noise nella scheda **🧪 Misure vs simulazione** (capitolo 18).
 
 ## 27. Tutorial: Pickett-Potter a 122 GHz per una offset da 65 cm
 
@@ -1908,6 +1909,87 @@ Spunta i file di **Lavorazione CNC** e premi **⚙️ Genera**. Con 3 gradini il
 ![File per la CNC a 241 GHz]({IMG}/t241_20_outputs_files.jpg)
 
 Il feed è pronto per l'officina. A pezzo costruito, confronta le misure in **🧪 Misure vs simulazione** (capitolo 18).
+
+
+## 29. Tutorial: ordinare su JLCCNC il feed a 24 GHz e la sua piastrina
+
+Questo tutorial continua quello del capitolo 26: il **W2IMU a 24.048 GHz** con corpo pieno e la **piastrina λ/4** avvitata con 4 viti M2. Ora li facciamo costruire da **JLCCNC** (Shenzhen, Cina), uno dei servizi elencati in **🌍 Officine CNC online**, con un ordine **economico**: alluminio normale (**6061**), **tolleranze standard**, **filettature sì**, nessuna opzione costosa e finitura **solo liscia di macchina**, senza trattamenti. mm-FeedLab non ha accordi commerciali con JLCCNC e non invia nessun file: l'ordine lo fai tu sul sito. Le voci del sito sono quelle di dicembre 2026 e possono cambiare nome; il senso resta lo stesso.
+
+### 29.1 Le tolleranze standard bastano?
+
+Di serie JLCCNC lavora con la tolleranza generale **ISO 2768-m** (classe media): ±0.1 mm fino a 6 mm, **±0.2 mm da 6 a 30 mm**, ±0.3 mm da 30 a 120 mm. Il disegno di mm-FeedLab a 24 GHz chiede ±0.1 mm: per un'officina è una richiesta più stretta, che può far salire il prezzo. Prima di ordinare controlla che al feed basti la classe standard: in **🎛️ Laboratorio → 🎯 Tolleranze di lavorazione e resa** metti **Tolleranza di lavorazione ± 0.200 mm** e premi **🎲 Analizza tolleranze**.
+
+![Monte Carlo con ±0.2 mm: resa 100 %]({IMG}/tut_j01_tolerance.jpg)
+
+Con ±0.2 mm su tutte le quote la **resa è 100 %**: la perdita media di G/T è **−0.008 dB**, l'efficienza resta tra 70.8 e 71.7 % e l'S11 peggiore (95 % dei pezzi) è **−26.0 dB**. La tabella delle quote critiche dice che il diametro della bocca B pesa più di tutte, ma ±0.2 mm gli va bene; per l'ingresso A e la sezione di fase C basterebbe anche ±0.5 mm. A 24 GHz l'ordine economico non costa niente in prestazioni.
+
+![Quote critiche e tolleranza consigliata con ±0.2 mm]({IMG}/tut_j02_tolerance2.jpg)
+
+Anche la finitura liscia di macchina basta: con l'interno a Ra 3.2 µm, invece che lucidato a Ra 0.2 µm, le perdite del feed passano da 0.016 a 0.028 dB, cioè meno di 1 K di rumore in più. Per questo non serve chiedere la lucidatura interna, che si paga a parte.
+
+### 29.2 Il disegno con la tolleranza standard
+
+In **📄 Disegno & STEP** porta la **Tolleranza generale di lavorazione** a **0.200** e scrivi il materiale **in inglese**, perché il disegno lo legge un'officina cinese: per esempio `Aluminium 6061-T6, as machined, smooth, deburred, no anodizing`. Poi premi **📄 Genera PDF**. Le quote dei fori non cambiano: filetti ISO 6H, passanti +0.1/0, lamature +0.2/0.
+
+![Disegno & STEP: tolleranza ±0.2 mm e materiale in inglese]({IMG}/tut_j03_drawing_tol.jpg)
+
+L'unica quota che resta più stretta è lo **spessore λ/4 della piastrina** (±0.087 mm, segnato «critico»): è quella che fa l'adattamento, lasciala com'è. È pochissimo sotto il ±0.1 mm della classe m per quello spessore.
+
+### 29.3 Il pacchetto per l'ordine
+
+In **📦 Output di progetto**, sotto **💶 Quanto costa farlo?**, premi **📦 Prepara il pacchetto (STEP + PDF)** e poi **⬇️ Scarica il pacchetto (ZIP)**. La stima di mm-FeedLab per l'Asia è di circa 50 € per un pezzo di feed + piastrina; il prezzo vero lo dà JLCCNC.
+
+![Stima del prezzo e pacchetto per il preventivo]({IMG}/tut_j04_package.jpg)
+
+Lo ZIP contiene quattro file, due per ogni pezzo, con **lo stesso nome** per lo STEP e il PDF dello stesso pezzo, come chiede JLCCNC:
+
+| File | Cosa contiene |
+|---|---|
+| `w2imu_24p048GHz.stp` | il feed in 3D: tutta la lavorazione |
+| `w2imu_24p048GHz.pdf` | disegno del feed; il foglio 2 dà i 4 fori filettati M2 (preforo Ø1.6 prof. 10, filetto prof. 8.8) |
+| `plate_WR-42_24p048GHz_V.stp` | la piastrina in 3D |
+| `plate_WR-42_24p048GHz_V.pdf` | disegno della piastrina: 4 fori M3 filettati passanti (preforo Ø2.5) per la flangia WR-42 e 4 fori Ø2.4 con lamatura Ø4.4 per le viti M2 |
+
+Nello STEP i fori filettati sono disegnati al **diametro del preforo**: è proprio quello che vuole JLCCNC, che fa il filetto leggendo il PDF.
+
+![Foglio dei fori filettati del feed: 4 × M2]({IMG}/tut_j06_drawing_feed.jpg)
+
+![Disegno della piastrina: M3 filettati e lamature per le M2]({IMG}/tut_j07_drawing_plate.jpg)
+
+### 29.4 L'ordine su JLCCNC, passo per passo
+
+**1.** Apri **jlccnc.com** (dal link in **🌍 Officine CNC online**) e crea un account: serve per ritrovare i file e seguire l'ordine.
+
+**2.** Premi **Get Instant Quote** e carica i quattro file (o lo ZIP). JLCCNC abbina STEP e PDF con lo stesso nome e fa **una riga per ogni pezzo**: feed e piastrina si ordinano separati, mai come assieme.
+
+**3.** Per **ogni pezzo** scegli le opzioni economiche:
+
+| Voce sul sito | Scegli | Perché |
+|---|---|---|
+| Material | **Aluminum 6061** | l'alluminio normale, il più economico; il 7075 costa di più e conduce meno |
+| Surface finish | **As machined** (liscio di macchina) | la finitura più economica: il pezzo esce liscio dalla macchina e viene sbavato; niente anodizzazione (isola le superfici), niente sabbiatura (bead blasting) |
+| Threads | **Yes** | i fori M2 del feed e M3 della piastrina vanno filettati; le misure sono nel PDF |
+| Tolerance | **standard** (ISO 2768-m) | non chiedere tolleranze più strette: a 24 GHz bastano (§29.1) |
+| Roughness / aspetto | **standard** (Ra 3.2 µm) | Ra 1.6 o 0.8 costano di più e qui non servono |
+| Quantity | **1** (o quanti ne vuoi, fino a 20) | oltre 20 pezzi il prezzo non è automatico |
+
+Non aggiungere niente altro: niente **Mirror polishing**, niente anodizzazione colorata, niente marcatura laser, niente rapporto di misura (inspection report), niente spedizione espressa se non ti serve. Ognuna di queste voci fa salire il prezzo.
+
+**4.** Nelle **note dell'ordine** (remark) scrivi in inglese:
+
+`General tolerance ISO 2768-m on all dimensions. Threads per PDF: M2 (feed) and M3 (plate), ISO 6H. As machined, deburred, smooth. No anodizing, no bead blasting.`
+
+Così l'officina non legge il «precisione λ/100» del cartiglio come una tolleranza speciale.
+
+**5.** Spunta l'accettazione delle condizioni e invia con **Review Before Payment**: un tecnico controlla i file in 2–4 ore lavorative (lun–sab, ora di Pechino) e ti manda il preventivo definitivo. Paghi solo dopo, con PayPal o carta.
+
+**6.** Controlla nel preventivo che materiale, filetti e finitura siano quelli scelti, poi paga. Lo stato dell'ordine si segue dal sito.
+
+### 29.5 Quando arrivano i pezzi
+
+- Controlla con il calibro i diametri A (Ø9.47 mm) e B (Ø21.85 mm) e lo spessore della piastrina (3.59 mm).
+- Prova le viti: 4 × **M2×10 ISO 4762** per la piastrina e le **M3** della flangia WR-42 (§26.9).
+- Monta il feed e misura l'S11 o il rumore del sole; confronta le misure in **🧪 Misure vs simulazione** (capitolo 18).
 
 
 *mm-FeedLab è software libero (GNU GPL v3.0 o successiva), © 2026 Ivan De Cesaris, IZ0JNY, senza alcuna garanzia: i risultati sono stime di progetto da verificare con simulazione full-wave e misure. Fonti: W1GHZ Online Microwave Antenna Book, design guide OE2IGL, Balanis, Kildal e i lavori elencati nella scheda Credits.*

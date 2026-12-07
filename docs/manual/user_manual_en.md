@@ -70,6 +70,7 @@ mm-FeedLab {VERSION} is the **first version** of mm-FeedLab. It has every functi
 | **Scan of the real dish** (every band): import the point cloud of your dish, see the surface error in colour 3D, the real focus and the Ruze loss | 📈 Simulation & S11 | §10.6 |
 | **Feed imported from a STEP file**: a feed drawn in a CAD program is analysed like the others (S11, patterns, dish + feed system, openEMS); the plate too can be imported from STEP for openEMS | 📐 Feed design · 🖥️ Full-wave openEMS | §8.4, §16.3 |
 | **Step-by-step tutorials at 122 and 241 GHz**, from the guided procedure to the files for the CNC | — | §27, §28 |
+| **Tutorial: ordering from JLCCNC** the 24 GHz feed and its plate, with an economical order (6061 aluminium, standard tolerances, threads, as-machined finish) | — | §29 |
 
 ### 1.5 Functions inherited from FeedLab
 
@@ -1797,7 +1798,7 @@ Third: **💶 What does it cost to make?** gives a price ESTIMATE for feed and p
 
 ![STEP + PDF package for the quote]({IMG}/tut_t41_package.jpg)
 
-The feed is designed, checked full-wave and ready for the shop. Once the part is built, load the measured S11 and the Sun noise in the **🧪 Measurements vs simulation** tab (chapter 18).
+The feed is designed, checked full-wave and ready for the shop. Chapter 29 shows how to order it from JLCCNC, together with the plate, with an economical order. Once the part is built, load the measured S11 and the Sun noise in the **🧪 Measurements vs simulation** tab (chapter 18).
 
 
 ## 27. Tutorial: Pickett-Potter at 122 GHz for a 65 cm offset
@@ -1911,6 +1912,87 @@ Tick the **CNC machining** files and press **⚙️ Generate**. With 3 steps the
 ![Files for the CNC at 241 GHz]({IMG}/t241_20_outputs_files.jpg)
 
 The feed is ready for the workshop. Once it is built, compare the measurements in **🧪 Measurements vs simulation** (chapter 18).
+
+
+## 29. Tutorial: ordering the 24 GHz feed and its plate from JLCCNC
+
+This tutorial continues the one in chapter 26: the **24.048 GHz W2IMU** with a solid body and the **λ/4 plate** fixed with 4 M2 screws. Now we have them made by **JLCCNC** (Shenzhen, China), one of the services listed under **🌍 Online CNC workshops**, with an **economical** order: ordinary aluminium (**6061**), **standard tolerances**, **threads yes**, no expensive options and only a **smooth as-machined** finish, with no treatment. mm-FeedLab has no business agreement with JLCCNC and sends no file: you place the order yourself on the website. The website options are those of December 2026 and may be renamed; their meaning stays the same.
+
+### 29.1 Are standard tolerances enough?
+
+By default JLCCNC works to the general tolerance **ISO 2768-m** (medium class): ±0.1 mm up to 6 mm, **±0.2 mm from 6 to 30 mm**, ±0.3 mm from 30 to 120 mm. At 24 GHz the mm-FeedLab drawing asks for ±0.1 mm: a workshop reads that as a tighter request, which can raise the price. Before ordering, check that the standard class is enough for the feed: in **🎛️ Laboratory → 🎯 Fabrication tolerances and yield** set **Machining tolerance ± 0.200 mm** and press **🎲 Analyse tolerances**.
+
+![Monte Carlo with ±0.2 mm: 100 % yield]({IMG}/tut_j01_tolerance.jpg)
+
+With ±0.2 mm on every dimension the **yield is 100 %**: the mean G/T loss is **−0.008 dB**, the efficiency stays between 70.8 and 71.7 % and the worst S11 (95 % of the parts) is **−26.0 dB**. The table of critical dimensions shows that the aperture diameter B matters most, but ±0.2 mm is fine for it; the input A and the phasing length C would even accept ±0.5 mm. At 24 GHz the economical order costs nothing in performance.
+
+![Critical dimensions and recommended tolerance with ±0.2 mm]({IMG}/tut_j02_tolerance2.jpg)
+
+The smooth as-machined finish is enough too: with the inside at Ra 3.2 µm instead of polished to Ra 0.2 µm, the feed losses go from 0.016 to 0.028 dB, less than 1 K of extra noise. So there is no need to ask for internal polishing, which is charged separately.
+
+### 29.2 The drawing with the standard tolerance
+
+In **📄 Drawing & STEP** set the **General machining tolerance** to **0.200** and write the material **in English**, because a Chinese workshop reads the drawing: for example `Aluminium 6061-T6, as machined, smooth, deburred, no anodizing`. Then press **📄 Create PDF**. The hole tolerances do not change: threads ISO 6H, through holes +0.1/0, counterbores +0.2/0.
+
+![Drawing & STEP: ±0.2 mm tolerance and material in English]({IMG}/tut_j03_drawing_tol.jpg)
+
+The only dimension that stays tighter is the **λ/4 thickness of the plate** (±0.087 mm, marked "critical"): it is the one that does the matching, so leave it as it is. It is only slightly below the ±0.1 mm of class m for that thickness.
+
+### 29.3 The package for the order
+
+In **📦 Project outputs**, under **💶 What does it cost to make?**, press **📦 Prepare the package (STEP + PDF)** and then **⬇️ Download the package (ZIP)**. The mm-FeedLab estimate for Asia is about 50 € for one feed + plate; JLCCNC gives the real price.
+
+![Price estimate and package for the quote]({IMG}/tut_j04_package.jpg)
+
+The ZIP holds four files, two for each part, with **the same name** for the STEP and the PDF of the same part, as JLCCNC asks:
+
+| File | What it holds |
+|---|---|
+| `w2imu_24p048GHz.stp` | the feed in 3D: all the machining |
+| `w2imu_24p048GHz.pdf` | feed drawing; sheet 2 gives the 4 M2 tapped holes (tap drill Ø1.6 depth 10, thread depth 8.8) |
+| `plate_WR-42_24p048GHz_V.stp` | the plate in 3D |
+| `plate_WR-42_24p048GHz_V.pdf` | plate drawing: 4 M3 tapped through holes (tap drill Ø2.5) for the WR-42 flange and 4 Ø2.4 holes with Ø4.4 counterbores for the M2 screws |
+
+In the STEP files the tapped holes are modelled at the **tap drill diameter**: that is exactly what JLCCNC wants, and it cuts the thread from the PDF.
+
+![Sheet of the feed's tapped holes: 4 × M2]({IMG}/tut_j06_drawing_feed.jpg)
+
+![Plate drawing: tapped M3 holes and counterbores for the M2 screws]({IMG}/tut_j07_drawing_plate.jpg)
+
+### 29.4 The JLCCNC order, step by step
+
+**1.** Open **jlccnc.com** (from the link in **🌍 Online CNC workshops**) and create an account: you need it to find your files again and to follow the order.
+
+**2.** Press **Get Instant Quote** and upload the four files (or the ZIP). JLCCNC pairs the STEP and the PDF with the same name and makes **one line per part**: the feed and the plate are ordered separately, never as an assembly.
+
+**3.** For **each part** choose the economical options:
+
+| Option on the website | Choose | Why |
+|---|---|---|
+| Material | **Aluminum 6061** | ordinary aluminium, the cheapest; 7075 costs more and conducts less |
+| Surface finish | **As machined** | the cheapest finish: the part comes off the machine smooth and is deburred; no anodizing (it insulates the surfaces), no bead blasting |
+| Threads | **Yes** | the M2 holes of the feed and the M3 holes of the plate must be tapped; the sizes are in the PDF |
+| Tolerance | **standard** (ISO 2768-m) | do not ask for tighter tolerances: at 24 GHz they are enough (§29.1) |
+| Roughness / appearance | **standard** (Ra 3.2 µm) | Ra 1.6 or 0.8 cost more and are not needed here |
+| Quantity | **1** (or as many as you want, up to 20) | above 20 parts the price is not automatic |
+
+Add nothing else: no **Mirror polishing**, no coloured anodizing, no laser marking, no inspection report, no express shipping unless you need it. Each of these raises the price.
+
+**4.** In the **order remarks** write:
+
+`General tolerance ISO 2768-m on all dimensions. Threads per PDF: M2 (feed) and M3 (plate), ISO 6H. As machined, deburred, smooth. No anodizing, no bead blasting.`
+
+This way the workshop does not read the "accuracy λ/100" in the title block as a special tolerance.
+
+**5.** Accept the terms and submit with **Review Before Payment**: an engineer checks the files within 2–4 working hours (Mon–Sat, China time) and sends you the final quote. You pay only afterwards, by PayPal or card.
+
+**6.** Check in the quote that material, threads and finish are the ones you chose, then pay. You can follow the order on the website.
+
+### 29.5 When the parts arrive
+
+- Check with a caliper the diameters A (Ø9.47 mm) and B (Ø21.85 mm) and the plate thickness (3.59 mm).
+- Try the screws: 4 × **M2×10 ISO 4762** for the plate and the **M3** screws of the WR-42 flange (§26.9).
+- Mount the feed and measure the S11 or the sun noise; compare the measurements in **🧪 Measurements vs simulation** (chapter 18).
 
 
 *mm-FeedLab is free software (GNU GPL v3.0 or later), © 2026 Ivan De Cesaris, IZ0JNY, with no warranty of any kind: the results are design estimates to be verified with full-wave simulation and measurements. Sources: W1GHZ Online Microwave Antenna Book, OE2IGL design guide, Balanis, Kildal and the works listed in the Credits tab.*
