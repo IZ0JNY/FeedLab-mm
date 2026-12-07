@@ -25,6 +25,7 @@ from feedlab_core.waveguide import wavelength_mm
 st = i18n.wrap(_st)
 
 STATE_IT = {"done": "✅ completata", "running": "⏳ in corso", "queued": "🕒 in coda", "error": "❌ errore",
+            "pending": "📋 coda da avviare",
             "stopped": "⏹️ fermata", "interrotto": "⚠️ interrotta", "nuovo": "📝 solo script"}
 
 OLD_OPENEMS = ("Questa versione di openEMS è troppo vecchia: manca AddCircWaveGuidePort (porta in guida circolare), "
@@ -498,7 +499,7 @@ def _new_section(S, geo, dish):
     popt = {"body_min": float(_prj.plate_body_min(S, f0))} \
         if mode == "Piastrina ottimizzata con il feed" else None
     project = {"dish": {"kind": dish.kind, "D_mm": dish.D_mm, "fD": dish.fD}, "material": S.get("material")}
-    c = st.columns(3)
+    c = st.columns([1.15, 1.15, 1.35, 1.6])
     old_oems = bool(env["py"]) and not env["py"].get("circ_port", True)
     if old_oems:
         st.error(OLD_OPENEMS)
@@ -510,7 +511,19 @@ def _new_section(S, geo, dish):
         st.success(f"Avviate {len(jobs)} simulazioni. Seguile in **Simulazioni**.")
     if not can_run and not old_oems:
         c[0].caption("Prima installa openEMS (sezione ①).")
-    if c[1].button("📦 Solo script (per un altro PC)", key="oems_scripts"):
+    if c[1].button("➕ Aggiungi alla coda", key="oems_qadd",
+                   help="La variante non parte subito: va nella coda di ③ Simulazioni insieme alle altre che "
+                        "aggiungi (cambia feed, quote o impostazioni e aggiungi ancora). Poi avvii la coda, subito o "
+                        "a un'ora scelta (es. di notte): le varianti girano una dopo l'altra e alla fine i risultati "
+                        "si confrontano in ④ Risultati."):
+        n0 = len(openems_local.pending())
+        jobs = [openems_local.create_job(g, cf, label=" · ".join(x for x in (f"V{n0 + i + 1}", lab) if x),
+                                         study=study, project=project, plate_opt=popt)
+                for i, (lab, g, cf) in enumerate(plan)]
+        n = openems_local.queue_add(jobs)
+        st.success(i18n.tr("Aggiunte {k} varianti alla coda (in tutto {n}). Avviala da **③ Simulazioni**.").format(
+            k=len(jobs), n=n))
+    if c[2].button("📦 Solo script (per un altro PC)", key="oems_scripts"):
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
             for i, (lab, g, cf) in enumerate(plan):
@@ -525,10 +538,10 @@ def _new_section(S, geo, dish):
                        "Then load results.json in mm-FeedLab, tab Full-wave openEMS > Results.\n")
         S["oems_zip"] = buf.getvalue()
     if S.get("oems_zip"):
-        with c[1]:
+        with c[2]:
             _zn = _filenames.pick(st, f"openems_{geo.kind}_{f0:g}GHz", "oems_zip")
-        c[1].download_button("Scarica gli script (.zip)", S["oems_zip"], file_name=f"{_zn}.zip")
-    if can_run and c[2].button("🧊 Anteprima geometria (AppCSXCAD)", key="oems_prev"):
+        c[2].download_button("Scarica gli script (.zip)", S["oems_zip"], file_name=f"{_zn}.zip")
+    if can_run and c[3].button("🧊 Anteprima geometria (AppCSXCAD)", key="oems_prev"):
         d = openems_local.work_dir() / "_preview"
         p = openems_sim.make_deep_script(geo, d, plan[0][2])
         with st.spinner("Preparo il modello…"):
@@ -545,10 +558,83 @@ def _new_section(S, geo, dish):
 
 
 # ================================================================== 3. jobs
+def _queue_section(S):
+    """The queue of variants: built from ② Nuova analisi with ➕ Aggiungi alla coda, started now or at a set time
+    (e.g. the night), run one after the other; at the end their results are compared in ④ Risultati."""
+    env = _env_state(S)
+    pend = [openems_local.job_state(j) for j in openems_local.pending()]
+    if pend:
+        st.markdown(i18n.tr("#### 📋 Coda da avviare ({n} varianti)").format(n=len(pend)))
+        k_time, _ = openems_local.time_calibration()
+        for i, j in enumerate(pend):
+            est = openems_local.read_json(Path(j["dir"]) / "job.json").get("est_time_s")
+            c = st.columns([1, 9, 3, 1, 1, 1], vertical_alignment="center")
+            c[0].markdown(f"**{i + 1}.**")
+            c[1].markdown(f"**{i18n.tr(geometry.feed_name(j['kind']))} {j['f_ghz']:g} GHz · {j['cells_per_lambda']} celle/λ** · {j['label']}"
+                          + (f" · _{i18n.tr(j['study'])}_" if j["study"] else ""))
+            c[2].markdown(i18n.tr("circa {t}").format(t=_fmt_time(float(est) * k_time if est else None)))
+            if c[3].button("↑", key="qup" + j["name"], disabled=i == 0, help="Sposta su"):
+                openems_local.queue_move(j["dir"], -1)
+                st.rerun()
+            if c[4].button("↓", key="qdn" + j["name"], disabled=i == len(pend) - 1, help="Sposta giù"):
+                openems_local.queue_move(j["dir"], +1)
+                st.rerun()
+            if c[5].button("🗑️", key="qdel" + j["name"], help="Togli dalla coda"):
+                openems_local.queue_remove(j["dir"])
+                st.rerun()
+        tot = openems_local.queue_estimate_s()
+        busy = any(q["active"] for q in openems_local.queues())
+        c = st.columns([3, 2, 3], vertical_alignment="bottom")
+        when = c[0].radio("Quando parte", ["Subito", "A un'ora scelta"], horizontal=True, key="oems_q_when")
+        at = None
+        if when == "A un'ora scelta":
+            import datetime as _dt
+            t = c[1].time_input("Ora di partenza", _dt.time(23, 0), key="oems_q_time", step=900)
+            at = openems_local.next_time(t.hour, t.minute)
+        start = at or time.time()
+        st.caption(i18n.tr("Durata stimata della coda ≈ {t}: parte {w}, finisce verso le {e}. Le varianti girano una "
+                           "dopo l'altra in background: puoi chiudere il programma, ma il PC deve restare acceso.").format(
+                   t=_fmt_time(tot), w=time.strftime(i18n.tr("alle %H:%M del %d/%m"), time.localtime(start))
+                   if at else i18n.tr("subito"),
+                   e=time.strftime("%H:%M", time.localtime(start + tot))))
+        if busy:
+            st.caption("Ci sono simulazioni in corso: la coda parte quando finiscono.")
+        if c[2].button("▶️ Avvia la coda", type="primary", disabled=not env["py"], key="oems_q_go"):
+            openems_local.queue_start(env["py"]["python"], env["inst"], start_at=at)
+            st.rerun()
+        if not env["py"]:
+            c[2].caption("Prima installa openEMS (sezione ①).")
+        if st.button("🗑️ Svuota la coda", key="oems_q_clear"):
+            openems_local.queue_clear()
+            st.rerun()
+        st.divider()
+    for q in [q for q in openems_local.queues(10) if q.get("name") == "coda"][:3]:
+        n, cnt = len(q["jobs"]), q["count"]
+        when = time.strftime("%d/%m %H:%M", time.localtime(q.get("start_at") or q.get("created") or 0))
+        c = st.columns([6, 3, 3], vertical_alignment="center")
+        head = i18n.tr("**Coda del {w}** · {d}/{n} completate").format(w=when, d=cnt.get("done", 0), n=n)
+        bad = cnt.get("error", 0) + cnt.get("interrotto", 0) + cnt.get("stopped", 0)
+        if bad:
+            head += i18n.tr(" · {b} non riuscite").format(b=bad)
+        if q["active"] and q.get("start_at") and q["start_at"] > time.time():
+            head += " · " + time.strftime(i18n.tr("parte alle %H:%M"), time.localtime(q["start_at"]))
+        c[0].markdown(head)
+        if q["active"]:
+            if c[2].button("⏹️ Ferma la coda", key="qstop" + q["id"]):
+                openems_local.stop_queue(q["id"])
+                st.rerun()
+        if len(q["done"]) >= 2 and c[1].button("📊 Confronta i risultati", key="qcmp" + q["id"],
+                                                help="Apre in ④ Risultati il confronto di tutte le varianti "
+                                                     "completate della coda"):
+            _st.session_state["oems_view_many"] = q["done"]
+            st.toast(i18n.tr("Confronto pronto in ④ Risultati."))
+
+
 def _jobs_section(S):
     if st.button("🔄 Aggiorna lo stato", key="oems_jobs_refresh"):
         st.rerun()
-    jobs = openems_local.list_jobs()
+    _queue_section(S)
+    jobs = [j for j in openems_local.list_jobs() if j["state"] != "pending"]
     if any(j["state"] in ("running", "queued") for j in jobs):
         _jobs_live(S)
     else:
@@ -557,7 +643,7 @@ def _jobs_section(S):
 
 @_auto("3s")
 def _jobs_live(S):
-    _jobs_list(openems_local.list_jobs())
+    _jobs_list([j for j in openems_local.list_jobs() if j["state"] != "pending"])
 
 
 def _jobs_list(jobs):
@@ -568,11 +654,13 @@ def _jobs_list(jobs):
     for j in jobs[:30]:
         c = st.columns([4, 2, 3, 2])
         name = j["label"] if j["label"] and j["label"] != j["kind"] else ""
-        c[0].markdown(f"**{j['kind']} {j['f_ghz']:g} GHz · {j['cells_per_lambda']} celle/λ**" + (f" · {name}" if name else "")
+        c[0].markdown(f"**{i18n.tr(geometry.feed_name(j['kind']))} {j['f_ghz']:g} GHz · {j['cells_per_lambda']} celle/λ**" + (f" · {name}" if name else "")
                       + (f" · _{i18n.tr(j['study'])}_" if j["study"] else "")
                       + f"  \n<small>{time.strftime('%d/%m %H:%M', time.localtime(j['created']))}</small>",
                       unsafe_allow_html=True)
-        c[1].markdown(STATE_IT.get(j["state"], j["state"]))
+        c[1].markdown(STATE_IT.get(j["state"], j["state"])
+                      + (" · " + time.strftime(i18n.tr("parte alle %H:%M"), time.localtime(j["start_at"]))
+                         if j["state"] == "queued" and (j.get("start_at") or 0) > time.time() else ""))
         if j["state"] == "running":
             extra = f" · {j['energy_db']:.0f} dB" if j["energy_db"] is not None else ""
             c[2].progress(min(1.0, j["progress"]), text=f"{j['stage']}{extra} · resta {_fmt_time(j['eta_s'])}")
@@ -636,7 +724,11 @@ def _results_section(S, geo, dish, polar_fig):
         st.info("Nessun risultato ancora. Le simulazioni completate compaiono qui.")
         return
     view = S.pop("oems_view", None)
-    if view in opts:
+    _many = {str(Path(k).resolve()) for k in S.pop("oems_view_many", None) or []}
+    many = [k for k in opts if str(Path(k).resolve()) in _many]
+    if many:
+        S["oems_sel"] = many
+    elif view in opts:
         S["oems_sel"] = [view]
         st.toast(i18n.tr("Simulazione selezionata in ④ Risultati."))
     elif "oems_sel" in S:
@@ -760,14 +852,55 @@ def _results_section(S, geo, dish, polar_fig):
         openems_local.open_folder(jd)
 
 
+_DATE_PART = __import__("re").compile(r"\d\d/\d\d \d\d:\d\d")
+
+
+def _short_labels(labels):
+    """Names for a comparison: only the parts of the labels (split by ' · ') that tell the runs apart, without the
+    date when something else does (e.g. 'V2 · Ø apertura 30' instead of 'w2imu 24.048 GHz · 100 celle/λ · V2 ...')."""
+    parts = [list(dict.fromkeys(x.split(" · "))) for x in labels]
+    nodate = [[x for x in p if not _DATE_PART.fullmatch(x)] for p in parts]
+    if len({tuple(p) for p in nodate}) == len(nodate):
+        parts = nodate
+    common = set.intersection(*[set(p) for p in parts]) if len(parts) > 1 else set()
+    return [" · ".join(x for x in p if x not in common) or lab for p, lab in zip(parts, labels)]
+
+
+def _param_columns(results):
+    """The feed quotes that differ between the compared runs of the same feed (from their job.json), with the
+    names of the Laboratorio: {column: [value per run]}. Empty for different feeds or uploaded results."""
+    metas = []
+    for _, r in results:
+        jd = Path(r.path)
+        jd = jd.parent if jd.suffix == ".json" else jd
+        metas.append(openems_local.read_json(jd / "job.json", tries=2))
+    kinds = {m.get("kind") for m in metas}
+    if len(kinds) != 1 or None in kinds:
+        return {}
+    kind = kinds.pop()
+    names = {"flare_length": "Lunghezza flare", "Di_input": "Ø ingresso", "input_length": "Lunghezza ingresso",
+             "wall": "Spessore parete"}
+    for tun in explore.TUNABLE.values():
+        names.update({explore.PARAM_FROM_GEOM.get(k, k): lab for k, lab, _ in tun})
+    names.update({explore.PARAM_FROM_GEOM.get(k, k): lab for k, lab, _ in explore.TUNABLE.get(kind, [])})
+    params = [openems_local.rf_params(m.get("params") or {}) for m in metas]
+    keys = [k for k in params[0] if all(k in q for q in params)
+            and max(q[k] for q in params) - min(q[k] for q in params) > 1e-6]
+    keys.sort(key=lambda k: (k not in names, k))
+    return {f"{i18n.tr(names.get(k, k))}": [round(float(q[k]), 3) for q in params] for k in keys[:6]}
+
+
 def _compare_view(results, spec):
     rows = _compare_cached(tuple((lab, r.path, _key(r.path)[1]) for lab, r in results), _spec_tuple(spec))
-    table = [{"Simulazione": r["label"].split(" · ")[1] if " · " in r["label"] else r["label"],
+    short = dict(zip([lab for lab, _ in results], _short_labels([lab for lab, _ in results])))
+    pcols = _param_columns(results)
+    table = [{"Simulazione": short.get(r["label"], r["label"]),
+              **{k: v[i] for k, v in pcols.items()},
               "celle/λ": r["cells_per_lambda"], "M celle": round(r["cells_M"], 2), "min": round(r["time_min"], 1),
               "S11 f0 dB": round(r["s11_f0_db"], 1), "S11 peggiore dB": round(r["s11_max_band_db"], 1),
               "D dBi": round(r["D_dbi"], 2), "η %": round(100 * r["eta"], 1), "C. fase mm": round(r["pc_mm"], 2),
               "X-pol dB": round(r["xpol_db"], 1), "G dBi": round(r["gain_dbi"], 2), "G/T": round(r["g_over_t_db"], 2)}
-             for r in rows]
+             for i, r in enumerate(rows)]
     st.dataframe(table, hide_index=True, width="stretch")
     if len({r["cells_per_lambda"] for r in rows}) == len(rows):
         conv = deep_analysis.convergence([dict(r) for r in rows])
@@ -777,11 +910,12 @@ def _compare_view(results, spec):
             st.warning("Mesh non ancora convergente: aggiungi una simulazione con più celle per λ.")
     fig = go.Figure()
     for label, r in results:
-        fig.add_trace(go.Scatter(x=r.freq_ghz, y=r.s11_db, name=label.split(" · ")[1] if " · " in label else label))
+        fig.add_trace(go.Scatter(x=r.freq_ghz, y=r.s11_db, name=short.get(label, label)))
     fig.update_layout(title="S11 a confronto", xaxis_title="GHz", yaxis_title="dB", height=360)
     st.plotly_chart(fig, width="stretch")
     best = max(rows, key=lambda r: r["g_over_t_db"])
-    st.info(f"G/T migliore: **{best['label']}** ({best['g_over_t_db']:.2f} dB/K, η {100 * best['eta']:.1f} %).")
+    st.info(f"G/T migliore: **{short.get(best['label'], best['label'])}** ({best['g_over_t_db']:.2f} dB/K, "
+            f"η {100 * best['eta']:.1f} %).")
 
 
 # ================================================================== entry point
