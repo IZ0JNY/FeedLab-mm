@@ -343,3 +343,81 @@ def test_install_bindings_refuses_wrong_python(tmp_path, monkeypatch):
     log = []
     assert openems_local.install_bindings(sys.executable, inst, log.append) is False
     assert "troppo recente" in log[0] and "3.11" in log[0]
+
+
+def test_queue_of_variants_runs_later_and_in_order(fake_env):
+    """Variants collected in the queue, started at a set time: they wait, then run one after the other."""
+    jobs = [openems_local.create_job(geometry.build("w2imu", 24.048, fD=0.6, **ov),
+                                     openems_sim.DeepConfig(cells_per_lambda=15, sphere=False), label=f"V{i + 1}")
+            for i, ov in enumerate(({}, {"B": 30.0}, {"B": 32.0}))]
+    assert openems_local.queue_add(jobs) == 3
+    assert all(openems_local.job_state(j)["state"] == "pending" for j in jobs)
+    openems_local.queue_move(jobs[2], -2)
+    assert openems_local.pending() == [str(Path(j).resolve()) for j in (jobs[2], jobs[0], jobs[1])]
+    openems_local.queue_remove(jobs[0])
+    assert not jobs[0].exists() and len(openems_local.pending()) == 2
+    assert openems_local.queue_estimate_s() > 0
+    os.environ["FAKE_RUN_SECONDS"] = "0.5"
+    try:
+        qid = openems_local.queue_start(sys.executable, start_at=time.time() + 3)
+        assert qid and openems_local.pending() == []
+        time.sleep(1.5)
+        st = [openems_local.job_state(j) for j in jobs[1:]]
+        assert all(s["state"] == "queued" and s["start_at"] for s in st)     # waiting for the start time
+        t0 = time.time()
+        while time.time() - t0 < 60:
+            st = [openems_local.job_state(j) for j in jobs[1:]]
+            if all(s["state"] == "done" for s in st):
+                break
+            time.sleep(0.2)
+    finally:
+        os.environ.pop("FAKE_RUN_SECONDS", None)
+    assert all(s["state"] == "done" for s in st), [s["log_tail"][-500:] for s in st]
+    run = [openems_local.read_json(Path(j) / "runner.json") for j in (jobs[2], jobs[1])]
+    assert run[0]["start"] < run[1]["start"]                                  # the order chosen in the queue
+    for _ in range(50):                                                       # the runner closes the queue last
+        q = openems_local.queues()[0]
+        if q["finished"]:
+            break
+        time.sleep(0.1)
+    assert q["id"] == qid and q["name"] == "coda" and len(q["done"]) == 2 and not q["active"] and q["finished"]
+
+
+def test_second_queue_waits_for_the_first(fake_env):
+    geo = geometry.build("w2imu", 24.048, fD=0.6)
+    a = openems_local.create_job(geo, openems_sim.DeepConfig(cells_per_lambda=15, sphere=False), label="A")
+    b = openems_local.create_job(geo, openems_sim.DeepConfig(cells_per_lambda=15, sphere=False), label="B")
+    os.environ["FAKE_RUN_SECONDS"] = "2"
+    try:
+        openems_local.start_batch([a], sys.executable)
+        time.sleep(0.5)
+        openems_local.queue_add([b])
+        q2 = openems_local.queue_start(sys.executable)
+        assert openems_local.read_json(openems_local.work_dir() / f"queue_{q2}.json")["after"]
+        t0 = time.time()
+        while time.time() - t0 < 60:
+            s = [openems_local.job_state(j)["state"] for j in (a, b)]
+            if s == ["done", "done"]:
+                break
+            time.sleep(0.2)
+    finally:
+        os.environ.pop("FAKE_RUN_SECONDS", None)
+    ra, rb = (openems_local.read_json(Path(j) / "runner.json") for j in (a, b))
+    assert ra["state"] == rb["state"] == "done"
+    assert rb["start"] >= ra["end"] - 0.5                                      # never two openEMS at once
+
+
+def test_next_time():
+    now = time.mktime((2026, 12, 7, 20, 0, 0, 0, 0, -1))
+    assert openems_local.next_time(23, 0, now) - now == 3 * 3600
+    assert openems_local.next_time(7, 0, now) - now == 11 * 3600            # tomorrow morning
+
+
+def test_short_labels_for_comparison():
+    from feedlab.app_openems import _short_labels
+    labs = ["w2imu 24.048 GHz · 100 celle/λ · V1 · singola · 07/12 23:00",
+            "w2imu 24.048 GHz · 100 celle/λ · V2 · singola · 07/12 23:01"]
+    assert _short_labels(labs) == ["V1", "V2"]
+    conv = ["pp 47 GHz · 20 celle/λ · 20 celle/λ · convergenza · 07/12 10:00",
+            "pp 47 GHz · 30 celle/λ · 30 celle/λ · convergenza · 07/12 10:00"]
+    assert _short_labels(conv) == ["20 celle/λ", "30 celle/λ"]
