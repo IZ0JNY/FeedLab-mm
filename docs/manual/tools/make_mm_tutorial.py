@@ -71,7 +71,8 @@ def run(case, lang, port):
     cfg = Path(tempfile.mkdtemp(prefix=f"feedlab_mmtut_{lang}_"))
     outdir = Path(os.environ.get("FEEDLAB_SHOT_OUTPUT", "/opt/FeedLab mm/output"))
     env = {**os.environ, "FEEDLAB_LANG": lang, "FEEDLAB_CONFIG": str(cfg), "FEEDLAB_OUTPUT": str(outdir),
-           "FEEDLAB_NO_UPDATE_CHECK": "1"}
+           "FEEDLAB_NO_UPDATE_CHECK": "1",
+           "FEEDLAB_NO_AUTHOR_PROMPT": "1"}   # no first-start window (name and callsign) over the captures
     srv = subprocess.Popen([sys.executable, "-m", "streamlit", "run", str(ROOT / "feedlab" / "app.py"),
                             "--server.port", str(port), "--server.headless", "true"], env=env,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
