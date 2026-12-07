@@ -23,8 +23,8 @@ ENTRIES = [
     ('mm-FeedLab chiuso: puoi chiudere questa scheda del browser.', 'mm-FeedLab closed: you can close this browser tab.'),
     ('**mm-FeedLab {new}** è disponibile (stai usando la {cur}).', '**mm-FeedLab {new}** is available (you are using {cur}).'),
     ('Versione mm-FeedLab:', 'mm-FeedLab version:'),
-    ('progetto a {f:g} GHz: fuori dalle bande di mm-FeedLab (i progetti a 1.3, 2.4, 3.4 e 5.7 GHz si aprono con FeedLab cm)',
-     'project at {f:g} GHz: outside the mm-FeedLab bands (1.3, 2.4, 3.4 and 5.7 GHz projects open in FeedLab cm)'),
+    ('progetto a {f:g} GHz: fuori dalle bande di mm-FeedLab (i progetti a 1.3, 2.4, 3.4 e 5.7 GHz si aprono con cm-FeedLab)',
+     'project at {f:g} GHz: outside the mm-FeedLab bands (1.3, 2.4, 3.4 and 5.7 GHz projects open in cm-FeedLab)'),
     # shared texts that name the program (catalogue of FeedLab-core), with the name mm-FeedLab
     ("Stima calcolata da mm-FeedLab sul modello 3D. Per il prezzo vero carica il pacchetto qui sotto sul sito di un'officina: mm-FeedLab non invia nessun file.",
      'Estimate computed by mm-FeedLab from the 3D model. For the real price upload the package below to a workshop website: mm-FeedLab sends no file.'),

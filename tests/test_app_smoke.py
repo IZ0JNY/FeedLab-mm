@@ -441,7 +441,7 @@ def test_project_out_of_range_is_not_opened(isolated, monkeypatch):
     at.button(key="pub_list_btn").click().run()
     at.button(key="pub_open").click().run()
     assert not at.exception, _errors(at)
-    assert any("5.76 GHz" in e.value and "FeedLab cm" in e.value for e in at.error), [e.value for e in at.error]
+    assert any("5.76 GHz" in e.value and "cm-FeedLab" in e.value for e in at.error), [e.value for e in at.error]
     assert at.session_state["f_ghz"] == 24.048 and at.session_state["feed_kind"] == "w2imu"
 
 
@@ -454,3 +454,39 @@ def test_band_menu_in_frequency_order(isolated):
                                                              "134.928", "241.92"]
     assert b.options[0] == "10.368 GHz (3 cm)"
     assert not at.exception, _errors(at)
+
+
+def test_first_start_asks_name_and_callsign(isolated, monkeypatch):
+    """First start: the window «👤 Nome e nominativo»; saved, it is not asked again and the sidebar shows it."""
+    from feedlab_core import author
+    at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
+    at.run()
+    assert not at.exception, _errors(at)
+    at.text_input(key="_author_name").set_value("Mario Rossi")
+    at.text_input(key="_author_call").set_value("iz0abc")
+    at.button(key="_author_save").click().run()
+    assert not at.exception, _errors(at)
+    assert author.designed_by() == "Mario Rossi IZ0ABC"
+    assert any("Progettato da: Mario Rossi IZ0ABC" in c.value for c in at.caption)
+    at2 = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
+    at2.run()
+    assert not [t for t in at2.text_input if t.key == "_author_name"]     # not asked again
+
+
+def test_open_example_from_the_repository(isolated, monkeypatch):
+    """«📘 Apri esempio»: the 241 GHz example of esempi/ (served from the local folder) opens with its designer."""
+    from feedlab_core import examples
+    ex_dir = ROOT / "esempi"
+    monkeypatch.setenv("FEEDLAB_NO_AUTHOR_PROMPT", "1")
+    monkeypatch.setattr(examples, "_get", lambda url, timeout: (ex_dir / url.rsplit("/esempi/", 1)[1]).read_bytes())
+    at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
+    at.run()
+    at.button(key="_ex_btn").click().run()
+    assert not at.exception, _errors(at)
+    pick = at.radio(key="_ex_pick")
+    assert len(pick.options) == 7 and "241" in pick.options[-1], pick.options   # one per band, by frequency
+    pick.set_value(6).run()
+    at.button(key="_ex_open").click().run()
+    assert not at.exception, _errors(at)
+    assert abs(at.session_state["f_ghz"] - 241.92) < 1e-6 and at.session_state["feed_kind"] == "w2imu"
+    assert any("Progetto di Ivan IZ0JNY" in c.value for c in at.caption)
