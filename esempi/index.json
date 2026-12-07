@@ -1,0 +1,116 @@
+{
+ "examples": [
+  {
+   "file": "10.368GHz_ve4ma_120cm_fD0.40.feedlab.json",
+   "f_mhz": 10368.0,
+   "band": "3 cm",
+   "feed_kind": "ve4ma",
+   "title": {
+    "it": "Feed VE4MA (choke), parabola 1,2 m f/D 0,40, guida WR-90 con piastrina λ/4",
+    "en": "VE4MA feed (choke), 1.2 m dish f/D 0.40, WR-90 waveguide with λ/4 plate"
+   },
+   "description": {
+    "it": "Efficienza 60 %, guadagno 40,1 dBi, G/T 18,9 dB/K a 30° di elevazione, superficie della parabola 0,500 mm RMS.",
+    "en": "Efficiency 60 %, gain 40.1 dBi, G/T 18.9 dB/K at 30° elevation, dish surface 0.500 mm RMS."
+   },
+   "name": "Ivan",
+   "callsign": "IZ0JNY"
+  },
+  {
+   "file": "24.048GHz_iz0jny_100cm_fD0.55.feedlab.json",
+   "f_mhz": 24048.0,
+   "band": "1.2 cm",
+   "feed_kind": "iz0jny",
+   "title": {
+    "it": "Feed Dual-Flare IZ0JNY, parabola 1 m f/D 0,55, guida WR-42 con piastrina λ/4",
+    "en": "IZ0JNY Dual-Flare feed, 1 m dish f/D 0.55, WR-42 waveguide with λ/4 plate"
+   },
+   "description": {
+    "it": "Efficienza 69 %, guadagno 46,4 dBi, G/T 25,5 dB/K a 30° di elevazione, superficie della parabola 0,200 mm RMS.",
+    "en": "Efficiency 69 %, gain 46.4 dBi, G/T 25.5 dB/K at 30° elevation, dish surface 0.200 mm RMS."
+   },
+   "name": "Ivan",
+   "callsign": "IZ0JNY"
+  },
+  {
+   "file": "47.088GHz_chaparral_60cm_fD0.40.feedlab.json",
+   "f_mhz": 47088.0,
+   "band": "6 mm",
+   "feed_kind": "chaparral",
+   "title": {
+    "it": "Feed Chaparral 3 anelli, parabola 60 cm f/D 0,40, guida WR-22 con piastrina λ/4",
+    "en": "3-ring Chaparral feed, 60 cm dish f/D 0.40, WR-22 waveguide with λ/4 plate"
+   },
+   "description": {
+    "it": "Efficienza 60 %, guadagno 47,2 dBi, G/T 21,6 dB/K a 30° di elevazione, superficie della parabola 0,100 mm RMS.",
+    "en": "Efficiency 60 %, gain 47.2 dBi, G/T 21.6 dB/K at 30° elevation, dish surface 0.100 mm RMS."
+   },
+   "name": "Ivan",
+   "callsign": "IZ0JNY"
+  },
+  {
+   "file": "76.032GHz_pickett_potter_60cm_fD0.60.feedlab.json",
+   "f_mhz": 76032.0,
+   "band": "4 mm",
+   "feed_kind": "pickett_potter",
+   "title": {
+    "it": "Feed Pickett-Potter, parabola 60 cm f/D 0,60, guida WR-12 con piastrina λ/4",
+    "en": "Pickett-Potter feed, 60 cm dish f/D 0.60, WR-12 waveguide with λ/4 plate"
+   },
+   "description": {
+    "it": "Efficienza 68 %, guadagno 51,9 dBi, G/T 25,8 dB/K a 30° di elevazione, superficie della parabola 0,060 mm RMS.",
+    "en": "Efficiency 68 %, gain 51.9 dBi, G/T 25.8 dB/K at 30° elevation, dish surface 0.060 mm RMS."
+   },
+   "name": "Ivan",
+   "callsign": "IZ0JNY"
+  },
+  {
+   "file": "122.25GHz_skobelev_45cm_fD0.55.feedlab.json",
+   "f_mhz": 122250.0,
+   "band": "2.5 mm",
+   "feed_kind": "skobelev",
+   "title": {
+    "it": "Feed Skobelev dual-mode, parabola 45 cm f/D 0,55, guida WR-8 con piastrina λ/4",
+    "en": "Skobelev dual-mode feed, 45 cm dish f/D 0.55, WR-8 waveguide with λ/4 plate"
+   },
+   "description": {
+    "it": "Efficienza 70 %, guadagno 53,7 dBi, G/T 21,5 dB/K a 30° di elevazione, superficie della parabola 0,040 mm RMS.",
+    "en": "Efficiency 70 %, gain 53.7 dBi, G/T 21.5 dB/K at 30° elevation, dish surface 0.040 mm RMS."
+   },
+   "name": "Ivan",
+   "callsign": "IZ0JNY"
+  },
+  {
+   "file": "134.928GHz_w2imu_oe2igl_45cm_fD0.60.feedlab.json",
+   "f_mhz": 134928.0,
+   "band": "2 mm",
+   "feed_kind": "w2imu_oe2igl",
+   "title": {
+    "it": "Feed W2IMU (calcolo OE2IGL), parabola 45 cm f/D 0,60, guida WR-8 con piastrina λ/4",
+    "en": "W2IMU feed (OE2IGL calculation), 45 cm dish f/D 0.60, WR-8 waveguide with λ/4 plate"
+   },
+   "description": {
+    "it": "Efficienza 71 %, guadagno 54,6 dBi, G/T 22,4 dB/K a 30° di elevazione, superficie della parabola 0,035 mm RMS.",
+    "en": "Efficiency 71 %, gain 54.6 dBi, G/T 22.4 dB/K at 30° elevation, dish surface 0.035 mm RMS."
+   },
+   "name": "Ivan",
+   "callsign": "IZ0JNY"
+  },
+  {
+   "file": "241.92GHz_w2imu_30cm_fD0.60.feedlab.json",
+   "f_mhz": 241920.0,
+   "band": "1.2 mm",
+   "feed_kind": "w2imu",
+   "title": {
+    "it": "Feed W2IMU dual-mode, parabola 30 cm f/D 0,60, guida WR-4 con piastrina λ/4",
+    "en": "W2IMU dual-mode feed, 30 cm dish f/D 0.60, WR-4 waveguide with λ/4 plate"
+   },
+   "description": {
+    "it": "Efficienza 69 %, guadagno 56,0 dBi, G/T 23,7 dB/K a 30° di elevazione, superficie della parabola 0,020 mm RMS.",
+    "en": "Efficiency 69 %, gain 56.0 dBi, G/T 23.7 dB/K at 30° elevation, dish surface 0.020 mm RMS."
+   },
+   "name": "Ivan",
+   "callsign": "IZ0JNY"
+  }
+ ]
+}

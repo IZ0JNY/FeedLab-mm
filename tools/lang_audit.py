@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(sys.argv[1]); LANG = sys.argv[2]; OUT = sys.argv[3]
 tmp = Path(tempfile.mkdtemp())
 os.environ.update(FEEDLAB_CONFIG=str(tmp/"cfg"), FEEDLAB_HOME=str(tmp/"home"), FEEDLAB_LANG=LANG,
-                  FEEDLAB_NO_UPDATE_CHECK="1")
+                  FEEDLAB_NO_UPDATE_CHECK="1", FEEDLAB_NO_AUTHOR_PROMPT="1")
 os.environ.pop("OPENEMS_INSTALL_PATH", None)
 os.chdir(ROOT); sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT/"tests"/"fake_openems"))
 # fake openEMS + one completed job so that the full-wave views are rendered too

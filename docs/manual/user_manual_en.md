@@ -346,8 +346,19 @@ GitHub's certificate is checked by **the operating system**, as the browser does
 | openEMS simulations (one folder per simulation) | *Documents\mm-FeedLab\openEMS*; each simulation opens with **📂 Open folder** in ③ Simulations |
 | openEMS installed by the guided procedure | `%LOCALAPPDATA%\Programs\openEMS` (proposed, can be changed) |
 | Files generated in 📦 Project outputs (PDF, STEP, STL, DXF, G-code, ZIP) | `output\<file name>` folder inside the mm-FeedLab folder (on Linux next to the .AppImage file); if it is not writable, *Documents\mm-FeedLab\output* (§17.1). You can also download them with the ⬇️ buttons |
+| Name and callsign («Designed by», §4.7) | `author.json` in the configuration folder |
 
 The **open project** is saved automatically, in the background, every time it changes: **EMELab** (the twin program for EME link budgets) also reads it with its *Take from mm-FeedLab* button.
+
+### 4.7 Name and callsign at the first start
+
+At the first start mm-FeedLab opens the **👤 Name and callsign** window: enter your name and your amateur radio callsign. They appear in the title block of every PDF drawing of the feed and of the plate (row **Designed by**), at the bottom of the PDF report pages and in every DXF (a «Designed by: …» text line below the drawing), and they are saved in the project files: whoever receives one of your drawings or a shared project knows who made it. When you open a project made by someone else, the sidebar says «Project by …».
+
+With **Later** the drawings come out without a name and the window opens again at the next start. The data stay on the computer and are never sent anywhere; change them at any time with the **👤 Name and callsign** button in the sidebar (§6.3).
+
+### 4.8 Example projects
+
+The **📘 Open example** button, at the top of the sidebar, opens an example feed for every band (10.368, 24.048, 47.088, 76.032, 122.25, 134.928 and 241.92 GHz), with its dish, the WR waveguide with the λ/4 plate, efficiency, gain and G/T. The examples are not in the installer: mm-FeedLab downloads them at that moment from the `esempi` folder of the GitHub repository, so they are updated without installing a new version. An Internet connection is needed; without one, mm-FeedLab says so and gives the address of the folder. Every example carries its author's callsign. The example replaces the open project.
 
 ## 5. The screen at a glance
 
@@ -401,6 +412,7 @@ While a calculation is running, Streamlit's indicator appears at the top right; 
 | Field | What it is | Notes |
 |---|---|---|
 | **📡 mm-FeedLab {VERSION}** | program name and **version**, at the top of the sidebar, with «Feed/Illuminator Design LAB» and «for millimetre-wave bands» below it | quote it when you report a problem |
+| **📘 Open example** | an example feed for every band, downloaded from the GitHub repository | §4.8 |
 | **Band** | operating frequency | at the top **10.368 GHz (3 cm)**, always selectable, then 24.048, 47.088, 76.032, 122.25, 134.928, 241.92 GHz; or **Other frequency…** (field **Frequency (GHz)**, to the MHz, up to 260 GHz). Once the feed is chosen the band stays fixed (§6.5) |
 | **Band** (below the list) | ham name of the band: 1.2 cm, 6 mm, 4 mm, 2.5 mm, 2 mm, 1.2 mm, 3 cm | not shown with **Other frequency…** |
 | **Dish / Feed** | summary of the dish (offset or prime focus, D, f/D, opening angle) and of the feed | appears once chosen |
@@ -421,6 +433,7 @@ For each material the window shows conductivity, roughness, density and **losses
 |---|---|
 | **Lingua / Language** | Italiano or English; chosen in the installer, here it is mainly for the portable version. The whole interface, the PDFs and the messages change language |
 | **ℹ️ Credits** | author, version and every source (like the Credits tab) |
+| **👤 Name and callsign** | your name and callsign, written under «Designed by» in drawings, reports, DXF and project files (§4.7); below it, the current value |
 | **🔄 Check for updates** | asks GitHub whether there is a newer version (§4.5) |
 | **📖 Manual** | downloads this manual as a PDF in the chosen language |
 | **🐞 Report a problem** | opens the GitHub issue page with version, feed and band already filled in |

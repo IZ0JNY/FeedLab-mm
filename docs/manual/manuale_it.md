@@ -346,8 +346,19 @@ Il certificato di GitHub lo verifica **il sistema operativo**, come fa il browse
 | Simulazioni openEMS (una cartella per simulazione) | *Documenti\mm-FeedLab\openEMS*; ogni simulazione si apre con **📂 Apri cartella** in ③ Simulazioni |
 | openEMS installato dalla procedura guidata | `%LOCALAPPDATA%\Programs\openEMS` (proposta, modificabile) |
 | File generati in 📦 Output di progetto (PDF, STEP, STL, DXF, G-code, ZIP) | cartella `output\<nome file>` dentro la cartella di mm-FeedLab (su Linux accanto al file .AppImage); se non è scrivibile, *Documenti\mm-FeedLab\output* (§17.1). In più li puoi scaricare con i pulsanti ⬇️ |
+| Nome e nominativo («Progettato da», §4.7) | `author.json` nella cartella di configurazione |
 
 Il **progetto aperto** viene salvato in automatico, in background, ogni volta che cambia: lo legge anche **EMELab** (il programma gemello per il calcolo dei collegamenti EME) con il pulsante *Prendi da mm-FeedLab*.
+
+### 4.7 Nome e nominativo al primo avvio
+
+Al primo avvio mm-FeedLab apre la finestra **👤 Nome e nominativo**: scrivi il tuo nome e il tuo nominativo di radioamatore. Compaiono nel cartiglio di ogni disegno PDF del feed e della piastrina (riga **Progettato da**), in fondo alle pagine dei report PDF e in ogni DXF (una riga di testo «Progettato da: …» sotto il disegno), e vengono salvati nei file di progetto: chi riceve un tuo disegno o un progetto condiviso sa chi l'ha fatto. Aprendo un progetto fatto da altri, la barra laterale scrive «Progetto di …».
+
+Con **Più tardi** i disegni escono senza nome e la finestra si riapre all'avvio successivo. I dati restano sul computer e non vengono inviati da nessuna parte; si cambiano quando vuoi con il pulsante **👤 Nome e nominativo** della barra laterale (§6.3).
+
+### 4.8 Progetti di esempio
+
+Il pulsante **📘 Apri esempio**, in alto nella barra laterale, apre un feed di esempio per ogni banda (10.368, 24.048, 47.088, 76.032, 122.25, 134.928 e 241.92 GHz), con la sua parabola, la guida WR con la piastrina λ/4, efficienza, guadagno e G/T. Gli esempi non sono nell'installer: mm-FeedLab li scarica in quel momento dalla cartella `esempi` del repository GitHub, così si aggiornano senza installare una versione nuova. Serve la connessione a Internet; senza, mm-FeedLab lo dice e dà l'indirizzo della cartella. Ogni esempio porta il nominativo del suo autore. L'esempio sostituisce il progetto aperto.
 
 ## 5. Lo schermo in sintesi
 
@@ -401,6 +412,7 @@ Mentre un calcolo è in corso, in alto a destra compare l'indicatore di Streamli
 | Campo | Cos'è | Note |
 |---|---|---|
 | **📡 mm-FeedLab {VERSION}** | nome e **versione** del programma, in testa alla barra, con sotto «Feed/Illuminatori Design LAB» e «per bande millimetriche» | citala quando segnali un problema |
+| **📘 Apri esempio** | un feed di esempio per ogni banda, scaricato dal repository GitHub | §4.8 |
 | **Banda** | frequenza di lavoro | in cima **10.368 GHz (3 cm)**, sempre selezionabile, poi 24.048, 47.088, 76.032, 122.25, 134.928, 241.92 GHz; oppure **Altra frequenza…** (campo **Frequenza (GHz)**, al MHz, fino a 260 GHz). Dopo la scelta del feed la banda resta fissa (§6.5) |
 | **Banda** (sotto la tendina) | nome radioamatoriale della banda: 1.2 cm, 6 mm, 4 mm, 2.5 mm, 2 mm, 1.2 mm, 3 cm | non compare con **Altra frequenza…** |
 | **Parabola / Feed** | riepilogo della parabola (offset o prime focus, D, f/D, angolo di apertura) e del feed scelti | compare dopo la scelta |
@@ -421,6 +433,7 @@ La finestra mostra per ogni materiale conducibilità, rugosità, densità e **pe
 |---|---|
 | **Lingua / Language** | Italiano o English; si sceglie nell'installer, qui serve soprattutto per la versione portable. Tutta l'interfaccia, i PDF e i messaggi cambiano lingua |
 | **ℹ️ Credits** | autore, versione e tutte le fonti (come la scheda Credits) |
+| **👤 Nome e nominativo** | il tuo nome e nominativo, scritti alla voce «Progettato da» di disegni, report, DXF e file di progetto (§4.7); sotto, il valore attuale |
 | **🔄 Controlla aggiornamenti** | chiede a GitHub se c'è una versione più nuova (§4.5) |
 | **📖 Manuale** | scarica questo manuale in PDF nella lingua scelta |
 | **🐞 Segnala un problema** | apre la pagina GitHub delle segnalazioni (issue) con versione, feed e banda già compilati |

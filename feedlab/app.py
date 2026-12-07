@@ -103,7 +103,11 @@ if _bst["expiry"]:                                 # 30-day test builds only (of
 
         _beta_popup()
 from feedlab_core import updates as _core_updates   # new versions of mm-FeedLab and of cm-FeedLab (core)
-_core_updates.startup_notice(_st, i18n.get_lang())
+from feedlab_core import author as _author, examples as _examples   # «Progettato da» and «📘 Apri esempio» (core)
+# first start: the window asking for name and callsign («Progettato da»); the new-version notice waits for the next
+# run (Streamlit shows one window at a time)
+if not _author.startup(_st, i18n.get_lang()):
+    _core_updates.startup_notice(_st, i18n.get_lang())
 WORK = Path(tempfile.gettempdir()) / "feedlab_work"
 WORK.mkdir(exist_ok=True)
 
@@ -1030,6 +1034,11 @@ def _band_guard():
         S["band_refused"] = True
 
 
+def _load_project(data: bytes) -> dict:
+    from feedlab_core import project as _project
+    return _project.load(data)
+
+
 def _restart_wizard():
     """«Riparti dalla procedura guidata»: the project lets go of its feed, so the band can be chosen again."""
     S.feed_kind = None
@@ -1051,6 +1060,8 @@ with st.sidebar:
                 f'<span style="font-size:0.95rem">{html.escape(i18n.tr("per bande millimetriche"))}</span></div>',
                 unsafe_allow_html=True)
     st.caption("10–241 GHz · Software progettato da Ivan IZ0JNY")
+    # «📘 Apri esempio»: one feed per band from esempi/ of the public repository, never in the installer (core)
+    _examples.sidebar(_st, i18n.get_lang(), lambda _e, _data: _apply_project(_load_project(_data)))
     _bands = list(BANDS) + ["Altra frequenza…"]
     band = st.selectbox("Banda", _bands, index=None, placeholder="Seleziona frequenza", key="band_sel")
     if band is None:
@@ -1112,6 +1123,8 @@ with st.sidebar:
     if S.get("proj_loaded"):                         # where the dimensions come from, always visible
         st.info(_T("📂 Quote dal progetto aperto ({name}, {f:g} GHz). Cambiando banda il feed viene riprogettato "
                    "per la nuova frequenza.", name=S["proj_loaded"]["name"], f=S["proj_loaded"]["f"]))
+        if S["proj_loaded"].get("by"):              # who made it (feedlab_core.author)
+            _st.caption(_author.text("project_by", i18n.get_lang(), who=S["proj_loaded"]["by"]))
     elif S.get("band_reset"):
         _br = S["band_reset"]
         st.warning(_T("Banda cambiata da {a:g} a {b:g} GHz: progetto scaricato, quote ricalcolate per {b:g} GHz.",
@@ -1198,6 +1211,7 @@ with st.sidebar:
                  on_change=_set_lang)       # chosen in the installer; here for the portable version
     if st.button("ℹ️ Credits", key="credits_btn", help="Autore, versione e tutte le fonti"):
         _credits_dialog()
+    _author.sidebar(_st, i18n.get_lang())           # «👤 Nome e nominativo»: who is written in the drawings
     _core_updates.sidebar_check(_st, i18n.get_lang())
     _mdir = Path(feedlab.__file__).resolve().parent.parent / "docs" / "manual"
     _man = _mdir / i18n.MANUALS.get(i18n.get_lang(), i18n.MANUALS["en"])
@@ -1301,7 +1315,7 @@ def _apply_project(p: dict):
     _f = float(p.get("inputs", {}).get("f_ghz") or 0)
     if not feedlab.F_MIN_GHZ <= _f <= feedlab.F_MAX_GHZ:      # e.g. a 5.76 GHz project: nothing is changed
         raise ValueError(_T("progetto a {f:g} GHz: fuori dalle bande di mm-FeedLab "
-                            "(i progetti a 1.3, 2.4, 3.4 e 5.7 GHz si aprono con FeedLab cm)", f=_f))
+                            "(i progetti a 1.3, 2.4, 3.4 e 5.7 GHz si aprono con cm-FeedLab)", f=_f))
     _project.apply(S, p)             # clean session first; also maps a feed type no longer in the list to its base type
     i = p["inputs"]
     f = float(i["f_ghz"])
@@ -1311,7 +1325,7 @@ def _apply_project(p: dict):
         S["f_other"] = f
     S["overrides_f"] = f                 # the project's dimensions belong to its frequency (see the band change)
     S.pop("band_last", None)             # an opened project brings its own band: not a refused change
-    S["proj_loaded"] = {"name": i.get("feed_name") or i["feed_kind"], "f": f}
+    S["proj_loaded"] = {"name": i.get("feed_name") or i["feed_kind"], "f": f, "by": _author.project_designer(p)}
     S.pop("band_reset", None)
     S["material_sel"] = i.get("material") or DEFAULT_MATERIAL
     if i.get("wr_wg"):
