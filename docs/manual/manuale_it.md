@@ -1781,7 +1781,7 @@ Quando la simulazione è finita la scheda **③ Simulazioni** la segna come comp
 
 ![Simulazione openEMS completata]({IMG}/tut_t32_openems_done.jpg)
 
-Nella scheda **④ Risultati** scegli la simulazione: mm-FeedLab mostra S11 full-wave, diagrammi di radiazione, efficienza sulla parabola e il confronto con il simulatore rapido. Per questo feed: **S11 −28.5 dB** a 24.048 GHz (sotto −20 dB su tutta la banda simulata, 22.85–25.25 GHz), **efficienza sulla parabola 70.9 %**, direttività del feed 14.84 dBi, guadagno 54.14 dBi, G/T 33.31 dB/K, centro di fase +0.95 mm. L'S11 full-wave (linea continua) segue quello del simulatore rapido (tratteggio): il progetto è confermato prima di tagliare il metallo. Questa simulazione (25.2 milioni di celle) è durata 48 minuti su un computer veloce.
+Nella scheda **④ Risultati** scegli la simulazione: mm-FeedLab mostra S11 full-wave, diagrammi di radiazione, efficienza sulla parabola e il confronto con il simulatore rapido. Per questo feed: **S11 −28.5 dB** a 24.048 GHz (sotto −20 dB su tutta la banda simulata, 22.85–25.25 GHz), **efficienza sulla parabola 70.9 %**, direttività del feed 14.84 dBi, guadagno 54.14 dBi, G/T 33.31 dB/K, centro di fase +0.95 mm. L'S11 full-wave (linea continua) segue quello del simulatore rapido (tratteggio): il progetto è confermato prima di tagliare il metallo. Questa simulazione (25.2 milioni di celle) è durata 56 minuti su un server cloud a 4 core.
 
 ![Risultati openEMS: S11 full-wave]({IMG}/tut_t33_openems_results.jpg)
 

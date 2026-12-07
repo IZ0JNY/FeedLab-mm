@@ -1783,7 +1783,7 @@ When the simulation has finished the **③ Simulations** tab marks it as complet
 
 ![openEMS simulation completed]({IMG}/tut_t32_openems_done.jpg)
 
-In the **④ Results** tab choose the simulation: mm-FeedLab shows the full-wave S11, radiation patterns, efficiency on the dish and the comparison with the fast simulator. For this feed: **S11 −28.5 dB** at 24.048 GHz (below −20 dB over the whole simulated band, 22.85–25.25 GHz), **efficiency on the dish 70.9 %**, feed directivity 14.84 dBi, gain 54.14 dBi, G/T 33.31 dB/K, phase centre +0.95 mm. The full-wave S11 (solid line) follows the fast simulator (dashed): the design is confirmed before cutting metal. This simulation (25.2 million cells) took 48 minutes on a fast computer.
+In the **④ Results** tab choose the simulation: mm-FeedLab shows the full-wave S11, radiation patterns, efficiency on the dish and the comparison with the fast simulator. For this feed: **S11 −28.5 dB** at 24.048 GHz (below −20 dB over the whole simulated band, 22.85–25.25 GHz), **efficiency on the dish 70.9 %**, feed directivity 14.84 dBi, gain 54.14 dBi, G/T 33.31 dB/K, phase centre +0.95 mm. The full-wave S11 (solid line) follows the fast simulator (dashed): the design is confirmed before cutting metal. This simulation (25.2 million cells) took 56 minutes on a 4-core cloud server.
 
 ![openEMS results: full-wave S11]({IMG}/tut_t33_openems_results.jpg)
 
