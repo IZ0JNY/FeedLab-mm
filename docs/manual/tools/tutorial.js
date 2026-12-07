@@ -2,6 +2,7 @@
 // counterbores, openEMS, results, CNC files).  node tutorial.js <url> <outdir> <labels.json> <phase>
 //   phase "design": every step up to the launch of the openEMS simulation (and the launch itself if L.launch)
 //   phase "results": the openEMS results and the files for the CNC (after the simulation has finished)
+//   phase "jlc": the economical JLCCNC order (standard tolerance, drawing, package for the quote)
 const { chromium } = require('playwright');
 const fs = require('fs');
 const [URL, OUT, LF, PHASE] = process.argv.slice(2);
@@ -25,7 +26,7 @@ const rx = (s) => new RegExp(esc(s));
   const scrollTo = async (y) => { await p.evaluate(`(${scroller}).scrollTo(0, ${y})`); await p.waitForTimeout(800); };
   const scrollBy = async (y) => { await p.evaluate(`(${scroller}).scrollBy(0, ${y})`); await p.waitForTimeout(800); };
   let quiet = false;
-  const shot = async (n) => { if (quiet) return; await p.mouse.move(2, 2); await p.waitForTimeout(300); await p.screenshot({ path: `${OUT}/${n}.png` }); console.log('shot', n); };
+  const shot = async (n) => { if (quiet || (PHASE === 'jlc' && !n.startsWith('j'))) return; await p.mouse.move(2, 2); await p.waitForTimeout(300); await p.screenshot({ path: `${OUT}/${n}.png` }); console.log('shot', n); };
   const safe = async (name, fn) => { try { await fn(); } catch (e) { console.log('skip', name, String(e).slice(0, 300)); } };
   const pick = async (label, opt, typed) => { const c = p.getByRole('combobox', { name: label }).first(); await c.click(); if (typed) { await p.keyboard.type(typed); await p.waitForTimeout(500); } await p.getByRole('option', { name: opt }).first().click(); await idle(); };
   const tab = async (i) => { await p.getByRole('tab', { name: L.tabs[i], exact: true }).first().click(); await idle(3000); await scrollTo(0); };
@@ -109,7 +110,31 @@ const rx = (s) => new RegExp(esc(s));
     }
   }
   quiet = false;
-  if (PHASE !== 'design') {
+  if (PHASE === 'jlc') {
+    // 10. economical JLCCNC order: standard tolerance ISO 2768-m (±0.2 mm), drawing, package, online workshops
+    await tab(2); await idle(3000);
+    const lt = p.getByRole('spinbutton', { name: rx(L.lab_tol) }).first();
+    await lt.fill('0.200'); await lt.press('Enter'); await idle();
+    await click(L.tol_go); await idle(4000);
+    await top(L.tol_hdr, -20); await shot('j01_tolerance');
+    await scrollBy(700); await shot('j02_tolerance2');
+    await tab(8); await idle(3000);
+    const dt = p.getByRole('spinbutton', { name: rx(L.draw_tol) }).first();
+    await dt.fill('0.200'); await dt.press('Enter'); await idle();
+    const mt = p.getByRole('textbox', { name: L.mat_field, exact: true }).first();   // in English: the workshop reads it
+    await mt.fill('Aluminium 6061-T6, as machined, smooth, deburred, no anodizing'); await mt.press('Enter'); await idle();
+    await safe('pdf', async () => { await click(L.pdf); await idle(4000); });
+    await scrollTo(0); await shot('j03_drawing_tol');
+    await tab(10); await idle(2000);
+    await click(L.pack); await p.waitForSelector(`text=${L.pack_dl.replace('⬇️ ', '')}`, { timeout: 600000 }); await idle(2000);
+    await safe('zip', async () => {
+      const [dl] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: rx(L.pack_dl.replace('⬇️ ', '')) }).first().click()]);
+      await dl.saveAs(`${OUT}/package.zip`); });
+    await safe('shops', async () => { await p.locator('summary', { hasText: L.shops.slice(2, 30) }).first().click(); await idle(); });
+    await top(L.cost, -40); await shot('j04_package');
+    await top(L.shops.slice(2, 30), -60); await shot('j05_workshops');
+  }
+  if (PHASE === 'results') {
     // 8. openEMS results (simulation done)
     await tab(9); await idle(2000); await sub(L.runs); await idle(3000); await shot('t32_openems_done');
     await sub(L.res); await idle(6000); await shot('t33_openems_results');
