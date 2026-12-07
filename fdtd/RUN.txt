@@ -1,1 +1,1 @@
-verify_plate_joint.py w2imu:241.92:WR-4:3 100 4 0.1
+verify_plate_joint.py w2imu:241.92:WR-4:2 100 4 0.1
