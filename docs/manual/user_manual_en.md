@@ -7,7 +7,7 @@ Version {VERSION} · Software designed by Ivan De Cesaris, IZ0JNY
 
 mm-FeedLab designs **dish feeds** (the illuminator at the focus of the reflector) for the amateur **millimetre-wave** bands, from **24 to 241 GHz**, and produces everything the workshop needs to build them. It is meant for EME, tropo and satellite operators: from choosing the right feed for *your* dish to the dimensioned drawing, the STEP file, the programs for the lathe and the mill and a check with a full-wave simulator. **10.368 GHz** remains selectable at the bottom of the band list, with every function, even though it is not a millimetre-wave band.
 
-mm-FeedLab was born from **FeedLab 1.1.0** and uses the same calculation engine (**FeedLab-core**), shared with FeedLab and with **FeedLab cm** (the centimetre bands). Compared with FeedLab it adds what is needed above 24 GHz: the 241 GHz band with the WR-4 and WR-3 waveguides, the plate optimised together with the feed, the stepped transformer, tolerances in micrometres, flange misalignment, real losses with roughness and plating, and the files for CNC machines.
+mm-FeedLab was born from **FeedLab 1.1.0** and uses the same calculation engine (**FeedLab-core**), shared with FeedLab and with **cm-FeedLab** (the centimetre bands). Compared with FeedLab it adds what is needed above 24 GHz: the 241 GHz band with the WR-4 and WR-3 waveguides, the plate optimised together with the feed, the stepped transformer, tolerances in micrometres, flange misalignment, real losses with roughness and plating, and the files for CNC machines.
 
 The program grew from a simple idea: numerical simulation of feeds should not be a privilege of those who own expensive licences. mm-FeedLab brings together the published design rules (W1GHZ, OE2IGL, Skobelev, IZ0JNY…), a fast mode-matching solver that answers in a few seconds and, when needed, openEMS, a free FDTD simulator that mm-FeedLab installs and drives by itself.
 
@@ -28,7 +28,7 @@ The program grew from a simple idea: numerical simulation of feeds should not be
 ### 1.2 What mm-FeedLab does not do
 
 - **It does not replace measurements**: results are *design estimates*. On real dishes the efficiency is usually 12–15 points below the computed value (W1GHZ, WD5AGO), and at millimetre waves surface accuracy and pointing matter even more.
-- **It does not cover the centimetre bands** below 10 GHz (for example septum feeds for 1296 MHz): that is what **FeedLab cm** is for.
+- **It does not cover the centimetre bands** below 10 GHz (for example septum feeds for 1296 MHz): that is what **cm-FeedLab** is for.
 - The fast solver does not see everything: the WR transition, screws, fillets and machining defects are left out. For a new or heavily modified design the confirmation is openEMS.
 - The **G-code** is a **reference** program: always check it in your machine's simulator before cutting the part (§17.6).
 
@@ -51,7 +51,31 @@ The program grew from a simple idea: numerical simulation of feeds should not be
 
 ### 1.4 What's new in mm-FeedLab {VERSION}
 
-mm-FeedLab {VERSION} is the **first version** of mm-FeedLab. It has every function of FeedLab 1.1.0 and in addition:
+mm-FeedLab {VERSION} adds:
+
+| New | Where | Section |
+|---|---|---|
+| **Complete export for CST and FEKO**: CST macro with the WR waveguide and flange, λ/4 plate, feed and TE10 port at the bottom; in the ZIP the assembly in one STEP file, one STL file per part (for FEKO) and the port coordinates; the dish is added only if you choose it | 📄 Drawing & STEP | §15.2 |
+| **Queue of openEMS simulations**: queue several variants with **➕ Add to queue**, start them now or at a chosen time (at night, for example), they run one after the other and at the end **📊 Compare the results** sets them side by side | 🖥️ Full-wave openEMS | §16.3, §16.4 |
+| **Name and callsign** asked at the first start and printed under **Designed by** on drawings, reports, DXF and project files | sidebar | §4.7 |
+| **📘 Open example**: one example feed for each band, downloaded from the GitHub repository | sidebar | §4.8 |
+| **Number fields without Enter**: the number you type is taken after a moment; out of range, the field uses the nearest limit and a red line gives the minimum and maximum | every tab | §5.4 |
+| **Tutorial: ordering from JLCCNC** the 24 GHz feed and its plate, with an economical order (6061 aluminium, standard tolerances, threads, as-machined finish) | — | §29 |
+| **24 GHz tutorial** with the openEMS result screenshots redone with mm-FeedLab | — | §26 |
+| **Credits**: Prof. Dr.-Ing. Rainer Kronberger, DF5MO (TH Köln), for testing the CST/FEKO export and the plate | ℹ️ Credits | §19 |
+
+#### New in 0.5
+
+| New | Where | Section |
+|---|---|---|
+| **Plate corrected from the measured S11**: from the Touchstone measurement (.s1p with phase) of the feed with the plate mounted, the new aperture and thickness that cancel S11 at f0 | 🔲 WR plate | §14.2 |
+| **📖 Glossary** with figures in the Simulation & S11 tab and a theory refresher in the manual | 📈 Simulation & S11 | §2.10 |
+| **💙 Support mm-FeedLab** with PayPal.me buttons | ℹ️ Credits | §19.1 |
+| **New-version notice** also for cm-FeedLab | sidebar | §4.5 |
+
+#### New in 0.4, the first version
+
+Version 0.4 has every function of FeedLab 1.1.0 and in addition:
 
 | New | Where | Section |
 |---|---|---|
@@ -70,7 +94,6 @@ mm-FeedLab {VERSION} is the **first version** of mm-FeedLab. It has every functi
 | **Scan of the real dish** (every band): import the point cloud of your dish, see the surface error in colour 3D, the real focus and the Ruze loss | 📈 Simulation & S11 | §10.6 |
 | **Feed imported from a STEP file**: a feed drawn in a CAD program is analysed like the others (S11, patterns, dish + feed system, openEMS); the plate too can be imported from STEP for openEMS | 📐 Feed design · 🖥️ Full-wave openEMS | §8.4, §16.3 |
 | **Step-by-step tutorials at 122 and 241 GHz**, from the guided procedure to the files for the CNC | — | §27, §28 |
-| **Tutorial: ordering from JLCCNC** the 24 GHz feed and its plate, with an economical order (6061 aluminium, standard tolerances, threads, as-machined finish) | — | §29 |
 
 ### 1.5 Functions inherited from FeedLab
 
@@ -298,7 +321,7 @@ This chapter lists **every function** of mm-FeedLab, tab by tab. Each entry poin
    - **Portable** `mm-FeedLab-x.y-portable.zip` — extract it to any folder and double-click `mm-FeedLab.bat`. It installs nothing; the language follows Windows and can be changed in the sidebar.
 3. Optional: check the downloaded file against `SHA256SUMS.txt`, published with the release.
 
-**mm-FeedLab next to FeedLab.** mm-FeedLab is a program of its own: it installs in `%LOCALAPPDATA%\Programs\mm-FeedLab`, with its own Start-menu entries, icon and settings. If you already have FeedLab or FeedLab cm, they stay where they are and work as before.
+**mm-FeedLab next to FeedLab.** mm-FeedLab is a program of its own: it installs in `%LOCALAPPDATA%\Programs\mm-FeedLab`, with its own Start-menu entries, icon and settings. If you already have FeedLab or cm-FeedLab, they stay where they are and work as before.
 
 **SmartScreen warning.** As long as the installer is not digitally signed, Windows **SmartScreen** may say "Windows protected your PC": click **More info → Run anyway**. Signing is prepared: when the certificate arrives (SignPath Foundation), `mm-FeedLab-Setup-x.y.exe` will be signed with a verified publisher and the warning will go away. The portable zip and the AppImage are not signed.
 
@@ -330,7 +353,7 @@ The calculation engine is in the `core/` submodule (FeedLab-core): if you cloned
 
 ### 4.4 Versions
 
-**mm-FeedLab 0.5** is the second version of mm-FeedLab (the first was 0.4). It does not expire and has no usage limits; it is free software under the GPL v3 licence. The version number is at the top of the sidebar and in the ℹ️ Credits tab; quote it when you report a problem.
+**mm-FeedLab 0.6** is the third version of mm-FeedLab (after 0.4 and 0.5). It does not expire and has no usage limits; it is free software under the GPL v3 licence. The version number is at the top of the sidebar and in the ℹ️ Credits tab; quote it when you report a problem.
 
 ### 4.5 New versions
 
@@ -400,6 +423,8 @@ Every **5 changes to the feed geometry** (feed type, band, inner dimensions, wal
 The heavy calculations (mode matching, 3D models with OpenCascade, the complete project for the automatic save) are **cached** and recomputed only when the data they depend on change; the project is saved in the background.
 
 In many parts of the app a click or a slider **updates only that part**, not all 13 tabs: in the Laboratory the 🔬 Sensitivity, 🤖 Automatic optimisation and 🎯 Fabrication tolerances and yield sections and the robust optimisation; the **Dynamic range (dB)** slider of the 🌐 3D pattern; the **Quarter cut** box of the 🧊 3D model; the simulator scripts in Drawing & STEP; **📊 Compare projects** and the whole **🧪 Measurements vs simulation** tab. The real 3D models (drilled base, square base, plate) are not recomputed at every click if the geometry does not change. **Apply the optimum to the design** and **Apply the robust design**, instead, refresh the whole page, so drawing, STEP and openEMS use the new dimensions at once.
+
+**Number fields without Enter.** The number you type in a field is taken by itself about one second after the last key: there is no need to press Enter. If it is outside the limits of the field, mm-FeedLab uses the nearest limit and a red line appears under the field, for example «⚠️ Out of range: minimum 0.05, maximum 5. Using 5.».
 
 While a calculation is running, Streamlit's indicator appears at the top right; the long calculations (feed search, tolerances, optimisation) have their own waiting message.
 
@@ -1229,10 +1254,13 @@ At the top, the line with the **feed** to be simulated: type, frequency, apertur
 ![Estimate of cells, RAM and run time, and start]({IMG}/s32_openems_new2.jpg)
 
 The **table** below shows for every simulation the **cells (M)**, **RAM** and **estimated time**, and is updated at every change. The time estimate is **calibrated** on the simulations already completed on that PC. Grid lines always sit on every edge of the feed: radii and lengths are exact; with few cells per λ the shape of slots and sloping walls is lost. The **geometry preview** shows the model openEMS will see (and, if something is wrong, the error and the full log). Then start the simulation, or download the **script** to run it on another PC.
+Next to the start button there is **➕ Add to queue**: the variant does not start at once, it goes into the queue of ③ Simulations together with the others you add, and the queue is then started now or at a chosen time (§16.4).
 
 ### 16.4 ③ Simulations
 
 List of the simulations with their status (queued, running, completed, error, stopped, interrupted), progress and last lines of the log. For each one: **⏹️ Stop**, **📂 Open folder**, **🗑️ Delete**, **📊 View results**. **🔄 Refresh status** reads everything again; a simulation is called "interrupted" only if its log has not moved for at least 3 minutes.
+
+**Queue of simulations.** In **② New analysis** the **➕ Add to queue** button does not start the simulation: it puts it in the queue, with a short name (V1, V2…). Change feed, dimensions or settings and add again. At the top of ③ appears **📋 Queue to start** with the variants in order: the **↑** and **↓** arrows move them, **🗑️** removes one, **🗑️ Empty the queue** removes them all. Under **When it starts** choose **Now** or **At a chosen time** (23:00 proposed) with the **Start time**; mm-FeedLab gives the estimated duration and the time the queue ends. **▶️ Start the queue** runs the variants one after the other in the background, never two openEMS at once: if a simulation is already running, the queue starts when it ends. You may close the program, but the PC must stay on. A running queue shows «Queue of …» with the completed variants and **⏹️ Stop the queue**; with at least two finished variants, **📊 Compare the results** opens in ④ Results the comparison of all of them, with the short names and the columns of the dimensions that change.
 
 ### 16.5 ④ Results
 
@@ -1437,7 +1465,7 @@ mm-FeedLab shows the line "Read as …; angles up to …°; phase: yes/no", the 
 
 The tab shows author and version, the **table of the bands with the IEEE designation** (§1.6), the **licence** (GNU GPL v3 or later: you may redistribute and modify mm-FeedLab, publishing the source under the same licence and crediting the author), the **contributors and beta testers**, every **technical source** (W1GHZ, OE2IGL, Balanis, Kildal, Skobelev, Love, HB9PZK, WA6KBL and the others), the reference GitHub projects, the sources of the commercial **dish data** and the **software libraries** with their licences. mm-FeedLab is an independent re-implementation.
 
-Whoever tests mm-FeedLab, reports bugs and shares measurements is credited here and in the `CONTRIBUTORS.md` file of the repository.
+Whoever tests mm-FeedLab, reports bugs and shares measurements is credited here and in the `CONTRIBUTORS.md` file of the repository: among others HB9DRI, Luis CT1DMK, Barry VE4MA and **Prof. Dr.-Ing. Rainer Kronberger, DF5MO** (TH Köln), for testing the export for CST and FEKO and the λ/4 plate.
 
 ### 19.1 💙 Support mm-FeedLab
 
