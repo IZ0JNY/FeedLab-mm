@@ -23,6 +23,7 @@ CONTRIBUTORS: list[tuple[str, str]] = [
                     "prime focus, flangia WR-22 rotonda nel modello 3D (0.4.35)"),
     ("Prof. Dr.-Ing. Rainer Kronberger, DF5MO (TH Köln)",
      "collaudo dell'export per CST e FEKO e della piastrina λ/4"),
+    ("Zdenek OK1DFC", "feedback sulle meccaniche dei feed"),
 ]
 
 # bands of mm-FeedLab with their IEEE Std 521-2019 letter designation (Ivan, 2026-12-05):

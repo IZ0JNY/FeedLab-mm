@@ -1488,7 +1488,7 @@ mm-FeedLab mostra la riga "Letto come …; angoli fino a …°; fase: sì/no", i
 
 La scheda riporta autore e versione, la **tabella delle bande con la designazione IEEE** (§1.6), la **licenza** (GNU GPL v3 o successiva: puoi ridistribuire e modificare mm-FeedLab, pubblicando il sorgente con la stessa licenza e citando l'autore), i **contributori e beta tester**, tutte le **fonti tecniche** (W1GHZ, OE2IGL, Balanis, Kildal, Skobelev, Love, HB9PZK, WA6KBL e gli altri), i progetti GitHub di riferimento, le fonti dei **dati delle parabole** commerciali e le **librerie software** con le loro licenze. mm-FeedLab è una reimplementazione indipendente.
 
-Chi prova mm-FeedLab, segnala errori e condivide misure viene citato qui e nel file `CONTRIBUTORS.md` del repository: tra gli altri HB9DRI, Luis CT1DMK, Barry VE4MA e il **Prof. Dr.-Ing. Rainer Kronberger, DF5MO** (TH Köln), per il collaudo dell'export per CST e FEKO e della piastrina λ/4.
+Chi prova mm-FeedLab, segnala errori e condivide misure viene citato qui e nel file `CONTRIBUTORS.md` del repository: tra gli altri HB9DRI, Luis CT1DMK, Barry VE4MA, **Zdenek OK1DFC**, per i feedback sulle meccaniche dei feed, e il **Prof. Dr.-Ing. Rainer Kronberger, DF5MO** (TH Köln), per il collaudo dell'export per CST e FEKO e della piastrina λ/4.
 
 ### 19.1 💙 Sostieni mm-FeedLab
 
