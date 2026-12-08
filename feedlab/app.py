@@ -1268,7 +1268,8 @@ with st.sidebar:
 
 tabs = st.tabs(["🧭 Procedura guidata", "📐 Progetto feed", "🎛️ Laboratorio", "📈 Simulazione & S11", "🌐 Lobo 3D",
                 "🧊 Modello 3D", "🔩 Montaggio", "🔲 Piastrina WR", "📄 Disegno & STEP",
-                "🖥️ Full-wave openEMS", "📦 Output di progetto", "🧪 Misure vs simulazione", "🖨️ Anello porta LNB",
+                "🖥️ Simulazione full-wave" if feedlab.EDITION else "🖥️ Full-wave openEMS",
+                "📦 Output di progetto", "🧪 Misure vs simulazione", "🖨️ Anello porta LNB",
                 "ℹ️ Credits"], key="main_tabs")
 # «🖨️ Anello porta LNB» only for the round feeds at 10 and 24 GHz (Ivan 7/12/2026: from 47 GHz up it is not
 # needed): above 30 GHz its tab button is hidden and its panel draws nothing.

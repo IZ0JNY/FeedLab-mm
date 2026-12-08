@@ -493,12 +493,17 @@ def test_open_example_from_the_repository(isolated, monkeypatch):
 
 
 def test_pro_edition_has_palace_tab(isolated, monkeypatch):
-    """mm-FeedLab PRO (test build, feedlab/EDITION = PRO): tab ⑥ Palace of FeedLab-core; the normal build has none."""
+    """mm-FeedLab PRO (test build, feedlab/EDITION): tab «Simulazione full-wave» with the choice T-Solver openEMS /
+    F-Solver Palace (FeedLab-core); with Palace the tabs are those of Palace. The normal build has no choice."""
     import feedlab
     monkeypatch.setattr(feedlab, "EDITION", "PRO")
     at = _start(AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600).run())
     assert not at.exception, _errors(at)
-    assert any("Palace" in s.value for s in at.subheader)
+    r = at.radio(key="fw_solver")
+    assert r.value == "openems"
+    r.set_value("palace").run()
+    assert not at.exception, _errors(at)
+    assert any("F-Solver" in e.label for e in at.expander)
     monkeypatch.setattr(feedlab, "EDITION", "")
     at = _start(AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600).run())
-    assert not any("Palace" in s.value for s in at.subheader)
+    assert not [w for w in at.radio if w.key == "fw_solver"]
