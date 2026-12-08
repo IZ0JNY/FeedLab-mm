@@ -3,7 +3,7 @@
 """Which edition is running: mm-FeedLab (normal) or mm-FeedLab Pro (TEST build, Windows, with the Palace FEM solver
 in WSL2; Ivan 8/12/2026).
 
-The Pro build writes the word "pro" in app/edition.txt (windows/build.ps1 -Edition pro); FEEDLAB_EDITION=pro does the
+The Pro build writes the word "pro" in feedlab/edition.txt (windows/build.ps1 -Edition pro); FEEDLAB_EDITION=pro does the
 same from a source checkout. Everything else in the program is the same: same settings folder, projects and output.
 The Pro test build is never published as a release without Ivan's ok.
 """
@@ -13,7 +13,7 @@ import os
 from pathlib import Path
 
 PRO_NAME = "mm-FeedLab Pro"
-_FILE = Path(__file__).resolve().parent.parent / "edition.txt"
+_FILE = Path(__file__).resolve().parent / "edition.txt"
 
 
 def _detect() -> str:

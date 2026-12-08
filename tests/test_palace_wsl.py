@@ -120,4 +120,4 @@ def test_pro_installer_next_to_mm_feedlab():
         assert s in pro, s
     assert "uninsdeletekey" not in pro                      # the shared language setting stays
     ps = (root / "windows" / "build.ps1").read_text()
-    assert '-Edition' not in ps or '"$build\\app\\edition.txt" "pro"' in ps
+    assert 'app\\feedlab\\edition.txt"), "pro")' in ps

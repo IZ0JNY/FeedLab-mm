@@ -53,7 +53,7 @@ jobs:
       - name: Pro tab in the built program
         shell: pwsh
         run: |
-          if ((Get-Content build\FeedLab-mm-Pro\app\edition.txt) -ne "pro") { throw "edition.txt missing" }
+          if ((Get-Content build\FeedLab-mm-Pro\app\feedlab\edition.txt) -ne "pro") { throw "edition.txt missing" }
           build\FeedLab-mm-Pro\python\python.exe -c "import feedlab.edition as e, feedlab.palace_wsl as p; assert e.PRO; print(e.label('x'), p.check())"
       - uses: actions/upload-artifact@v4
         with:

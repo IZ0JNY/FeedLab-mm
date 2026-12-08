@@ -59,7 +59,10 @@ Copy-Item "$root\feedlab_main.py", "$root\README.md", "$root\LICENSE" "$build\ap
 Copy-Item "$root\LICENSE" "$build\LICENSE.txt"
 Copy-Item "$root\windows\feedlab.ico" "$build\"
 Get-ChildItem -Recurse -Directory -Filter "__pycache__" "$build\app" | Remove-Item -Recurse -Force
-if ($pro) { Set-Content -Encoding ascii -NoNewline "$build\app\edition.txt" "pro" }   # feedlab.edition.PRO
+if ($pro) {                                        # feedlab.edition.PRO (file inside the program package)
+  [IO.File]::WriteAllText((Join-Path $build "app\feedlab\edition.txt"), "pro")
+  Write-Host "Edition: pro -> $build\app\feedlab\edition.txt"
+}
 
 # 4. launchers. The Python interpreters are used exactly as published by python.org, with the Python
 # Software Foundation's digital signature intact: a renamed / re-iconed copy (formerly FeedLab.exe, made with
