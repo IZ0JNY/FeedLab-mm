@@ -76,9 +76,9 @@ def test_palace_command(monkeypatch, tmp_path):
 
 
 def test_install_script_lf_and_steps():
-    s = pw.SCRIPT.read_bytes()
-    assert b"\r\n" not in s
-    txt = s.decode()
+    # a Windows checkout may turn LF into CRLF: the script is fed to bash with the CRs removed (_install_palace)
+    txt = pw.SCRIPT.read_text(encoding="utf-8").replace("\r\n", "\n")
+    assert "\r" not in txt
     for sub in pw.SUB_LABELS:
         assert f'echo "@@STEP {sub}"' in txt
     assert "/usr/local/bin/feedlab-palace" in txt and "@@DONE" in txt
