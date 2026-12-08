@@ -1,0 +1,65 @@
+name: mm-FeedLab Pro (TEST, Windows)
+
+# mm-FeedLab Pro: TEST build for Windows with the Palace FEM solver in WSL2 (Ivan 8/12/2026).
+# It only makes CI artifacts: no tag, no release. A public release needs Ivan's ok.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  pro:
+    name: Build mm-FeedLab Pro (test)
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-desktop.txt
+      - name: Tests of the Pro parts (edition, WSL2/Palace install, installer)
+        env:
+          FEEDLAB_EDITION: pro
+        run: |
+          python -m pip install -r requirements-desktop.txt pytest
+          python -m pytest -q tests/test_palace_wsl.py tests/test_windows_packaging.py
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue) -and -not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
+      - name: Version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path pyproject.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          "version=$v" >> $env:GITHUB_OUTPUT
+      - name: Build (Edition pro)
+        shell: pwsh
+        run: ./windows/build.ps1 -Version ${{ steps.ver.outputs.version }} -Edition pro
+      - name: Pro tab in the built program
+        shell: pwsh
+        run: |
+          if ((Get-Content build\FeedLab-mm-Pro\app\edition.txt) -ne "pro") { throw "edition.txt missing" }
+          build\FeedLab-mm-Pro\python\python.exe -c "import feedlab.edition as e, feedlab.palace_wsl as p; assert e.PRO; print(e.label('x'), p.check())"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mm-FeedLab-Pro-TEST-Windows-${{ steps.ver.outputs.version }}
+          path: |
+            dist/mm-FeedLab-Pro-Setup-*.exe
+            dist/mm-FeedLab-Pro-*-portable.zip
+            dist/SHA256SUMS-Pro.txt
+          retention-days: 30

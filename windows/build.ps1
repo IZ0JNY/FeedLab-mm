@@ -9,12 +9,16 @@
 #>
 param(
   [string]$Version = "",
-  [string]$PyVersion = ""
+  [string]$PyVersion = "",
+  # "pro" = mm-FeedLab Pro TEST build (Palace FEM in WSL2): own folder, files named mm-FeedLab-Pro-*, never released
+  [string]$Edition = ""
 )
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 $root  = Split-Path $PSScriptRoot -Parent
-$build = Join-Path $root "build\FeedLab-mm"
+$pro   = $Edition -eq "pro"
+$prod  = if ($pro) { "mm-FeedLab-Pro" } else { "mm-FeedLab" }      # file names
+$build = Join-Path $root ($(if ($pro) { "build\FeedLab-mm-Pro" } else { "build\FeedLab-mm" }))
 $dist  = Join-Path $root "dist"
 
 if (-not $Version) {
@@ -22,7 +26,7 @@ if (-not $Version) {
 }
 if (-not $PyVersion) { $PyVersion = (python -c "import platform; print(platform.python_version())").Trim() }
 $tag = ($PyVersion.Split(".")[0..1] -join "")
-Write-Host "mm-FeedLab $Version  -  Python $PyVersion (embedded)"
+Write-Host "$prod $Version  -  Python $PyVersion (embedded)"
 
 if (Test-Path $build) { Remove-Item -Recurse -Force $build }
 New-Item -ItemType Directory -Force $build, $dist | Out-Null
@@ -55,6 +59,7 @@ Copy-Item "$root\feedlab_main.py", "$root\README.md", "$root\LICENSE" "$build\ap
 Copy-Item "$root\LICENSE" "$build\LICENSE.txt"
 Copy-Item "$root\windows\feedlab.ico" "$build\"
 Get-ChildItem -Recurse -Directory -Filter "__pycache__" "$build\app" | Remove-Item -Recurse -Force
+if ($pro) { Set-Content -Encoding ascii -NoNewline "$build\app\edition.txt" "pro" }   # feedlab.edition.PRO
 
 # 4. launchers. The Python interpreters are used exactly as published by python.org, with the Python
 # Software Foundation's digital signature intact: a renamed / re-iconed copy (formerly FeedLab.exe, made with
@@ -75,7 +80,7 @@ Progetto: https://github.com/IZ0JNY/FeedLab-mm
 if ($LASTEXITCODE -ne 0) { throw "self-test failed" }
 
 # 6. portable zip
-$portable = Join-Path $dist "mm-FeedLab-$Version-portable.zip"
+$portable = Join-Path $dist "$prod-$Version-portable.zip"
 if (Test-Path $portable) { Remove-Item $portable }
 Compress-Archive -Path $build -DestinationPath $portable -CompressionLevel Optimal
 
@@ -86,13 +91,19 @@ if (-not $iscc) {
                    "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe")) { if (Test-Path $p) { $iscc = $p } }
 }
 if ($iscc) {
-  & $iscc "/DMyAppVersion=$Version" "$root\windows\feedlab.iss"
+  $iss = "$root\windows\feedlab.iss"
+  if ($pro) {                                     # same installer, Pro AppId/folder/names (windows\pro_iss.py)
+    python "$root\windows\pro_iss.py"
+    if ($LASTEXITCODE -ne 0) { throw "pro_iss.py failed" }
+    $iss = "$root\windows\feedlab-pro.gen.iss"
+  }
+  & $iscc "/DMyAppVersion=$Version" $iss
   if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
 } else {
   Write-Warning "Inno Setup non trovato: creato solo lo zip portatile."
 }
 # 8. SHA-256 checksums of what is published (users can check the download: Get-FileHash <file>)
-$sums = Get-ChildItem $dist -File | Where-Object { $_.Name -like "mm-FeedLab-*" } | ForEach-Object {
+$sums = Get-ChildItem $dist -File | Where-Object { $_.Name -like "$prod-*" -and ($pro -or $_.Name -notlike "mm-FeedLab-Pro-*") } | ForEach-Object {
   "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name }
-Set-Content -Encoding ascii (Join-Path $dist "SHA256SUMS.txt") $sums
+Set-Content -Encoding ascii (Join-Path $dist ($(if ($pro) { "SHA256SUMS-Pro.txt" } else { "SHA256SUMS.txt" }))) $sums
 Get-ChildItem $dist | Format-Table Name, Length

@@ -145,4 +145,49 @@ ENTRIES = [
      'Python {py} is too old for the {oe} wheels (available for Python {av}). Install Python {need} (64-bit) from python.org: mm-FeedLab finds it by itself and installs the bindings into it.'),
     ("Per Python {py} non c'è una wheel di {oe} (disponibili per Python {av}). Installa Python {need} (64 bit) da python.org: mm-FeedLab lo trova da solo e ci installa i binding.",
      'There is no {oe} wheel for Python {py} (available for Python {av}). Install Python {need} (64-bit) from python.org: mm-FeedLab finds it by itself and installs the bindings into it.'),
+    # mm-FeedLab Pro (TEST build): tab «🧮 Palace FEM», guided install of WSL2 + Palace (feedlab/app_palace.py)
+    ('🧮 Palace FEM', '🧮 Palace FEM'),
+    ('WSL2 (Linux in Windows)', 'WSL2 (Linux in Windows)'),
+    ('Ubuntu 24.04 «FeedLab-Palace»', 'Ubuntu 24.04 "FeedLab-Palace"'),
+    ('Palace (Spack)', 'Palace (Spack)'),
+    ('Prova di Palace', 'Palace test'),
+    ('Pacchetti di Ubuntu', 'Ubuntu packages'),
+    ('Spack', 'Spack'),
+    ('Compilazione di Palace (30-90 minuti)', 'Building Palace (30-90 minutes)'),
+    ('Comando feedlab-palace', 'feedlab-palace command'),
+    ('avvio', 'starting'),
+    ('Palace è installato e funzionante in WSL2.', 'Palace is installed and working in WSL2.'),
+    ('WSL2 è installato: **riavvia Windows**, poi riapri mm-FeedLab Pro e premi di nuovo «Installa Palace»: riparte da dove era.',
+     'WSL2 is installed: **restart Windows**, then open mm-FeedLab Pro again and press "Install Palace" once more: it resumes where it stopped.'),
+    ('① Installazione di Palace', '① Installing Palace'),
+    ("L'installazione guidata con WSL2 serve solo su Windows. Su Linux installa Palace con Spack (`spack install palace`) e metti il comando `palace` nel PATH.",
+     'The guided install with WSL2 is for Windows only. On Linux install Palace with Spack (`spack install palace`) and put the `palace` command on the PATH.'),
+    ('Palace è installato in WSL2', 'Palace is installed in WSL2'),
+    (' (versione {v})', ' (version {v})'),
+    ('Palace non è ancora installato su questo PC.', 'Palace is not installed on this PC yet.'),
+    ('Disinstallare Palace e WSL2', 'Uninstalling Palace and WSL2'),
+    ('Palace e la sua distribuzione Linux si tolgono con un solo comando, da PowerShell:',
+     'Palace and its Linux distribution are removed with a single command, from PowerShell:'),
+    ('Gli altri programmi e le altre distribuzioni WSL non vengono toccati.',
+     'Other programs and other WSL distributions are left untouched.'),
+    ("La procedura fa tutto da sola, un passo dopo l'altro:\n"
+     "1. **WSL2**: Windows chiede l'autorizzazione di amministratore, poi va **riavviato** "
+     "(dopo il riavvio riapri mm-FeedLab Pro e premi di nuovo il tasto: riparte da dove era);\n"
+     "2. **Ubuntu 24.04** in una distribuzione propria, «FeedLab-Palace», separata da eventuali altre;\n"
+     "3. **Palace** con Spack: da **30 a 90 minuti** e circa **10 GB** di spazio sul disco C.\n\n"
+     "Serve la virtualizzazione attiva nel BIOS/UEFI (di solito lo è già) e una connessione a Internet.",
+     "The procedure does everything by itself, one step after another:\n"
+     "1. **WSL2**: Windows asks for administrator permission, then it must be **restarted** "
+     "(after the restart open mm-FeedLab Pro again and press the button once more: it resumes where it stopped);\n"
+     "2. **Ubuntu 24.04** in a distribution of its own, \"FeedLab-Palace\", kept apart from any others;\n"
+     "3. **Palace** with Spack: **30 to 90 minutes** and about **10 GB** of space on drive C.\n\n"
+     "Virtualization must be enabled in the BIOS/UEFI (it usually is already) and an Internet connection is needed."),
+    ('⬇️ Installa Palace', '⬇️ Install Palace'),
+    ('② Simulazione con Palace', '② Simulation with Palace'),
+    ('La simulazione con Palace (geometria, mesh, calcolo e risultati) arriva dal motore comune FeedLab-core e sarà attiva in una prossima build di test di mm-FeedLab Pro.',
+     'The Palace simulation (geometry, mesh, solving and results) comes from the shared FeedLab-core engine and will be active in a coming mm-FeedLab Pro test build.'),
+    ('Prima installa Palace con la procedura qui sopra.', 'First install Palace with the procedure above.'),
+    ('**mm-FeedLab Pro — versione di test.** Palace (AWS, licenza Apache-2.0) è un solutore agli elementi finiti (FEM) nel dominio della frequenza, in alternativa a openEMS. Gira su Linux: su Windows mm-FeedLab Pro lo usa dentro WSL2, il Linux integrato in Windows.',
+     '**mm-FeedLab Pro — test version.** Palace (AWS, Apache-2.0 licence) is a finite element (FEM) solver in the frequency domain, an alternative to openEMS. It runs on Linux: on Windows mm-FeedLab Pro uses it inside WSL2, the Linux built into Windows.'),
+    ('Per simulare scegli prima frequenza, parabola e tipo di feed.', 'To simulate, first choose frequency, dish and feed type.'),
 ]

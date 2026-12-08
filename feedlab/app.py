@@ -63,6 +63,7 @@ def _orbit_patch():
 _orbit_patch()
 
 from feedlab import app_mmtol, app_openems, app_platemeas, plate_meas
+from feedlab import edition as _edition
 from feedlab_core import cad, dishes, drawing, efficiency, explore, materials, plate, geometry, modematch, noise, openems_local, openems_sim, openems_why, glossary, patterns, tolerance, reflector, wizard
 from feedlab_core.waveguide import HAM_BANDS_GHZ, wavelength_mm
 
@@ -1053,7 +1054,7 @@ _band_guard()
 
 
 with st.sidebar:
-    st.title(f"📡 mm-FeedLab {feedlab.__version__}")
+    st.title(f"📡 {_edition.label(feedlab.__version__)}")
     # program line + "for millimetre-wave bands" right under it, same block (Ivan, 2026-12-05)
     st.markdown(f'<div style="font-size:1.1rem; font-weight:600; line-height:1.35; margin:0 0 0.5rem">'
                 f'{html.escape(i18n.tr("Feed/Illuminatori Design LAB"))}<br>'
@@ -1268,8 +1269,9 @@ with st.sidebar:
 
 tabs = st.tabs(["🧭 Procedura guidata", "📐 Progetto feed", "🎛️ Laboratorio", "📈 Simulazione & S11", "🌐 Lobo 3D",
                 "🧊 Modello 3D", "🔩 Montaggio", "🔲 Piastrina WR", "📄 Disegno & STEP",
-                "🖥️ Full-wave openEMS", "📦 Output di progetto", "🧪 Misure vs simulazione", "🖨️ Anello porta LNB",
-                "ℹ️ Credits"], key="main_tabs")
+                "🖥️ Full-wave openEMS", "📦 Output di progetto", "🧪 Misure vs simulazione", "🖨️ Anello porta LNB"]
+               # mm-FeedLab Pro (TEST build, Ivan 8/12/2026): Palace FEM in WSL2, before the credits
+               + (["🧮 Palace FEM"] if _edition.PRO else []) + ["ℹ️ Credits"], key="main_tabs")
 # «🖨️ Anello porta LNB» only for the round feeds at 10 and 24 GHz (Ivan 7/12/2026: from 47 GHz up it is not
 # needed): above 30 GHz its tab button is hidden and its panel draws nothing.
 LNB_RING_TAB = 12
@@ -4065,6 +4067,11 @@ with tabs[LNB_RING_TAB], contextlib.suppress(_Skip):
                  file_base=f"anello_LNB_{_geo_r.kind}_{S.f_ghz:g}GHz".replace(".", "p"), key="lnbr",
                  feed_color=materials.color(S.get("material", "")),
                  file_name=lambda st_, d: _filenames.pick(st_, d, "lnbring"))
+
+if _edition.PRO:
+    with tabs[-2]:                                          # the install needs no design: no _need() here
+        from feedlab import app_palace as _app_palace
+        _app_palace.render(S, current_geometry)
 
 with tabs[-1]:
     from feedlab import credits as _credits
