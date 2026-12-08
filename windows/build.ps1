@@ -10,7 +10,7 @@
 param(
   [string]$Version = "",
   [string]$PyVersion = "",
-  [string]$Edition = ""          # "Pro": test edition with Palace (own name, folder and AppId, next to mm-FeedLab)
+  [string]$Edition = ""          # "PRO": test edition with Palace (own name, folder and AppId, next to mm-FeedLab)
 )
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"

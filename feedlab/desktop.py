@@ -49,7 +49,7 @@ APPS = {
                     app_id="IZ0JNY.FeedLab-mm", ico="feedlab.ico", name="mm-FeedLab", emoji="📡"),
 }
 APP = APPS["feedlab"]
-try:                                             # test edition (mm-FeedLab Pro): own title and taskbar id
+try:                                             # test edition (mm-FeedLab PRO): own title and taskbar id
     from feedlab import EDITION as _ED
 except Exception:                                # noqa: BLE001
     _ED = ""

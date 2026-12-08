@@ -2,7 +2,7 @@
 #ifndef MyAppVersion
   #define MyAppVersion "0.0.0"
 #endif
-; edition (build.ps1 -Edition Pro): its own name, folder, AppId and taskbar id, next to mm-FeedLab
+; edition (build.ps1 -Edition PRO): its own name, folder, AppId and taskbar id, next to mm-FeedLab
 #ifndef MyAppName
   #define MyAppName "mm-FeedLab"
 #endif

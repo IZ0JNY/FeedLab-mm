@@ -13,7 +13,7 @@ from pathlib import Path as _Path
 NAME = "mm-FeedLab"
 __version__ = "0.7"
 REPO = "IZ0JNY/FeedLab-mm"
-# edition of a test build (windows/build.ps1 -Edition Pro writes feedlab/EDITION): «mm-FeedLab Pro» has the Palace
+# edition of a test build (windows/build.ps1 -Edition PRO writes feedlab/EDITION): «mm-FeedLab PRO» has the Palace
 # tab (frequency-domain FEM, FeedLab-core) and installs next to mm-FeedLab; settings and Documents stay shared
 _EDF = _Path(__file__).with_name("EDITION")
 EDITION = _EDF.read_text(encoding="utf-8").strip() if _EDF.exists() else ""

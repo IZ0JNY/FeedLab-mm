@@ -1,6 +1,6 @@
-name: mm-FeedLab Pro (versione di prova con Palace)
+name: mm-FeedLab PRO (versione di prova con Palace)
 
-# Installer Windows «mm-FeedLab Pro»: si installa accanto a mm-FeedLab (altra cartella, altri collegamenti) e ha la
+# Installer Windows «mm-FeedLab PRO»: si installa accanto a mm-FeedLab (altra cartella, altri collegamenti) e ha la
 # scheda ⑥ Palace (FEM in frequenza, FeedLab-core). Solo artifact, niente release: è la versione di prova di Ivan.
 on:
   push:
@@ -39,22 +39,22 @@ jobs:
         shell: pwsh
         run: |
           $v = (Select-String -Path pyproject.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
-          ./windows/build.ps1 -Version $v -Edition Pro
-      - name: Il programma installato si chiama mm-FeedLab Pro, ha Gmsh e la maglia Palace funziona
+          ./windows/build.ps1 -Version $v -Edition PRO
+      - name: Il programma installato si chiama mm-FeedLab PRO, ha Gmsh e la maglia Palace funziona
         shell: pwsh
         env:
           PYTHONIOENCODING: utf-8
         run: |
-          $setup = Get-ChildItem dist\mm-FeedLab-Pro-Setup-*.exe | Select-Object -First 1
+          $setup = Get-ChildItem dist\mm-FeedLab-PRO-Setup-*.exe | Select-Object -First 1
           Start-Process -Wait $setup.FullName -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER"
-          $app = "$env:LOCALAPPDATA\Programs\mm-FeedLab-Pro"
-          if (-not (Test-Path "$app\python\python.exe")) { throw "mm-FeedLab Pro non installato in $app" }
+          $app = "$env:LOCALAPPDATA\Programs\mm-FeedLab-PRO"
+          if (-not (Test-Path "$app\python\python.exe")) { throw "mm-FeedLab PRO non installato in $app" }
           if (Test-Path "$env:LOCALAPPDATA\Programs\mm-FeedLab\python") { throw "ha toccato la cartella di mm-FeedLab" }
           Push-Location "$app\app"
           & "$app\python\python.exe" -c @"
           import feedlab, json, tempfile
           from feedlab_core import product, geometry, palace_sim, palace_local
-          assert feedlab.EDITION == 'Pro' and product.NAME == 'mm-FeedLab Pro', (feedlab.EDITION, product.NAME)
+          assert feedlab.EDITION == 'PRO' and product.NAME == 'mm-FeedLab PRO', (feedlab.EDITION, product.NAME)
           g = geometry.build('w2imu', 24.048, fD=0.4)
           info = palace_sim.mesh_from_geometry(g, tempfile.mkdtemp(), div_air=4, div_metal=8)
           print('maglia', info['n_tets'], 'tetraedri')
@@ -65,8 +65,8 @@ jobs:
           Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Filter "mm-FeedLab*" | Format-Table Name
       - uses: actions/upload-artifact@v4
         with:
-          name: mm-FeedLab-Pro-Windows
+          name: mm-FeedLab-PRO-Windows
           path: |
-            dist/mm-FeedLab-Pro-Setup-*.exe
-            dist/mm-FeedLab-Pro-*-portable.zip
+            dist/mm-FeedLab-PRO-Setup-*.exe
+            dist/mm-FeedLab-PRO-*-portable.zip
           retention-days: 30

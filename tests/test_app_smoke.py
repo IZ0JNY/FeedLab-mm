@@ -493,9 +493,9 @@ def test_open_example_from_the_repository(isolated, monkeypatch):
 
 
 def test_pro_edition_has_palace_tab(isolated, monkeypatch):
-    """mm-FeedLab Pro (test build, feedlab/EDITION = Pro): tab ⑥ Palace of FeedLab-core; the normal build has none."""
+    """mm-FeedLab PRO (test build, feedlab/EDITION = PRO): tab ⑥ Palace of FeedLab-core; the normal build has none."""
     import feedlab
-    monkeypatch.setattr(feedlab, "EDITION", "Pro")
+    monkeypatch.setattr(feedlab, "EDITION", "PRO")
     at = _start(AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600).run())
     assert not at.exception, _errors(at)
     assert any("Palace" in s.value for s in at.subheader)

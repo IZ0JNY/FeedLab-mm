@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def _iss() -> str:
     """feedlab.iss as Inno Setup compiles it for the normal edition: {#MyApp...} replaced by their #define defaults
-    (build.ps1 -Edition Pro passes other values on the command line)."""
+    (build.ps1 -Edition PRO passes other values on the command line)."""
     import re
     iss = (ROOT / "windows" / "feedlab.iss").read_text(encoding="utf-8-sig")
     defs = dict(re.findall(r'^\s*#define\s+(\w+)\s+"([^"]*)"', iss, re.M))

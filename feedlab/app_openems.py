@@ -925,7 +925,7 @@ def render(S, geo, polar_fig):
     openems_why.render(st)
     dish = S.dish or wizard.dish_from_prime(600, 0.6)
     names = ["① Installazione openEMS", "② Nuova analisi", "③ Simulazioni", "④ Risultati", "⑤ Space mapping"]
-    if feedlab.EDITION:                      # mm-FeedLab Pro (test): Palace, frequency-domain FEM (FeedLab-core)
+    if feedlab.EDITION:                      # mm-FeedLab PRO (test): Palace, frequency-domain FEM (FeedLab-core)
         names.append("⑥ Palace (FEM in frequenza)")
     t = st.tabs(names)
     with t[0]:
