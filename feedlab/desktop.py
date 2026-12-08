@@ -49,6 +49,13 @@ APPS = {
                     app_id="IZ0JNY.FeedLab-mm", ico="feedlab.ico", name="mm-FeedLab", emoji="📡"),
 }
 APP = APPS["feedlab"]
+try:                                             # test edition (mm-FeedLab Pro): own title and taskbar id
+    from feedlab import EDITION as _ED
+except Exception:                                # noqa: BLE001
+    _ED = ""
+if _ED:
+    APP = dict(APP, title=APP["title"].replace("mm-FeedLab", f"mm-FeedLab {_ED}", 1),
+               app_id=f"IZ0JNY.FeedLab-mm{_ED}", name=f"mm-FeedLab {_ED}")
 APP_ID = APP["app_id"]
 
 

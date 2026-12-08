@@ -9,7 +9,8 @@
 #>
 param(
   [string]$Version = "",
-  [string]$PyVersion = ""
+  [string]$PyVersion = "",
+  [string]$Edition = ""          # "Pro": test edition with Palace (own name, folder and AppId, next to mm-FeedLab)
 )
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
@@ -41,10 +42,33 @@ python -m pip install --upgrade pip
 python -m pip install --target "$build\python\Lib\site-packages" --no-warn-script-location `
   -r "$root\requirements-desktop.txt" pip setuptools
 if ($LASTEXITCODE -ne 0) { throw "pip install failed" }
+if ($Edition) {
+  # Palace (FEM in frequenza, FeedLab-core): Gmsh for the tetrahedral mesh
+  python -m pip install --target "$build\python\Lib\site-packages" --no-warn-script-location "gmsh>=4.13"
+  if ($LASTEXITCODE -ne 0) { throw "pip install gmsh failed" }
+  # the gmsh DLL is in the wheel's "data" and with --target it does not land next to gmsh.py
+  $sp = "$build\python\Lib\site-packages"
+  if (-not (Get-ChildItem "$sp" -Filter "gmsh*.dll" -ErrorAction SilentlyContinue)) {
+    $dll = Get-ChildItem -Recurse "$build\python" -Filter "gmsh*.dll" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $dll) {
+      $wd = Join-Path $env:TEMP "gmshwhl"; Remove-Item -Recurse -Force $wd -ErrorAction SilentlyContinue
+      $gv = (Get-ChildItem "$sp" -Directory -Filter "gmsh-*.dist-info" | Select-Object -First 1).Name -replace '^gmsh-(.*)\.dist-info$','$1'
+      python -m pip download --no-deps --only-binary=:all: -d $wd "gmsh==$gv"
+      if ($LASTEXITCODE -ne 0) { throw "gmsh wheel download failed" }
+      $whl = Get-ChildItem $wd -Filter "gmsh-*.whl" | Select-Object -First 1
+      Copy-Item $whl.FullName "$wd\g.zip"; Expand-Archive "$wd\g.zip" -DestinationPath "$wd\x"
+      $dll = Get-ChildItem -Recurse "$wd\x" -Filter "gmsh*.dll" | Select-Object -First 1
+    }
+    if (-not $dll) { throw "gmsh DLL not found" }
+    Copy-Item $dll.FullName "$sp\"
+    Write-Host "gmsh DLL: $($dll.Name) -> site-packages"
+  }
+}
 
 # 3. the app
 New-Item -ItemType Directory -Force "$build\app" | Out-Null
 Copy-Item -Recurse "$root\feedlab" "$build\app\feedlab"
+if ($Edition) { Set-Content -Encoding ascii "$build\app\feedlab\EDITION" $Edition }
 # the engine shared by the FeedLab programs (git submodule core/), next to the program package
 Copy-Item -Recurse "$root\core\feedlab_core" "$build\app\feedlab_core"
 Copy-Item -Recurse "$root\.streamlit" "$build\app\.streamlit"
@@ -75,7 +99,8 @@ Progetto: https://github.com/IZ0JNY/FeedLab-mm
 if ($LASTEXITCODE -ne 0) { throw "self-test failed" }
 
 # 6. portable zip
-$portable = Join-Path $dist "mm-FeedLab-$Version-portable.zip"
+$appdir = if ($Edition) { "mm-FeedLab-$Edition" } else { "mm-FeedLab" }
+$portable = Join-Path $dist "$appdir-$Version-portable.zip"
 if (Test-Path $portable) { Remove-Item $portable }
 Compress-Archive -Path $build -DestinationPath $portable -CompressionLevel Optimal
 
@@ -86,7 +111,13 @@ if (-not $iscc) {
                    "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe")) { if (Test-Path $p) { $iscc = $p } }
 }
 if ($iscc) {
-  & $iscc "/DMyAppVersion=$Version" "$root\windows\feedlab.iss"
+  if ($Edition) {
+    & $iscc "/DMyAppVersion=$Version" "/DMyAppName=mm-FeedLab $Edition" "/DMyAppDir=$appdir" `
+      "/DMyAppIdGuid=5E2B7C91-3D4A-4F6B-8A1E-9C0D2F3B4A5C" "/DMyAppUserModelID=IZ0JNY.FeedLab-mm$Edition" `
+      "$root\windows\feedlab.iss"
+  } else {
+    & $iscc "/DMyAppVersion=$Version" "$root\windows\feedlab.iss"
+  }
   if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
 } else {
   Write-Warning "Inno Setup non trovato: creato solo lo zip portatile."

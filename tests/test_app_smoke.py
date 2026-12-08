@@ -490,3 +490,15 @@ def test_open_example_from_the_repository(isolated, monkeypatch):
     assert not at.exception, _errors(at)
     assert abs(at.session_state["f_ghz"] - 241.92) < 1e-6 and at.session_state["feed_kind"] == "w2imu"
     assert any("Progetto di Ivan IZ0JNY" in c.value for c in at.caption)
+
+
+def test_pro_edition_has_palace_tab(isolated, monkeypatch):
+    """mm-FeedLab Pro (test build, feedlab/EDITION = Pro): tab ⑥ Palace of FeedLab-core; the normal build has none."""
+    import feedlab
+    monkeypatch.setattr(feedlab, "EDITION", "Pro")
+    at = _start(AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600).run())
+    assert not at.exception, _errors(at)
+    assert any("Palace" in s.value for s in at.subheader)
+    monkeypatch.setattr(feedlab, "EDITION", "")
+    at = _start(AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600).run())
+    assert not any("Palace" in s.value for s in at.subheader)

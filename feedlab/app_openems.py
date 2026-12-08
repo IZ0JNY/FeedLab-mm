@@ -924,7 +924,10 @@ def render(S, geo, polar_fig):
     openems_why.render_header(st, "Deep analysis full-wave con openEMS (opzionale)")
     openems_why.render(st)
     dish = S.dish or wizard.dish_from_prime(600, 0.6)
-    t = st.tabs(["① Installazione openEMS", "② Nuova analisi", "③ Simulazioni", "④ Risultati", "⑤ Space mapping"])
+    names = ["① Installazione openEMS", "② Nuova analisi", "③ Simulazioni", "④ Risultati", "⑤ Space mapping"]
+    if feedlab.EDITION:                      # mm-FeedLab Pro (test): Palace, frequency-domain FEM (FeedLab-core)
+        names.append("⑥ Palace (FEM in frequenza)")
+    t = st.tabs(names)
     with t[0]:
         _install_section(S)
     with t[1]:
@@ -935,6 +938,10 @@ def render(S, geo, polar_fig):
         _results_section(S, geo, dish, polar_fig)
     with t[4]:
         _spacemap_section(S, geo, dish)
+    if feedlab.EDITION:
+        with t[5]:
+            from feedlab_core import app_palace
+            app_palace.render(S, geo)
 
 
 # ================================================================== 5. space mapping

@@ -13,6 +13,11 @@ from pathlib import Path as _Path
 NAME = "mm-FeedLab"
 __version__ = "0.7"
 REPO = "IZ0JNY/FeedLab-mm"
+# edition of a test build (windows/build.ps1 -Edition Pro writes feedlab/EDITION): «mm-FeedLab Pro» has the Palace
+# tab (frequency-domain FEM, FeedLab-core) and installs next to mm-FeedLab; settings and Documents stay shared
+_EDF = _Path(__file__).with_name("EDITION")
+EDITION = _EDF.read_text(encoding="utf-8").strip() if _EDF.exists() else ""
+DISPLAY_NAME = f"{NAME} {EDITION}" if EDITION else NAME
 F_MIN_GHZ, F_MAX_GHZ = 8.0, 260.0           # 24 to 241 GHz, plus 10 GHz until FeedLab cm 1.0 (Ivan 2026-12-05)
 
 try:                                          # installed program: feedlab_core next to feedlab
@@ -24,7 +29,7 @@ except ImportError:                           # source checkout: the core/ submo
     _sys.path.insert(0, str(_sub))
     import feedlab_core as _core
 
-_core.product.configure(name=NAME, version=__version__, dirname=NAME, repo=REPO,
+_core.product.configure(name=DISPLAY_NAME, version=__version__, dirname=NAME, repo=REPO,
                         f_min_ghz=F_MIN_GHZ, f_max_ghz=F_MAX_GHZ,
                         manuals={"it": f"{NAME}_Manuale_IT.pdf", "en": f"{NAME}_User_Manual_EN.pdf"})
 from feedlab import texts as _texts  # noqa: E402

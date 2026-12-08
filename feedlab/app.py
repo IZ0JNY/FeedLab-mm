@@ -77,7 +77,7 @@ def _fragment(fn):
 if "lang" not in S:
     S.lang = i18n.default_lang()
 i18n.set_lang(S.lang)
-st.set_page_config(page_title="mm-FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde", page_icon=str(Path(feedlab.__file__).with_name("icon.png")) if Path(feedlab.__file__).with_name("icon.png").exists() else "📡", layout="wide")
+st.set_page_config(page_title=f"{feedlab.DISPLAY_NAME} — Laboratorio di Progettazione di feed/illuminatori a microonde", page_icon=str(Path(feedlab.__file__).with_name("icon.png")) if Path(feedlab.__file__).with_name("icon.png").exists() else "📡", layout="wide")
 from feedlab import beta as _beta
 _bst = _beta.status()
 if _bst["expiry"]:                                 # 30-day test builds only (off since 0.4.15)
@@ -1053,7 +1053,7 @@ _band_guard()
 
 
 with st.sidebar:
-    st.title(f"📡 mm-FeedLab {feedlab.__version__}")
+    st.title(f"📡 {feedlab.DISPLAY_NAME} {feedlab.__version__}")
     # program line + "for millimetre-wave bands" right under it, same block (Ivan, 2026-12-05)
     st.markdown(f'<div style="font-size:1.1rem; font-weight:600; line-height:1.35; margin:0 0 0.5rem">'
                 f'{html.escape(i18n.tr("Feed/Illuminatori Design LAB"))}<br>'
