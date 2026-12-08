@@ -1,8 +1,8 @@
 """Plate and feed as ONE system at 100 cells/λ: the same job FeedLab runs for «Plate optimised with the feed»
 (feedlab_core.plate_opt driver: WR | plate | feed in openEMS, Newton/Broyden on aperture a and thickness t until the
 total S11 at f0 is below −40 dB). Run 1 is the standard plate (formula), the last the optimised one.
-Usage (from fdtd/RUN.txt):  verify_plate_joint.py skobelev:10.368:WR-90[:STEPS] [CPL] [SYM] [BUDGET_H] [FEED_FD]
-FEED_FD: f/D the feed is designed for (under-illumination, e.g. 0.75 on a f/D 0.6 dish); efficiency always on f/D 0.6
+Usage (from fdtd/RUN.txt):  verify_plate_joint.py skobelev:10.368:WR-90[:STEPS] [CPL] [SYM] [BUDGET_H] [FEED_FD] [NECK_MM]
+FEED_FD: f/D the feed is designed for (under-illumination, e.g. 0.75 on a f/D 0.6 dish); efficiency always on f/D 0.6; NECK_MM: length of the input circular guide (neck)
 -> fdtd/results/plate_joint_<kind>_<f>_<CPL>cpl[_<STEPS>st].json (STEPS 2 or 3: stepped transformer, zero S11 at
 STEPS frequencies over f0 ± 2 %) (every run: a, t, S11 sweep ±3 %, efficiency on f/D 0.6)
 Long jobs (mm bands): no new run starts after BUDGET_H hours (default 5, the CI job stops at 6); the runs made so far
@@ -28,13 +28,14 @@ CPL = int(sys.argv[2]) if len(sys.argv) > 2 else 100
 SYM = int(sys.argv[3]) if len(sys.argv) > 3 else 4
 BUDGET_H = float(sys.argv[4]) if len(sys.argv) > 4 else 5.0
 FEED_FD = float(sys.argv[5]) if len(sys.argv) > 5 else FD
-geo = geometry.build(kind, f0, fD=FEED_FD)
+NECK = float(sys.argv[6]) if len(sys.argv) > 6 else None
+geo = geometry.build(kind, f0, fD=FEED_FD, **({"input_length": NECK} if NECK else {}))
 std = plate.design_plate(f0, wg, 2 * geo.r_input, "V", steps=STEPS)
 pl = openems_sim.plate_payload(std)
 cfg = openems_sim.DeepConfig(f_lo=0.97 * f0, f_hi=1.03 * f0, cells_per_lambda=CPL, symmetry=SYM, sphere=False,
                              ff_freqs=[f0], n_freq=61, plate=pl, label="plate+feed")
 print("estimate per run", openems_sim.mesh_estimate(geo, cfg), flush=True)
-SUF = (f"_{STEPS}st" if STEPS > 1 else "") + (f"_fd{FEED_FD:g}" if FEED_FD != FD else "")
+SUF = (f"_{STEPS}st" if STEPS > 1 else "") + (f"_fd{FEED_FD:g}" if FEED_FD != FD else "") + (f"_neck{NECK:g}" if NECK else "")
 jd = HERE / "runs" / f"joint_{kind}_{f0:g}_{CPL}cpl{SUF}"
 jd.mkdir(parents=True, exist_ok=True)
 p = HERE / "results" / f"plate_joint_{kind}_{f0:g}_{CPL}cpl{SUF}.json"
