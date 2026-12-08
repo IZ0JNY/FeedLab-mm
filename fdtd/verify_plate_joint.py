@@ -1,7 +1,8 @@
 """Plate and feed as ONE system at 100 cells/λ: the same job FeedLab runs for «Plate optimised with the feed»
 (feedlab_core.plate_opt driver: WR | plate | feed in openEMS, Newton/Broyden on aperture a and thickness t until the
 total S11 at f0 is below −40 dB). Run 1 is the standard plate (formula), the last the optimised one.
-Usage (from fdtd/RUN.txt):  verify_plate_joint.py skobelev:10.368:WR-90[:STEPS] [CPL] [SYM] [BUDGET_H]
+Usage (from fdtd/RUN.txt):  verify_plate_joint.py skobelev:10.368:WR-90[:STEPS] [CPL] [SYM] [BUDGET_H] [FEED_FD]
+FEED_FD: f/D the feed is designed for (under-illumination, e.g. 0.75 on a f/D 0.6 dish); efficiency always on f/D 0.6
 -> fdtd/results/plate_joint_<kind>_<f>_<CPL>cpl[_<STEPS>st].json (STEPS 2 or 3: stepped transformer, zero S11 at
 STEPS frequencies over f0 ± 2 %) (every run: a, t, S11 sweep ±3 %, efficiency on f/D 0.6)
 Long jobs (mm bands): no new run starts after BUDGET_H hours (default 5, the CI job stops at 6); the runs made so far
@@ -26,13 +27,14 @@ STEPS = int(_st[0]) if _st else 1
 CPL = int(sys.argv[2]) if len(sys.argv) > 2 else 100
 SYM = int(sys.argv[3]) if len(sys.argv) > 3 else 4
 BUDGET_H = float(sys.argv[4]) if len(sys.argv) > 4 else 5.0
-geo = geometry.build(kind, f0, fD=FD)
+FEED_FD = float(sys.argv[5]) if len(sys.argv) > 5 else FD
+geo = geometry.build(kind, f0, fD=FEED_FD)
 std = plate.design_plate(f0, wg, 2 * geo.r_input, "V", steps=STEPS)
 pl = openems_sim.plate_payload(std)
 cfg = openems_sim.DeepConfig(f_lo=0.97 * f0, f_hi=1.03 * f0, cells_per_lambda=CPL, symmetry=SYM, sphere=False,
                              ff_freqs=[f0], n_freq=61, plate=pl, label="plate+feed")
 print("estimate per run", openems_sim.mesh_estimate(geo, cfg), flush=True)
-SUF = f"_{STEPS}st" if STEPS > 1 else ""
+SUF = (f"_{STEPS}st" if STEPS > 1 else "") + (f"_fd{FEED_FD:g}" if FEED_FD != FD else "")
 jd = HERE / "runs" / f"joint_{kind}_{f0:g}_{CPL}cpl{SUF}"
 jd.mkdir(parents=True, exist_ok=True)
 p = HERE / "results" / f"plate_joint_{kind}_{f0:g}_{CPL}cpl{SUF}.json"
@@ -71,7 +73,7 @@ for r in res["runs"]:
                      s11_max_2pct_db=float(s11[np.abs(fq / f0 - 1) <= 0.02].max()),
                      eta=float(e.total), Dmax_dbi=float(d["Dmax_dbi"])))
 hours = old.get("hours", 0.0) + (time.time() - t0) / 3600
-out = dict(kind=kind, f0_ghz=f0, wg=wg, cells_per_lambda=CPL, symmetry=SYM, hours=hours,
+out = dict(kind=kind, f0_ghz=f0, wg=wg, feed_fd=FEED_FD, dish_fd=FD, cells_per_lambda=CPL, symmetry=SYM, hours=hours,
            fine_zone=openems_sim.fine_zone_of(cfg, f0), mesh=openems_sim.mesh_estimate(geo, cfg),
            standard=dict(a=std.a, thickness=std.thickness, b=std.b, corner_r=std.corner_r, circ_diam=std.circ_diam,
                          steps=STEPS, build=std.build, sections=std.sections),
