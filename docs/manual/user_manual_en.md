@@ -55,6 +55,12 @@ mm-FeedLab {VERSION} adds:
 
 | New | Where | Section |
 |---|---|---|
+| **🖨️ LNB holder ring**: a 3D-printed ring that opens (two halves with screws) and closes around the neck of the feed, so the feed is clamped in the dish's LNB holder like an ordinary LNB; you set the outer diameter and the height and download STEP and STL; it also explains which material to use (PETG recommended). Round feeds at 10 and 24 GHz only | 🖨️ LNB holder ring | §13.7 |
+
+#### New in 0.6
+
+| New | Where | Section |
+|---|---|---|
 | **Complete export for CST and FEKO**: CST macro with the WR waveguide and flange, λ/4 plate, feed and TE10 port at the bottom; in the ZIP the assembly in one STEP file, one STL file per part (for FEKO) and the port coordinates; the dish is added only if you choose it | 📄 Drawing & STEP | §15.2 |
 | **Queue of openEMS simulations**: queue several variants with **➕ Add to queue**, start them now or at a chosen time (at night, for example), they run one after the other and at the end **📊 Compare the results** sets them side by side | 🖥️ Full-wave openEMS | §16.3, §16.4 |
 | **Name and callsign** asked at the first start and printed under **Designed by** on drawings, reports, DXF and project files | sidebar | §4.7 |
@@ -305,10 +311,11 @@ This chapter lists **every function** of mm-FeedLab, tab by tab. Each entry poin
 - **④ Results**: S11, patterns, efficiency, gain, G/T, phase centre, comparison between simulations, convergence check, HTML report, upload of a `results.json` from another PC.
 - **⑤ Space mapping**: openEMS corrects the fast model until the full-wave result stops improving.
 
-### 3.8 📦 Project outputs · 🧪 Measurements vs simulation · ℹ️ Credits (§17–§19)
+### 3.8 📦 Project outputs · 🧪 Measurements vs simulation · 🖨️ LNB holder ring · ℹ️ Credits (§17–§19, §13.7)
 
 - Eleven **documents** to choose from (PDF, CSV, JSON, STEP/STL, scripts; the plate as PDF + STEP) and five **CNC files** (DXF and G-code for lathe and mill, tools and tolerances sheet), a **ZIP** with everything, automatic copy to the **output folder** with **📂 Open the folder**, **📂 Open a project file**, **🌐 Projects from the public repository**, **📊 Compare projects**.
 - Measured **① S11 / VSWR** (Touchstone or CSV) with cable correction; measured **② Radiation pattern**; **③ Sun and cold sky** (antenna temperature and efficiency from the measurement); **④ Pattern from CST / HFSS / GRASP**; practical measurement guide; measurements saved in the project.
+- **🖨️ LNB holder ring** (round feeds at 10 and 24 GHz): a 3D-printed ring that opens, to clamp the feed in the LNB holder, STEP and STL, choice of material (§13.7).
 - **Credits**: author, GPL v3 licence, contributors, technical sources, dish data, libraries.
 
 ## 4. Installation, start-up and updates
@@ -353,7 +360,7 @@ The calculation engine is in the `core/` submodule (FeedLab-core): if you cloned
 
 ### 4.4 Versions
 
-**mm-FeedLab 0.6** is the third version of mm-FeedLab (after 0.4 and 0.5). It does not expire and has no usage limits; it is free software under the GPL v3 licence. The version number is at the top of the sidebar and in the ℹ️ Credits tab; quote it when you report a problem.
+**mm-FeedLab 0.7** is the fourth version of mm-FeedLab (after 0.4, 0.5 and 0.6). It does not expire and has no usage limits; it is free software under the GPL v3 licence. The version number is at the top of the sidebar and in the ℹ️ Credits tab; quote it when you report a problem.
 
 ### 4.5 New versions
 
@@ -1019,6 +1026,23 @@ The box is at the bottom of the **📦 Project outputs** tab, below the document
 With tight tolerances (±0.02 mm or less) mm-FeedLab reminds you to write them in the request and check that the quote confirms them; silver or gold plating is estimated separately. There is no estimate for 3D-printed parts: choose a metal in the sidebar.
 
 **📦 Prepare the package (STEP + PDF)** builds a ZIP with the STEP files of feed and plate for the whole machining and the two PDFs for the tapped holes; then **⬇️ Download the package (ZIP)**. If you change the design, prepare the package again. The **🌍 Online CNC workshops** box lists online services, grouped by region, where you upload the files and the price appears on the website. mm-FeedLab sends no file and has no business agreement with these services.
+
+### 13.7 🖨️ LNB holder ring (round feeds at 10 and 24 GHz)
+
+The **🖨️ LNB holder ring** tab (before ℹ️ Credits) draws a 3D-printed adapter ring that closes around the neck of the feed, so the feed is clamped in the dish's LNB holder like an ordinary LNB. The tab is there only at **10 and 24 GHz**: from 47 GHz up it is hidden. It works with feeds that have a round neck; with rectangular or diagonal horns it says that a round neck is needed.
+
+![The 🖨️ LNB holder ring tab with outer diameter, height and closing screws]({IMG}/s54_lnb_ring.jpg)
+
+- At the top mm-FeedLab shows the **neck diameter** and the longest free stretch (away from the connectors).
+- **Outer diameter of the ring (mm)**: the collar of the LNB holder, **40 mm** on satellite (Ku) dishes; measure it with a caliper if yours is different. **Height of the ring (mm)**: how long the collar is along the feed, usually 20–30 mm (default 25 mm). The **inner diameter** is the feed neck and is not set.
+- The ring **opens**: two halves that close on the neck with **2 socket head screws** (ISO 4762) and **2 nuts** (ISO 4032), one on each side; a gap is left between the halves, and tightening the screws clamps the ring on the neck. If the wall is too thin for the nut, the screw is driven straight into the plastic; if it is too thin for screws, the two halves are plain and the LNB holder's clamp holds them closed.
+- If the free neck is shorter than the ring, mm-FeedLab says **how many mm longer to make the neck** of the feed (input guide, 📐 Feed design tab).
+- The **3D** shows the ring on the neck, also open (**Show the ring open**). On the dish you slide it along the neck until the feed's phase centre is at the focus.
+
+![The ring on the feed neck in 3D]({IMG}/s55_lnb_ring_3d.jpg)
+
+- **🧊 Make STEP** (the two halves closed, for CAD) and **🖨️ Make STL** (the two halves lying flat on the bed, ready for the slicer, no supports), then **Download .stp** / **Download .stl**.
+- The **🧵 Which material: PETG, ABS or PLA?** box explains the choice: for a ring outdoors, in the sun, **PETG** is recommended.
 
 ## 14. 🔲 WR plate
 

@@ -42,7 +42,8 @@ IT = {
     "cut_up": "File del lobo (CST .txt, HFSS .csv/.ffd, GRASP .cut)", "credits_btn": "ℹ️ Credits", "opendir": "📂 Apri la cartella", "dlall": "⬇️ Scarica tutto (ZIP)",
     "tabs": ["🧭 Procedura guidata", "📐 Progetto feed", "🎛️ Laboratorio", "📈 Simulazione & S11", "🌐 Lobo 3D",
              "🧊 Modello 3D", "🔩 Montaggio", "🔲 Piastrina WR", "📄 Disegno & STEP",
-             "🖥️ Full-wave openEMS", "📦 Output di progetto", "🧪 Misure vs simulazione", "ℹ️ Credits"],
+             "🖥️ Full-wave openEMS", "📦 Output di progetto", "🧪 Misure vs simulazione",
+             "🖨️ Anello porta LNB", "ℹ️ Credits"],
 }
 
 

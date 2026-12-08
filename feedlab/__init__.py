@@ -11,7 +11,7 @@ import sys as _sys
 from pathlib import Path as _Path
 
 NAME = "mm-FeedLab"
-__version__ = "0.6"
+__version__ = "0.7"
 REPO = "IZ0JNY/FeedLab-mm"
 F_MIN_GHZ, F_MAX_GHZ = 8.0, 260.0           # 24 to 241 GHz, plus 10 GHz until FeedLab cm 1.0 (Ivan 2026-12-05)
 

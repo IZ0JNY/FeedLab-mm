@@ -55,6 +55,12 @@ mm-FeedLab {VERSION} aggiunge:
 
 | Novità | Dove | Paragrafo |
 |---|---|---|
+| **🖨️ Anello porta LNB**: anello apribile stampato in 3D (due metà con viti) che si chiude attorno al collo del feed, così il feed si fissa nel porta LNB della parabola come un normale LNB; imposti diametro esterno e altezza e scarichi STEP e STL; spiega anche quale materiale usare (PETG consigliato). Solo feed tondi a 10 e 24 GHz | 🖨️ Anello porta LNB | §13.7 |
+
+#### Novità della 0.6
+
+| Novità | Dove | Paragrafo |
+|---|---|---|
 | **Export completo per CST e FEKO**: macro CST con guida WR e flangia, piastrina λ/4, feed e porta TE10 sul fondo; nello ZIP l'assieme in un file STEP, un file STL per ogni pezzo (per FEKO) e le coordinate della porta; la parabola si aggiunge solo se la scegli | 📄 Disegno & STEP | §15.2 |
 | **Coda di simulazioni openEMS**: metti in coda più varianti con **➕ Aggiungi alla coda**, le avvii subito o a un'ora scelta (per esempio di notte), girano una dopo l'altra e alla fine **📊 Confronta i risultati** le mette a confronto | 🖥️ Full-wave openEMS | §16.3, §16.4 |
 | **Nome e nominativo** chiesti al primo avvio e stampati alla voce **Progettato da** di disegni, report, DXF e file di progetto | barra laterale | §4.7 |
@@ -305,10 +311,11 @@ Questo capitolo elenca **ogni funzione** di mm-FeedLab, scheda per scheda. Ogni 
 - **④ Risultati**: S11, lobi, efficienza, guadagno, G/T, centro di fase, confronto fra simulazioni, verifica della convergenza, report HTML, caricamento di un `results.json` da un altro PC.
 - **⑤ Space mapping**: openEMS corregge il modello rapido finché il risultato full-wave smette di migliorare.
 
-### 3.8 📦 Output di progetto · 🧪 Misure vs simulazione · ℹ️ Credits (§17–§19)
+### 3.8 📦 Output di progetto · 🧪 Misure vs simulazione · 🖨️ Anello porta LNB · ℹ️ Credits (§17–§19, §13.7)
 
 - Undici **documenti** a scelta (PDF, CSV, JSON, STEP/STL, script; la piastrina con PDF + STEP) e cinque **file per la CNC** (DXF e G-code per tornio e fresa, scheda utensili e tolleranze), **ZIP** con tutto, copia automatica nella **cartella output** con **📂 Apri la cartella**, **📂 Apri un file di progetto**, **🌐 Progetti dal repository pubblico**, **📊 Confronta progetti**.
 - **① S11 / ROS** misurato (Touchstone o CSV) con correzione del cavo; **② Diagramma di radiazione** misurato; **③ Sole e cielo freddo** (T antenna ed efficienza dalla misura); **④ Lobo da CST / HFSS / GRASP**; guida pratica alle misure; misure salvate nel progetto.
+- **🖨️ Anello porta LNB** (feed tondi a 10 e 24 GHz): anello apribile stampato in 3D per fissare il feed nel porta LNB, STEP e STL, scelta del materiale (§13.7).
 - **Credits**: autore, licenza GPL v3, contributori, fonti tecniche, dati delle parabole, librerie.
 
 ## 4. Installazione, avvio e aggiornamenti
@@ -353,7 +360,7 @@ Il motore di calcolo è nel sottomodulo `core/` (FeedLab-core): se hai clonato s
 
 ### 4.4 Versioni
 
-**mm-FeedLab 0.6** è la terza versione di mm-FeedLab (dopo la 0.4 e la 0.5). Non scade e non ha limiti d'uso, è software libero con licenza GPL v3. Il numero di versione è in testa alla barra laterale e nella scheda ℹ️ Credits; citalo quando segnali un problema.
+**mm-FeedLab 0.7** è la quarta versione di mm-FeedLab (dopo la 0.4, la 0.5 e la 0.6). Non scade e non ha limiti d'uso, è software libero con licenza GPL v3. Il numero di versione è in testa alla barra laterale e nella scheda ℹ️ Credits; citalo quando segnali un problema.
 
 ### 4.5 Nuove versioni
 
@@ -1019,6 +1026,23 @@ Il riquadro è in fondo alla scheda **📦 Output di progetto**, sotto i documen
 Con tolleranze strette (±0.02 mm o meno) mm-FeedLab ricorda di scriverle nella richiesta e di controllare che il preventivo le confermi; argentatura o doratura sono stimate a parte. Per i pezzi stampati in 3D non c'è stima: scegli un metallo nella barra laterale.
 
 **📦 Prepara il pacchetto (STEP + PDF)** crea uno ZIP con gli STEP di feed e piastrina per tutta la lavorazione e i due PDF per i fori filettati; poi **⬇️ Scarica il pacchetto (ZIP)**. Se cambi il progetto, il pacchetto va preparato di nuovo. Il riquadro **🌍 Officine CNC online** elenca servizi online, divisi per zona, dove carichi i file e il prezzo compare sul sito. mm-FeedLab non invia nessun file e non ha accordi commerciali con questi servizi.
+
+### 13.7 🖨️ Anello porta LNB (feed tondi a 10 e 24 GHz)
+
+La scheda **🖨️ Anello porta LNB** (prima di ℹ️ Credits) disegna un anello adattatore stampato in 3D che si chiude attorno al collo del feed, così il feed si fissa nel porta LNB della parabola come un normale LNB. La scheda c'è solo a **10 e 24 GHz**: da 47 GHz in su è nascosta. Funziona con i feed a collo tondo; con le trombe rettangolari o diagonali dice che serve un collo tondo.
+
+![La scheda 🖨️ Anello porta LNB con diametro esterno, altezza e viti di chiusura]({IMG}/s54_lnb_ring.jpg)
+
+- In alto mm-FeedLab mostra il **diametro del collo** e il tratto libero più lungo (lontano dai connettori).
+- **Diametro esterno dell'anello (mm)**: quello del collare del porta LNB, **40 mm** nelle parabole satellitari (Ku); misuralo col calibro se il tuo è diverso. **Altezza dell'anello (mm)**: quanto è lungo il collare lungo il feed, di solito 20–30 mm (default 25 mm). Il **diametro interno** è il collo del feed e non si imposta.
+- L'anello è **apribile**: due metà che si chiudono sul collo con **2 viti a brugola** (ISO 4762) e **2 dadi** (ISO 4032), una per lato; tra le metà resta una fessura, e stringendo le viti l'anello serra il collo. Se la parete è sottile per il dado, la vite si avvita direttamente nella plastica; se è troppo sottile per le viti, le due metà sono lisce e le tiene chiuse il morsetto del porta LNB.
+- Se il collo libero è più corto dell'anello, mm-FeedLab dice **di quanti mm allungare il collo** del feed (guida d'ingresso, scheda 📐 Progetto feed).
+- Il **3D** mostra l'anello sul collo, anche aperto (**Mostra l'anello aperto**). Sulla parabola lo fai scorrere lungo il collo finché il centro di fase del feed è nel fuoco.
+
+![L'anello sul collo del feed in 3D]({IMG}/s55_lnb_ring_3d.jpg)
+
+- **🧊 Genera STEP** (le due metà chiuse, per il CAD) e **🖨️ Genera STL** (le due metà distese sul piatto, pronte per lo slicer, senza supporti), poi **Scarica .stp** / **Scarica .stl**.
+- Il riquadro **🧵 Quale materiale: PETG, ABS o PLA?** spiega la scelta: per un anello all'aperto, al sole, si consiglia il **PETG**.
 
 ## 14. 🔲 Piastrina WR
 
