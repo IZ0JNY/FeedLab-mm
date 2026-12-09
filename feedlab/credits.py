@@ -21,6 +21,7 @@ CONTRIBUTORS: list[tuple[str, str]] = [
     ("Luis CT1DMK", "feedback e prove di FeedLab (0.4.32)"),
     ("Barry VE4MA", "feedback sulla 0.4.34: sezione a quarto della tromba diagonale, nota OE2IGL sulle parabole "
                     "prime focus, flangia WR-22 rotonda nel modello 3D (0.4.35)"),
+    ("Bill KB2SA", "modello feed + parabola insieme, G/T in funzione dell'elevazione, codice ANTC e tabelle"),
     ("Rainer DF5MO",
      "collaudo dell'export per CST e FEKO e della piastrina λ/4"),
     ("Zdenek OK1DFC", "feedback sulle meccaniche dei feed"),
