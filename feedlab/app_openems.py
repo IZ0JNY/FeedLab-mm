@@ -20,6 +20,7 @@ import feedlab
 from feedlab import diagnostics as _diag
 from feedlab_core import i18n
 from feedlab_core import deep_analysis, explore, geometry, materials, openems_local, openems_sim, openems_why, spacemap, wizard
+from feedlab_core import openems_stop
 from feedlab_core.waveguide import wavelength_mm
 
 st = i18n.wrap(_st)
@@ -93,6 +94,14 @@ def _env_state(S, refresh=False):
             env["own_support"] = openems_local.python_support(info, inst)
             if not env["own_support"]["ok"]:
                 env["others"] = [p for p in openems_local.supported_pythons(inst) if p != own]
+            elif not S.get("oems_auto_bind_tried"):
+                # every new version of mm-FeedLab comes with a fresh Python: the openEMS bindings pip-installed into
+                # the old one are gone. When openEMS is there and its wheels fit, put them back by themselves, once
+                # per session, without asking (Ivan 2026-12-09); otherwise the usual notice and button stay
+                S["oems_auto_bind_tried"] = True
+                with st.spinner(i18n.tr("Collego openEMS a mm-FeedLab (binding Python, una volta dopo ogni "
+                                        "aggiornamento)...")):
+                    env["py"] = openems_local.auto_bindings(own, inst)
         S["oems_env"] = env
     return S["oems_env"]
 
@@ -377,6 +386,7 @@ def _plate_joint_option(S, f0) -> dict:
 
 def _new_section(S, geo, dish):
     env = _env_state(S)
+    _stop_bar("oems_stop_new")
     if isinstance(geo, geometry.RectHornGeometry):
         st.warning("L'analisi full-wave automatica copre i feed a simmetria di rotazione (non le trombe rettangolari e diagonali).")
         return
@@ -557,6 +567,12 @@ def _new_section(S, geo, dish):
                 st.code(pv["log"][-6000:] or "…")
 
 
+@_auto("3s")
+def _stop_bar(key):
+    """What openEMS is doing and a well visible ⏹️ Ferma (with confirmation), refreshed by itself (core)."""
+    openems_stop.render_bar(_st, key=key)
+
+
 # ================================================================== 3. jobs
 def _queue_section(S):
     """The queue of variants: built from ② Nuova analisi with ➕ Aggiungi alla coda, started now or at a set time
@@ -620,9 +636,8 @@ def _queue_section(S):
             head += " · " + time.strftime(i18n.tr("parte alle %H:%M"), time.localtime(q["start_at"]))
         c[0].markdown(head)
         if q["active"]:
-            if c[2].button("⏹️ Ferma la coda", key="qstop" + q["id"]):
-                openems_local.stop_queue(q["id"])
-                st.rerun()
+            openems_stop.stop_button(c[2], "qstop" + q["id"], lambda qid=q["id"]: openems_local.stop_queue(qid),
+                                     what="queue", state=_st.session_state)
         if len(q["done"]) >= 2 and c[1].button("📊 Confronta i risultati", key="qcmp" + q["id"],
                                                 help="Apre in ④ Risultati il confronto di tutte le varianti "
                                                      "completate della coda"):
@@ -633,6 +648,7 @@ def _queue_section(S):
 def _jobs_section(S):
     if st.button("🔄 Aggiorna lo stato", key="oems_jobs_refresh"):
         st.rerun()
+    _stop_bar("oems_stop_jobs")
     _queue_section(S)
     jobs = [j for j in openems_local.list_jobs() if j["state"] != "pending"]
     if any(j["state"] in ("running", "queued") for j in jobs):
@@ -673,9 +689,10 @@ def _jobs_list(jobs):
                 st.rerun()
         elif j["state"] == "error":
             c[2].markdown(f"<small>{j['error'][:160]}</small>", unsafe_allow_html=True)
+        if j["state"] in ("running", "queued"):      # in sight, not in the ⋯ menu; asks first (core)
+            openems_stop.stop_button(c[3], "stop" + j["name"], lambda d=j["dir"]: openems_local.stop_job(d),
+                                     what="one", state=_st.session_state)
         with c[3].popover("⋯"):
-            if j["state"] in ("running", "queued") and st.button("⏹️ Ferma", key="stop" + j["name"]):
-                openems_local.stop_job(j["dir"])
             if st.button("📂 Apri cartella", key="open" + j["name"]):
                 openems_local.open_folder(j["dir"])
             if j["state"] not in ("running", "queued") and st.button("🗑️ Elimina", key="del" + j["name"]):

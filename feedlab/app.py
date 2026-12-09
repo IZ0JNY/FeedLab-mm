@@ -104,6 +104,7 @@ if _bst["expiry"]:                                 # 30-day test builds only (of
         _beta_popup()
 from feedlab_core import updates as _core_updates   # new versions of mm-FeedLab and of cm-FeedLab (core)
 from feedlab_core import author as _author, examples as _examples   # «Progettato da» and «📘 Apri esempio» (core)
+from feedlab_core import openems_stop as _oems_stop   # band locked + ⏹️ Ferma while openEMS works (core)
 # first start: the window asking for name and callsign («Progettato da»); the new-version notice waits for the next
 # run (Streamlit shows one window at a time)
 if not _author.startup(_st, i18n.get_lang()):
@@ -1063,6 +1064,18 @@ def _restart_wizard():
 _band_guard()
 
 
+def _band_lock_live():
+    """Under the band menu while openEMS works: «Simulazione in corso: attendi la fine o fermala» and ⏹️ Ferma.
+    Refreshed every few seconds; when openEMS is done (or stopped) the whole page reruns and the menu is free
+    again (Ivan, 2026-12-09)."""
+    if not _oems_stop.render_band_lock(_st, key="band_lock"):
+        _st.rerun()
+
+
+if getattr(_st, "fragment", None):
+    _band_lock_live = _st.fragment(run_every="5s")(_band_lock_live)
+
+
 with st.sidebar:
     st.title(f"📡 mm-FeedLab {feedlab.__version__}")
     # program line + "for millimetre-wave bands" right under it, same block (Ivan, 2026-12-05)
@@ -1074,20 +1087,26 @@ with st.sidebar:
     # «📘 Apri esempio»: one feed per band from esempi/ of the public repository, never in the installer (core)
     _examples.sidebar(_st, i18n.get_lang(), lambda _e, _data: _apply_project(_load_project(_data)))
     _bands = list(BANDS) + ["Altra frequenza…"]
-    band = st.selectbox("Banda", _bands, index=None, placeholder="Seleziona frequenza", key="band_sel")
+    # a simulation running or waiting in a queue keeps its band: the menu is locked until it ends or is stopped
+    # (the first choice stays free: with no band yet there is nothing to keep)
+    _oems_busy = bool(S.get("band_sel")) and _oems_stop.band_locked()
+    band = st.selectbox("Banda", _bands, index=None, placeholder="Seleziona frequenza", key="band_sel",
+                        disabled=_oems_busy)
     if band is None:
         S.f_ghz = None
     elif band == "Altra frequenza…":
         S.f_ghz = st.number_input("Frequenza (GHz)", feedlab.F_MIN_GHZ, feedlab.F_MAX_GHZ, float(S.get("f_other") or 24.048), 0.001,
-                                  format="%.3f", key="f_other")
+                                  format="%.3f", key="f_other", disabled=_oems_busy)
     else:
         S.f_ghz = BANDS[band]
     S["band_last"] = (S.get("band_sel"), S.get("f_other") if S.get("band_sel") == "Altra frequenza…" else None)
+    if _oems_busy:
+        _band_lock_live()
     if S.get("band_refused"):                    # stays until «Riparti», so the button stays at hand
         st.warning(_T("Cambio banda non ammesso: la frequenza resta {f:g} GHz per tutto il progetto. Per cambiarla "
                       "riparti dalla procedura guidata.", f=S.f_ghz))
         st.button("🧭 Riparti dalla procedura guidata", key="restart_wizard", on_click=_restart_wizard, width="stretch",
-                  help="il feed scelto viene lasciato: scegli di nuovo banda, parabola e feed")
+                  disabled=_oems_busy, help="il feed scelto viene lasciato: scegli di nuovo banda, parabola e feed")
     if S.get("to_wizard"):                       # one click on the first tab, once per «Riparti»
         _components.html(f"<script>/* {S['to_wizard']} */ const t = window.parent.document.querySelector("
                          "'[data-testid=\"stTabs\"] [role=\"tab\"]'); if (t) t.click();</script>", height=0)

@@ -7,6 +7,7 @@ The shared texts are in FeedLab-core (feedlab_core.i18n_catalog); these are adde
 """
 
 ENTRIES = [
+    ('Illuminatori per bande millimetriche · 24–241 GHz', 'Millimetre-wave feeds · 24–241 GHz'),
     ('mm-FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde',
      'mm-FeedLab — Microwave Feed/Illuminator Design Lab'),
     ('Feed/Illuminatori Design LAB', 'Feed/Illuminator Design LAB'),
@@ -99,6 +100,8 @@ ENTRIES = [
      'mm-FeedLab settings'),
     ('Python di mm-FeedLab',
      "mm-FeedLab's Python"),
+    ('Collego openEMS a mm-FeedLab (binding Python, una volta dopo ogni aggiornamento)...',
+     'Connecting openEMS to mm-FeedLab (Python bindings, once after every update)...'),
     ('Installa i binding Python in mm-FeedLab',
      'Install the Python bindings into mm-FeedLab'),
     ('**Installo i binding Python** di openEMS nel Python di mm-FeedLab (più',
