@@ -1,0 +1,75 @@
+name: mm-FeedLab PRO (versione di prova con Palace)
+
+# Installer Windows «mm-FeedLab PRO»: si installa accanto a mm-FeedLab (altra cartella, altri collegamenti) e ha la
+# scheda ⑥ Palace (FEM in frequenza, FeedLab-core). Solo artifact, niente release: è la versione di prova di Ivan.
+on:
+  push:
+    branches: ["claude/project-thread-br634i"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: FeedLab-core (submodule core/)
+        shell: bash
+        env:
+          CORE_TOKEN: ${{ secrets.CORE_TOKEN }}
+        run: |
+          if [ -n "$CORE_TOKEN" ]; then
+            tok=$(printf '%s' "$CORE_TOKEN" | tr -d '[:space:]')
+            git config --global url."https://x-access-token:${tok}@github.com/IZ0JNY/FeedLab-core".insteadOf "https://github.com/IZ0JNY/FeedLab-core"
+          fi
+          git submodule update --init --depth 1 core || { git -C core fetch --depth 1 origin "$(git ls-tree HEAD core | awk '{print $3}')" && git -C core checkout FETCH_HEAD; }
+          test -f core/feedlab_core/app_palace.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-desktop.txt
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue) -and -not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
+      - name: Build
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path pyproject.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          ./windows/build.ps1 -Version $v -Edition PRO
+      - name: Il programma installato si chiama mm-FeedLab PRO, ha Gmsh e la maglia Palace funziona
+        shell: pwsh
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          $setup = Get-ChildItem dist\mm-FeedLab-PRO-Setup-*.exe | Select-Object -First 1
+          Start-Process -Wait $setup.FullName -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER"
+          $app = "$env:LOCALAPPDATA\Programs\mm-FeedLab-PRO"
+          if (-not (Test-Path "$app\python\python.exe")) { throw "mm-FeedLab PRO non installato in $app" }
+          if (Test-Path "$env:LOCALAPPDATA\Programs\mm-FeedLab\python") { throw "ha toccato la cartella di mm-FeedLab" }
+          Push-Location "$app\app"
+          & "$app\python\python.exe" -c @"
+          import feedlab, json, tempfile
+          from feedlab_core import product, geometry, palace_sim, palace_local
+          assert feedlab.EDITION == 'PRO' and product.NAME == 'mm-FeedLab PRO', (feedlab.EDITION, product.NAME)
+          g = geometry.build('w2imu', 24.048, fD=0.4)
+          info = palace_sim.mesh_from_geometry(g, tempfile.mkdtemp(), div_air=4, div_metal=8)
+          print('maglia', info['n_tets'], 'tetraedri')
+          for c in palace_local.checks(): print(c['ok'], c['name'], '-', c['detail'])
+          from feedlab_core import palace_remote
+          import paramiko
+          print('SSH', paramiko.__version__, palace_remote.ensure_key()[1].split()[0], palace_remote.parse_address('ivan@192.168.1.50:2222'))
+          print('macchina remota (nessuna):', palace_remote.checks()[0]['detail'])
+          "@
+          if ($LASTEXITCODE -ne 0) { throw "prova del programma installato non riuscita" }
+          Pop-Location
+          Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Filter "mm-FeedLab*" | Format-Table Name
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mm-FeedLab-PRO-Windows
+          path: |
+            dist/mm-FeedLab-PRO-Setup-*.exe
+          retention-days: 30

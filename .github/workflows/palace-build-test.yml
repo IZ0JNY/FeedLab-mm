@@ -1,0 +1,58 @@
+name: Prova compilazione Palace sul server (PRO)
+
+# Prova, su un Ubuntu 24.04 pulito come un server Contabo, lo script con cui mm-FeedLab PRO compila Palace sulla
+# macchina remota quando non c'è un archivio pronto (FeedLab-core palace_remote.BUILD_SCRIPT), poi una simulazione
+# vera di un feed (maglia Gmsh, Palace, risultati). Niente artifact, niente release.
+on:
+  push:
+    branches: ["claude/project-thread-br634i"]
+    paths: [".github/workflows/palace-build-test.yml", "core"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: FeedLab-core (submodule core/)
+        run: |
+          git submodule update --init --depth 1 core || { git -C core fetch --depth 1 origin "$(git ls-tree HEAD core | awk '{print $3}')" && git -C core checkout FETCH_HEAD; }
+      - name: Python per la maglia e i risultati
+        run: |
+          sudo apt-get install -y -q libglu1-mesa libxcursor1 libxinerama1 libxft2 > /dev/null
+          python3 -m venv /tmp/v && /tmp/v/bin/pip -q install numpy scipy matplotlib plotly "gmsh>=4.13" paramiko
+      - name: Script di compilazione, come root (come sul server)
+        run: |
+          cd core && /tmp/v/bin/python -c "
+          from feedlab_core import palace_remote as p
+          s = (p.BUILD_SCRIPT.replace('@@BUILD@@', p.BUILD_DIR).replace('@@ROOT@@', p.REMOTE_ROOT)
+               .replace('@@APT@@', p.APT).replace('@@TAG@@', p.PALACE_TAG))
+          open('/tmp/build.sh', 'w').write(s)
+          " && cd ..
+          sudo mkdir -p /root/FeedLab-Palace/build
+          sudo cp /tmp/build.sh /root/FeedLab-Palace/build/build.sh
+          time sudo HOME=/root sh /root/FeedLab-Palace/build/build.sh > build.log 2>&1 || true
+          tail -40 build.log
+          sudo cat /root/FeedLab-Palace/build/STATE
+          sudo test "$(sudo cat /root/FeedLab-Palace/build/STATE)" = ok
+          sudo ls -la /root/.local/share/FeedLab-Palace/palace/bin
+      - name: Simulazione vera di un feed W2IMU 24 GHz (maglia Gmsh, Palace, risultati)
+        run: |
+          mkdir -p /tmp/job && cd core && /tmp/v/bin/python - <<'PY'
+          import json, time, subprocess
+          from pathlib import Path
+          from feedlab_core import geometry, palace_sim
+          jd = Path("/tmp/job")
+          g = geometry.build("w2imu", 24.048, fD=0.4)
+          info = palace_sim.mesh_from_geometry(g, jd, div_air=4, div_metal=8)
+          palace_sim.write_config(jd, 24.048)
+          print("maglia", info["n_tets"], "tetraedri")
+          root = "/root/.local/share/FeedLab-Palace/palace"
+          t = time.time()
+          rc = subprocess.run(f"sudo sh -c 'cd /tmp/job && OMP_NUM_THREADS=1 {root}/bin/mpiexec -n 4 {root}/bin/palace-x86_64.bin palace.json > palace.log 2>&1'", shell=True).returncode
+          print("rc", rc, "secondi", round(time.time() - t))
+          subprocess.run("sudo chmod -R a+rwX /tmp/job; tail -30 /tmp/job/palace.log", shell=True)
+          assert rc == 0
+          print(palace_sim.post(jd))
+          PY

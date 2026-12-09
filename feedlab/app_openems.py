@@ -93,6 +93,16 @@ def _env_state(S, refresh=False):
             env["own_support"] = openems_local.python_support(info, inst)
             if not env["own_support"]["ok"]:
                 env["others"] = [p for p in openems_local.supported_pythons(inst) if p != own]
+            elif openems_local.matching_wheels(inst, info.get("tag", "")) and not S.get("oems_auto_bind_tried"):
+                # every new version of mm-FeedLab comes with a fresh Python: the openEMS bindings that were
+                # pip-installed into the old one are gone. openEMS is there and its wheels fit: put them back by
+                # themselves, once, without asking (Ivan 9/12/2026)
+                S["oems_auto_bind_tried"] = True
+                with st.spinner(i18n.tr("Collego openEMS a mm-FeedLab (binding Python, una volta dopo ogni "
+                                        "aggiornamento)...")):
+                    if openems_local.install_bindings(own, inst, log=lambda m: None):
+                        py = openems_local.find_working_python(inst)
+                        env["py"] = py
         S["oems_env"] = env
     return S["oems_env"]
 
@@ -714,7 +724,8 @@ def _results_section(S, geo, dish, polar_fig):
         d.mkdir(parents=True, exist_ok=True)
         (d / "results.json").write_bytes(up.getvalue())
         S["oems_uploaded"] = str(d)
-    opts = {j["dir"]: f"{j['kind']} {j['f_ghz']:g} GHz · {j['cells_per_lambda']} celle/λ · "
+    opts = {j["dir"]: f"{j['kind']} {j['f_ghz']:g} GHz · "
+                      + (f"{j['cells_per_lambda']} celle/λ · " if j["cells_per_lambda"] else "Palace (FEM) · ")
                       + (f"{j['label']} · " if j["label"] and j["label"] != j["kind"] else "")
                       + f"{i18n.tr(j['study'] or 'singola')} · {time.strftime('%d/%m %H:%M', time.localtime(j['created']))}"
             for j in done}
@@ -902,6 +913,9 @@ def _compare_view(results, spec):
               "X-pol dB": round(r["xpol_db"], 1), "G dBi": round(r["gain_dbi"], 2), "G/T": round(r["g_over_t_db"], 2)}
              for i, r in enumerate(rows)]
     st.dataframe(table, hide_index=True, width="stretch")
+    if feedlab.EDITION:                      # PRO: openEMS vs Palace on the same feed (FeedLab-core)
+        from feedlab_core import app_palace
+        app_palace.render_solver_diff(results, rows)
     if len({r["cells_per_lambda"] for r in rows}) == len(rows):
         conv = deep_analysis.convergence([dict(r) for r in rows])
         if conv["ok"] is True:
@@ -920,10 +934,25 @@ def _compare_view(results, spec):
 
 # ================================================================== entry point
 def render(S, geo, polar_fig):
-    # why openEMS: the shared explanation of FeedLab-core, the same text in mm-FeedLab and FeedLab cm
-    openems_why.render_header(st, "Deep analysis full-wave con openEMS (opzionale)")
-    openems_why.render(st)
     dish = S.dish or wizard.dish_from_prime(600, 0.6)
+    if feedlab.EDITION:                      # mm-FeedLab PRO: T-Solver openEMS or F-Solver Palace (FeedLab-core)
+        from feedlab_core import app_palace
+        app_palace.render_header("Simulazione full-wave")
+        if app_palace.choose_solver(S, geo) == "palace":
+            t = st.tabs(["① Installazione Palace", "② Nuova analisi", "③ Simulazioni", "④ Risultati"])
+            with t[0]:
+                app_palace.render_install(S)
+            with t[1]:
+                app_palace.render_new(S, geo)
+            with t[2]:
+                _jobs_section(S)
+            with t[3]:
+                _results_section(S, geo, dish, polar_fig)
+            return
+    else:
+        # why openEMS: the shared explanation of FeedLab-core, the same text in mm-FeedLab and FeedLab cm
+        openems_why.render_header(st, "Deep analysis full-wave con openEMS (opzionale)")
+    openems_why.render(st)
     t = st.tabs(["① Installazione openEMS", "② Nuova analisi", "③ Simulazioni", "④ Risultati", "⑤ Space mapping"])
     with t[0]:
         _install_section(S)
@@ -935,7 +964,6 @@ def render(S, geo, polar_fig):
         _results_section(S, geo, dish, polar_fig)
     with t[4]:
         _spacemap_section(S, geo, dish)
-
 
 # ================================================================== 5. space mapping
 def _cells_help(f0):

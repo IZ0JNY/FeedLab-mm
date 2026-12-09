@@ -48,8 +48,22 @@ APPS = {
     "feedlab": dict(main="feedlab_main.py", title="mm-FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde",
                     app_id="IZ0JNY.FeedLab-mm", ico="feedlab.ico", name="mm-FeedLab", emoji="📡"),
 }
+try:                                             # test edition (mm-FeedLab PRO): own name and taskbar id
+    from feedlab import EDITION as _ED
+except Exception:                                # noqa: BLE001
+    _ED = ""
+if _ED:                                          # in APPS itself: main() picks the program from APPS again
+    APPS["feedlab"].update(app_id=f"IZ0JNY.FeedLab-mm{_ED}", name=f"mm-FeedLab {_ED}")
 APP = APPS["feedlab"]
 APP_ID = APP["app_id"]
+
+
+def window_title(app: dict | None = None) -> str:
+    """Window title in the language of the program, with the edition's name («mm-FeedLab PRO — ...»): the title is
+    translated as written in APPS, then the name is put in."""
+    app = app or APP
+    from feedlab_core import i18n
+    return i18n.tr(app["title"]).replace("mm-FeedLab", app["name"], 1)
 
 
 def icon_path() -> Path | None:
@@ -261,7 +275,7 @@ def main(argv=None) -> int:
             from feedlab_core import i18n
             i18n.set_lang(i18n.default_lang())
             patch_downloads()
-            title = i18n.tr(APP["title"])
+            title = window_title()
             loading = i18n.tr(LOADING).replace("@NAME@", APP["name"]).replace("@EMOJI@", APP["emoji"])
             window = webview.create_window(title, html=loading, width=1440, height=920, min_size=(900, 600))
 

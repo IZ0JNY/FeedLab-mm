@@ -5,9 +5,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
+def _iss() -> str:
+    """feedlab.iss as Inno Setup compiles it for the normal edition: {#MyApp...} replaced by their #define defaults
+    (build.ps1 -Edition PRO passes other values on the command line)."""
+    import re
+    iss = (ROOT / "windows" / "feedlab.iss").read_text(encoding="utf-8-sig")
+    defs = dict(re.findall(r'^\s*#define\s+(\w+)\s+"([^"]*)"', iss, re.M))
+    return re.sub(r"\{#(\w+)\}", lambda m: defs.get(m.group(1), m.group(0)), iss)
+
+
 def test_no_modified_interpreter():
     build = (ROOT / "windows" / "build.ps1").read_text(encoding="utf-8")
-    iss = (ROOT / "windows" / "feedlab.iss").read_text(encoding="utf-8-sig")
+    iss = _iss()
     assert "rcedit-x64.exe" not in build and "& $rcedit" not in build and 'Copy-Item "$build\\python\\pythonw.exe"' not in build
     for line in iss.splitlines():
         if line.startswith(("Name:", "Filename:")) and "Filename:" in line:
@@ -18,7 +27,7 @@ def test_no_modified_interpreter():
 def test_shortcuts_share_the_app_id():
     """Each shortcut carries the AppUserModelID of the program it starts (FeedLab or EMELab)."""
     from feedlab import desktop
-    iss = (ROOT / "windows" / "feedlab.iss").read_text(encoding="utf-8-sig")
+    iss = _iss()
     shortcuts = [l for l in iss.splitlines() if l.startswith('Name: "{auto')]
     assert shortcuts
     for l in shortcuts:
@@ -35,7 +44,7 @@ def test_checksums_published():
 
 def test_installer_does_not_download_openems():
     """openEMS is installed from inside the app (tab Full-wave openEMS), never by the setup."""
-    iss = (ROOT / "windows" / "feedlab.iss").read_text(encoding="utf-8-sig")
+    iss = _iss()
     assert "openems" not in iss.lower()
 
 
@@ -53,7 +62,7 @@ def test_signing_is_optional():
 
 def test_existing_folder_is_reported_and_output_kept():
     """Installing over an existing FeedLab says so (IT/EN) and asks; only python\\ and app\\ are wiped, never output\\."""
-    iss = (ROOT / "windows" / "feedlab.iss").read_text(encoding="utf-8-sig")
+    iss = _iss()
     assert "italian.AlreadyThere=" in iss and "english.AlreadyThere=" in iss
     assert "CustomMessage('AlreadyThere')" in iss and "function InitializeSetup" in iss and "wpReady" in iss
     assert "WizardSilent" in iss                      # silent installs/updates never stop on the question
@@ -65,10 +74,31 @@ def test_existing_folder_is_reported_and_output_kept():
 def test_installed_next_to_feedlab_not_over_it():
     """mm-FeedLab is a program of its own: other AppId, folder, shortcuts and settings than FeedLab, so the two can
     be installed together; the engine (FeedLab-core) is packed next to the program package."""
-    iss = (ROOT / "windows" / "feedlab.iss").read_text(encoding="utf-8-sig")
+    iss = _iss()
     assert "6E3F2A41-9B0C-4E5D-A7C2-2F1E0D5B8C47" not in iss                  # FeedLab's AppId
     assert "AppName=mm-FeedLab\n" in iss and r"DefaultDirName={localappdata}\Programs\mm-FeedLab" in iss
     assert r'Subkey: "Software\mm-FeedLab"' in iss and "OutputBaseFilename=mm-FeedLab-Setup-" in iss
     ps = (ROOT / "windows" / "build.ps1").read_text(encoding="utf-8")
     assert r'"$root\core\feedlab_core" "$build\app\feedlab_core"' in ps
     assert 'cp -r "$ROOT/core/feedlab_core" "$DEST/app/"' in (ROOT / "linux" / "build.sh").read_text()
+
+
+def test_pro_edition_name_in_window_and_loading(monkeypatch):
+    """mm-FeedLab PRO (feedlab/EDITION = PRO): window title, loading screen and taskbar id carry «PRO», also after
+    main() picks the program from APPS again; the title is still translated."""
+    import importlib
+    import feedlab
+    from feedlab_core import i18n
+    monkeypatch.setattr(feedlab, "EDITION", "PRO")
+    from feedlab import desktop
+    d = importlib.reload(desktop)
+    try:
+        assert d.APPS["feedlab"]["name"] == "mm-FeedLab PRO" and d.APP_ID == "IZ0JNY.FeedLab-mmPRO"
+        i18n.set_lang("en")
+        assert d.window_title(d.APPS["feedlab"]) == "mm-FeedLab PRO — Microwave Feed/Illuminator Design Lab"
+        i18n.set_lang("it")
+        assert d.window_title(d.APPS["feedlab"]).startswith("mm-FeedLab PRO — Laboratorio")
+    finally:
+        monkeypatch.setattr(feedlab, "EDITION", "")
+        d = importlib.reload(desktop)
+        assert d.window_title().startswith("mm-FeedLab — ")
