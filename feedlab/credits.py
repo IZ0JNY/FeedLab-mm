@@ -203,9 +203,7 @@ def render(st, header: bool = True) -> None:
                "Bands). Sopra i 110 GHz la norma non usa lettere: 110–300 GHz è la banda «mm».")
     if _fl.EDITION:                      # private PRO: no public repository, no donations
         st.markdown(f"Software sviluppato da **{AUTHOR}**  \n✉️ [{EMAIL}](mailto:{EMAIL})")
-        st.subheader("Storia di FeedLab PRO")
-        _lang = _i18n.get_lang()
-        st.markdown(pro_history_md(_lang))
+        _lang = _i18n.get_lang()          # version history removed (Ivan, 2026-12-09: «togli dai crediti la storia»)
         st.info(PRO_PATH_EN if _lang == "en" else PRO_PATH_IT)
     else:
         st.markdown(f"Software sviluppato da **{AUTHOR}**  \n"

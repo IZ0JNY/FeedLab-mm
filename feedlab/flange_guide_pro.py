@@ -460,10 +460,10 @@ def render(st, lang: str, current_wr: str | None = None, key: str = "flg", mesh_
     c3.download_button(T["pdf"], pdf_bytes(wr, fl, lang), file_name=f"flangia_{fl.replace('/', '-')}_{wr}.pdf",
                        mime="application/pdf", key=f"{key}_pdf", width="stretch")
     if mesh_fig is not None:                         # drawing and 3D side by side
-        mid, c3d = st.columns([3, 2], vertical_alignment="center")
+        mid, c3d = st.columns([3, 2], vertical_alignment="center", gap="large")
         try:
             v, f = mesh3d(wr, fl)
-            c3d.plotly_chart(mesh_fig(v, f, f"{fl} · {wr} (3D)", 560), width="stretch", config={"scrollZoom": False},
+            c3d.plotly_chart(mesh_fig(v, f, f"{fl} · {wr} (3D)", 430), width="stretch", config={"scrollZoom": False},
                              key=f"{key}_3d_{wr}_{fl}")
             c3d.caption("Ruota col mouse (360°), ingrandisci coi pulsanti. Spessore indicativo; quote vere nel disegno."
                         if it else "Rotate with the mouse (360°), zoom with the buttons. Indicative thickness; real "

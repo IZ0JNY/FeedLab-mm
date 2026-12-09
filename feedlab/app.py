@@ -4140,7 +4140,7 @@ if feedlab.EDITION:                       # FeedLab PRO: flanges and waveguides,
     with tabs[LNB_RING_TAB + 1]:
         from feedlab import flange_guide_pro as _flg
         _flg.render(_st, i18n.get_lang(), S.get("wr_wg") or (wizard._wg_for(S.f_ghz) if S.get("f_ghz") else None),
-                    mesh_fig=lambda v, f, title, h: _mesh_fig(v, f, title, h))
+                    mesh_fig=lambda v, f, title, h: _mesh_fig(v, f, title, h, eye=(1.3, -1.8, 1.6), far=False))
 
 with tabs[-1]:
     from feedlab import credits as _credits
