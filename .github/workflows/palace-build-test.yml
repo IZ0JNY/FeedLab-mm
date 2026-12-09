@@ -37,20 +37,20 @@ jobs:
           sudo cat /root/FeedLab-Palace/build/STATE
           sudo test "$(sudo cat /root/FeedLab-Palace/build/STATE)" = ok
           sudo ls -la /root/.local/share/FeedLab-Palace/palace/bin
-      - name: Simulazione vera di un feed W2IMU 24 GHz (maglia Gmsh, Palace, risultati)
+      - name: Simulazione vera di un feed Dual-Flare 24 GHz (maglia Gmsh, Palace, risultati)
         run: |
           mkdir -p /tmp/job && cd core && /tmp/v/bin/python - <<'PY'
           import json, time, subprocess
           from pathlib import Path
           from feedlab_core import geometry, palace_sim
           jd = Path("/tmp/job")
-          g = geometry.build("w2imu", 24.048, fD=0.4)
-          info = palace_sim.mesh_from_geometry(g, jd, div_air=4, div_metal=8)
+          g = geometry.build("iz0jny", 24.048, fD=0.55)
+          info = palace_sim.mesh_isolated(g, jd, div_air=4, div_metal=8)
           palace_sim.write_config(jd, 24.048)
           print("maglia", info["n_tets"], "tetraedri")
           root = "/root/.local/share/FeedLab-Palace/palace"
           t = time.time()
-          rc = subprocess.run(f"sudo sh -c 'cd /tmp/job && OMP_NUM_THREADS=1 {root}/bin/mpiexec -n 4 {root}/bin/palace-x86_64.bin palace.json > palace.log 2>&1'", shell=True).returncode
+          rc = subprocess.run(f"sudo sh -c 'cd /tmp/job && OMP_NUM_THREADS=1 UCX_TLS=self,sm {root}/bin/mpiexec -n 4 {root}/bin/palace-x86_64.bin palace.json > palace.log 2>&1'", shell=True).returncode
           print("rc", rc, "secondi", round(time.time() - t))
           subprocess.run("sudo chmod -R a+rwX /tmp/job; tail -30 /tmp/job/palace.log", shell=True)
           assert rc == 0
