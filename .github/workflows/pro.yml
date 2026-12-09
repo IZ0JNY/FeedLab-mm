@@ -59,6 +59,10 @@ jobs:
           info = palace_sim.mesh_from_geometry(g, tempfile.mkdtemp(), div_air=4, div_metal=8)
           print('maglia', info['n_tets'], 'tetraedri')
           for c in palace_local.checks(): print(c['ok'], c['name'], '-', c['detail'])
+          from feedlab_core import palace_remote
+          import paramiko
+          print('SSH', paramiko.__version__, palace_remote.ensure_key()[1].split()[0], palace_remote.parse_address('ivan@192.168.1.50:2222'))
+          print('macchina remota (nessuna):', palace_remote.checks()[0]['detail'])
           "@
           if ($LASTEXITCODE -ne 0) { throw "prova del programma installato non riuscita" }
           Pop-Location

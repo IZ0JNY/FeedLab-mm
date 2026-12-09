@@ -46,6 +46,9 @@ if ($Edition) {
   # Palace (FEM in frequenza, FeedLab-core): Gmsh for the tetrahedral mesh
   python -m pip install --target "$build\python\Lib\site-packages" --no-warn-script-location "gmsh>=4.13"
   if ($LASTEXITCODE -ne 0) { throw "pip install gmsh failed" }
+  # Palace on another Linux machine (home PC, a friend's PC, online server) over SSH: paramiko
+  python -m pip install --target "$build\python\Lib\site-packages" --no-warn-script-location "paramiko>=3.4"
+  if ($LASTEXITCODE -ne 0) { throw "pip install paramiko failed" }
   # the gmsh DLL is in the wheel's "data" and with --target it does not land next to gmsh.py
   $sp = "$build\python\Lib\site-packages"
   if (-not (Get-ChildItem "$sp" -Filter "gmsh*.dll" -ErrorAction SilentlyContinue)) {
