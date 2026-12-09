@@ -81,8 +81,56 @@ def suggested_height(nk: L.Neck) -> float:
     return float(min(max(math.floor(free_len(nk)), L.MIN_HEIGHT), H_MAX_SUGGEST))
 
 
-def design(nk: L.Neck, d_out: float, height: float) -> L.Ring:
-    """The core ring (same screws, halves and files) on this seat."""
+# Screws the user can pick (Ivan 9/12): (size, with nut). The ring's outer Ø is the collar's, so the wall is fixed;
+# the suggested screw is the largest that fits in it.
+SCREW_CHOICES = (("M3", True), ("M2.5", True), ("M2", False))
+
+
+def wall_need(size: str, nut: bool) -> float:
+    """Minimum wall (and height) for this screw: head counterbore and nut pocket with plastic around them; no nut,
+    1 mm each side of the counterbore (as in the core)."""
+    sp = L.SCREWS[size]
+    if nut:
+        return max(sp["head"], sp["nut_af"] * 2 / math.sqrt(3)) + 2 * L.MIN_MEAT
+    return sp["head"] + 2 * 1.0
+
+
+def suggested_screw(d_in: float, d_out: float) -> int:
+    """Index in SCREW_CHOICES of the largest screw whose wall fits, else the last (the smallest)."""
+    for k, (size, nut) in enumerate(SCREW_CHOICES):
+        if _fit(size, nut, d_in, d_out, 200.0):
+            return k
+    return len(SCREW_CHOICES) - 1
+
+
+def _fit(size: str, nut: bool, d_in: float, d_out: float, h: float):
+    """(length, seat distance s) of this screw in this ring, or None when the wall is too thin."""
+    sp = L.SCREWS[size]
+    ri, ro = d_in / 2, d_out / 2
+    w = ro - ri
+    rm = (ri + ro) / 2
+    c = math.sqrt(max(ro * ro - rm * rm, 0.0))
+    need = wall_need(size, nut)
+    if w < need or h < need:
+        return None
+    if nut:
+        s_max = c - max(sp["head_h"], sp["nut_h"]) - 0.5
+        ok = [n for n in L.SCREW_LENGTHS if max(L.MIN_MEAT + L.KERF / 2, 2.0) <= (n - sp["nut_h"]) / 2 <= s_max]
+        return (L._pick(ok), (L._pick(ok) - sp["nut_h"]) / 2) if ok else None
+    d = float(size.lstrip("M"))
+    s = min(c - sp["head_h"] - 0.5, max(2.0, 0.45 * c))
+    ok = [n for n in L.SCREW_LENGTHS if max(2.5 * d, 4.0) <= n - s <= c - 1.0]
+    return (L._pick(ok), s) if s >= 2.0 and ok else None
+
+
+def design(nk: L.Neck, d_out: float, height: float, choice: int | None = None) -> L.Ring:
+    """The core ring (same halves and files) on this seat, with the screw picked by the user (None: suggested).
+    The height rises by itself to the minimum the screw needs."""
+    if choice is None:
+        choice = suggested_screw(nk.d, float(d_out))
+    size, nut = SCREW_CHOICES[choice]
+    if (float(d_out) - nk.d) / 2 >= wall_need(size, nut):
+        height = max(float(height), wall_need(size, nut))
     height = float(min(max(height, L.MIN_HEIGHT), L.MAX_HEIGHT))
     z, fits = L.place(nk, height)
     r = L.Ring(d_in=nk.d, d_out=float(d_out), height=height, z=z)
@@ -93,9 +141,14 @@ def design(nk: L.Neck, d_out: float, height: float) -> L.Ring:
         r.warnings.append(("thin", dict(w=r.wall)))
     if not fits:
         r.warnings.append(("too_tall_pro", dict(L=free_len(nk), h=height)))
-    r.screw, r.screw_len, r.s, r.nut = L._screw(nk.d, r.d_out, height)
-    if r.screw is None:
-        r.warnings.append(("no_screw", {}))
+    got = _fit(size, nut, nk.d, r.d_out, height)
+    if got:
+        r.screw, r.nut = size, nut
+        r.screw_len, r.s = got
+    else:
+        need = wall_need(size, nut)
+        r.warnings.append(("screw_wall_nut" if nut else "screw_wall_tap",
+                           dict(s=size, n=need, w=r.wall, d=math.ceil((nk.d + 2 * need) * 10) / 10)))
     return r
 
 
@@ -104,11 +157,13 @@ TEXTS = {
         "it": "Un anello stampato in 3D che si chiude attorno a un tratto cilindrico del feed, così il feed si fissa "
               "nel porta LNB della parabola come un normale LNB. Scegli il collare del porta LNB (40 mm nelle "
               "parabole satellitari) e l'altezza, che l'app ti suggerisce in base al tratto libero; il diametro "
-              "interno è quello del feed. L'anello è **apribile**: due metà che si chiudono con due viti e due dadi.",
+              "interno è quello del feed. L'anello è **apribile**: due metà che si chiudono con due viti, con il dado o "
+              "avvitate nella plastica secondo la vite scelta qui sotto.",
         "en": "A 3D-printed ring that closes around a cylindrical stretch of the feed, so the feed is clamped in the "
               "dish's LNB holder like an ordinary LNB. Pick the LNB holder's collar (40 mm on satellite dishes) and "
               "the height, which the app suggests from the free stretch; the inner diameter is the feed's. The ring "
-              "**opens**: two halves that close with two screws and two nuts.",
+              "**opens**: two halves closed with two screws, with nuts or driven into the plastic, depending on the "
+              "screw chosen below.",
     },
     "seat": {"it": "Dove si monta l'anello", "en": "Where the ring goes"},
     "seat_help": {"it": "I tratti cilindrici del feed. L'app propone il più sottile abbastanza lungo per le viti; "
@@ -149,6 +204,19 @@ TEXTS = {
                      "scorrere finché il centro di fase del feed è nel fuoco.",
                "en": "In the 3D the ring is in the middle of the free stretch (z = {z0:.0f}–{z1:.0f} mm). On the "
                      "dish you slide it until the feed's phase centre is at the focus."},
+    "screw_pick": {"it": "Viti", "en": "Screws"},
+    "screw_M3_nut": {"it": "M3 con dado", "en": "M3 with nut"},
+    "screw_M2.5_nut": {"it": "M2.5 con dado", "en": "M2.5 with nut"},
+    "screw_M2_tap": {"it": "M2 avvitata nella plastica", "en": "M2 driven into the plastic"},
+    "screw_best": {"it": " (consigliata)", "en": " (suggested)"},
+    "screw_wall_nut": {"it": "Con {s} e dado la parete deve essere almeno {n:.1f} mm: qui è {w:.1f} mm. Scegli un "
+                             "collare più grande (Altro, almeno {d:.1f} mm) o un'altra vite.",
+                       "en": "With {s} and nut the wall must be at least {n:.1f} mm: here it is {w:.1f} mm. Pick a "
+                             "larger collar (Other, at least {d:.1f} mm) or another screw."},
+    "screw_wall_tap": {"it": "Con {s} avvitata nella plastica la parete deve essere almeno {n:.1f} mm: qui è "
+                             "{w:.1f} mm. Scegli un collare più grande (Altro, almeno {d:.1f} mm) o un'altra vite.",
+                       "en": "With {s} driven into the plastic the wall must be at least {n:.1f} mm: here it is "
+                             "{w:.1f} mm. Pick a larger collar (Other, at least {d:.1f} mm) or another screw."},
     "fig_title": {"it": "Anello adattatore sul feed", "en": "Adapter ring on the feed"},
 }
 
@@ -215,7 +283,12 @@ def render(st, geo, f_ghz: float, feed_mesh, workdir: str | Path, file_base: str
                                step=1.0, format="%.0f", key=f"{key}_h_{nk.d:.2f}_{nk.z0:.1f}_{h_sug:.0f}",
                                help=text("height_help", lang, L=free_len(nk), m=H_MAX_SUGGEST))
     c[2].markdown(text("d_in", lang, d=nk.d))
-    r = design(nk, d_out, height)
+    best = suggested_screw(nk.d, float(d_out))
+    names_s = [text(f"screw_{sz}_{'nut' if nut else 'tap'}", lang) + (text("screw_best", lang) if k == best else "")
+               for k, (sz, nut) in enumerate(SCREW_CHOICES)]
+    choice = st.radio(text("screw_pick", lang), range(len(SCREW_CHOICES)), index=best,
+                      format_func=lambda k: names_s[k], horizontal=True, key=f"{key}_scr_{nk.d:.2f}_{d_out:.1f}")
+    r = design(nk, d_out, height, choice)
     for k, kw in r.warnings:
         (st.error if k == "too_thin" else st.warning)(text(k, lang, **kw))
     if r.wall < 1.0:
