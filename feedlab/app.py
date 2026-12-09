@@ -4085,7 +4085,7 @@ def _measure_sim_s11(f_lo, f_hi):
         a, b = max(f_lo, 0.85 * S.f_ghz), min(f_hi, 1.15 * S.f_ghz)
         if b > a:
             mm = run_modematch(tuple(geo.staircase()), tuple(np.linspace(a, b, 31)), 16)
-            out.append(("mm-FeedLab rapido", mm.f_ghz, mm.s11_db))
+            out.append((f"{feedlab.DISPLAY_NAME} (mode matching)", mm.f_ghz, mm.s11_db))
     fw = S.get("fullwave")
     if fw is not None and fw.get("s11") is not None:
         out.append(("openEMS", fw["freq_ghz"], 20 * np.log10(np.abs(fw["s11"]) + 1e-15)))
@@ -4103,7 +4103,7 @@ def _measure_sim_pattern():
     pat, _ = quick_pattern(geo.kind, tuple(geo.staircase()) if not is_rect else (), S.f_ghz,
                            (geo.params["a"], geo.params["b"], geo.params["aperture_H"], geo.params["aperture_E"],
                             geo.params["axial_length"]) if is_rect else None)
-    return pat, "mm-FeedLab rapido"
+    return pat, f"{feedlab.DISPLAY_NAME} (mode matching)"
 
 
 @_fragment

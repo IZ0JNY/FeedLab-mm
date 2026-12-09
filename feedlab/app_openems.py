@@ -705,7 +705,8 @@ def _jobs_list(jobs):
     st.caption(f"Cartella: `{openems_local.work_dir()}`")
     for j in jobs[:30]:
         c = st.columns([4, 2, 3, 2])
-        name = j["label"] if j["label"] and j["label"] != j["kind"] else ""
+        name = j["label"] if j["label"] and j["label"] not in (j["kind"], geometry.feed_name(j["kind"]),
+                                                               i18n.tr(geometry.feed_name(j["kind"]))) else ""
         if j.get("solver") == "palace":          # Palace: the mesh, not openEMS' cells per wavelength (Ivan 9/12/2026)
             m = j.get("mesh") or {}
             grid = i18n.tr("maglia {q}").format(q=i18n.tr(j.get("quality") or "Buona")) + (
@@ -786,9 +787,11 @@ def _results_section(S, geo, dish, polar_fig):
         d.mkdir(parents=True, exist_ok=True)
         (d / "results.json").write_bytes(up.getvalue())
         S["oems_uploaded"] = str(d)
-    opts = {j["dir"]: f"{j['kind']} {j['f_ghz']:g} GHz · "
-                      + (f"{j['cells_per_lambda']} celle/λ · " if j["cells_per_lambda"] else "Palace (FEM) · ")
-                      + (f"{j['label']} · " if j["label"] and j["label"] != j["kind"] else "")
+    opts = {j["dir"]: f"{i18n.tr(geometry.feed_name(j['kind']))} {j['f_ghz']:g} GHz · "
+                      + (f"{j['cells_per_lambda']} celle/λ · " if j["cells_per_lambda"] else
+                         "Palace · " + i18n.tr("maglia {q}").format(q=i18n.tr(j.get("quality") or "Buona")) + " · ")
+                      + (f"{j['label']} · " if j["label"] and j["label"] not in (
+                          j["kind"], geometry.feed_name(j["kind"]), i18n.tr(geometry.feed_name(j["kind"]))) else "")
                       + f"{i18n.tr(j['study'] or 'singola')} · {time.strftime('%d/%m %H:%M', time.localtime(j['created']))}"
             for j in done}
     if S.get("oems_uploaded"):
@@ -844,10 +847,20 @@ def _results_section(S, geo, dish, polar_fig):
     c[1].metric("HPBW piano E / H", f"{d0['hpbw_E_deg']:.3f}° / {d0['hpbw_H_deg']:.3f}°")
     c[2].metric("Primo lobo laterale", f"{d0['sidelobe_db']:.1f} dB")
 
-    fig = go.Figure(go.Scatter(x=r.freq_ghz, y=r.s11_db, name="openEMS"))
+    # the other solver on the same feed and frequency (PRO: openEMS and Palace), and FeedLab's mode matching: one
+    # curve each, each its own colour (Ivan 9/12/2026: «con Palace un'altra riga, di un altro colore»)
+    me = openems_local.read_json(Path(r.path).parent / "job.json", tries=1).get("solver", "openems")
+    other = _other_solver(r, me, done)
+    SOLV = {"openems": ("openEMS", "#1f77b4"), "palace": ("Palace", "#ff7f0e")}
+    fig = go.Figure(go.Scatter(x=r.freq_ghz, y=r.s11_db, name=SOLV[me][0], line=dict(color=SOLV[me][1])))
+    if other is not None:
+        fig.add_trace(go.Scatter(x=other[1].freq_ghz, y=other[1].s11_db, name=SOLV[other[0]][0],
+                                 line=dict(color=SOLV[other[0]][1])))
     fm = _fast_cached(*rk)
+    mm_name = f"{feedlab.DISPLAY_NAME} (mode matching)"
     if fm:
-        fig.add_trace(go.Scatter(x=fm["freq_ghz"], y=fm["s11_db"], name="mm-FeedLab rapido", line=dict(dash="dash")))
+        fig.add_trace(go.Scatter(x=fm["freq_ghz"], y=fm["s11_db"], name=mm_name,
+                                 line=dict(dash="dash", color="#2ca02c")))
     for lvl in (-15, -20):
         fig.add_hline(y=lvl, line_dash="dot", line_color="gray")
     fig.update_layout(title="S11", xaxis_title="GHz", yaxis_title="dB", height=320)
@@ -856,6 +869,8 @@ def _results_section(S, geo, dish, polar_fig):
     st.caption(i18n.tr("Banda S11 < −15 dB: {b15} · < −20 dB: {b20} · minimo {m:.1f} dB a {f:.3f} GHz").format(
                b15=bw(s['bw15']), b20=bw(s['bw20']), m=s['s11_min_db'], f=s['f_min_ghz'])
                + (f" · Zin {s['zin_f0'].real:.0f}{s['zin_f0'].imag:+.0f}j Ω" if 'zin_f0' in s else ""))
+
+    _pattern_compare(r, me, other, fm, mm_name, SOLV)
 
     freqs = [ff.f_ghz for ff in r.ff]
     fsel = st.select_slider("Frequenza del lobo", freqs, value=min(freqs, key=lambda x: abs(x - r.f0)),
@@ -961,6 +976,47 @@ def _param_columns(results):
             and max(q[k] for q in params) - min(q[k] for q in params) > 1e-6]
     keys.sort(key=lambda k: (k not in names, k))
     return {f"{i18n.tr(names.get(k, k))}": [round(float(q[k]), 3) for q in params] for k in keys[:6]}
+
+
+def _other_solver(r, me: str, done_jobs: list):
+    """The newest finished run of the other solver (openEMS <-> Palace) on the same feed and frequency, or None."""
+    want = "palace" if me == "openems" else "openems"
+    kind = r.meta.get("kind") if hasattr(r, "meta") else None
+    for j in done_jobs:
+        if j.get("solver", "openems") != want or not j.get("has_results"):
+            continue
+        if kind and j.get("kind") != kind:
+            continue
+        if abs(float(j.get("f_ghz") or 0) - float(r.f0)) > 1e-3:
+            continue
+        try:
+            return want, deep_analysis.load(j["dir"])
+        except Exception:                          # noqa: BLE001
+            continue
+    return None
+
+
+def _pattern_compare(r, me, other, fm, mm_name, SOLV):
+    """E and H planes at f0, normalised: this run, the other solver and the mode matching, one colour each."""
+    if other is None and not (fm and fm.get("pattern")):
+        return
+    f0 = float(r.f0)
+    fig = go.Figure()
+    for sv, R in ((me, r),) + ((other,) if other is not None else ()):
+        ff = R.ff_at(f0)
+        for phi, plane, dash in ((0.0, "E", "solid"), (90.0, "H", "dot")):
+            j = int(np.argmin(np.abs(np.asarray(ff.phis) - phi)))
+            E = np.abs(ff.Et[:, j]) ** 2 + np.abs(ff.Ep[:, j]) ** 2
+            fig.add_trace(go.Scatter(x=ff.theta, y=10 * np.log10(E / E.max() + 1e-12),
+                                     name=f"{SOLV[sv][0]} {plane}", line=dict(color=SOLV[sv][1], dash=dash)))
+    if fm and fm.get("pattern"):
+        p = fm["pattern"]
+        for k, plane, dash in (("E_db", "E", "dash"), ("H_db", "H", "dashdot")):
+            fig.add_trace(go.Scatter(x=p["theta"], y=p[k], name=f"{mm_name} {plane}",
+                                     line=dict(color="#2ca02c", dash=dash)))
+    fig.update_layout(title=i18n.tr("Diagramma a confronto a {f:g} GHz (piani E e H)").format(f=round(f0, 4)),
+                      xaxis_title="θ °", yaxis_title="dB", xaxis_range=[0, 180], yaxis_range=[-40, 1], height=380)
+    st.plotly_chart(fig, width="stretch")
 
 
 def _compare_view(results, spec):
