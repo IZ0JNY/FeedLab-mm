@@ -57,3 +57,21 @@ def test_late_results_brought_over_and_second_start_does_not_copy_again(tmp_path
 def test_nothing_without_old_folders_or_with_env(tmp_path, monkeypatch):
     monkeypatch.setenv("FEEDLAB_HOME", str(tmp_path))
     assert m.migrate("FeedLab PRO") == []
+
+
+def test_copies_into_existing_new_folder(tmp_path, monkeypatch):
+    """The installer/program may create the new settings folder before the first start (CI 0.8)."""
+    from feedlab import migrate_pro as mp
+    monkeypatch.delenv("FEEDLAB_CONFIG", raising=False)
+    monkeypatch.delenv("FEEDLAB_HOME", raising=False)
+    old, new = tmp_path / "old", tmp_path / "new"
+    (old / "sub").mkdir(parents=True)
+    (old / "palace_ssh_key").write_text("chiave")
+    (old / "sub" / "a.txt").write_text("x")
+    (new / "logs").mkdir(parents=True)
+    (new / "keep.txt").write_text("mine")
+    (old / "keep.txt").write_text("old")
+    log = []
+    assert mp._copy(old, new, log)
+    assert (new / "palace_ssh_key").read_text() == "chiave" and (new / "sub" / "a.txt").exists()
+    assert (new / "keep.txt").read_text() == "mine"

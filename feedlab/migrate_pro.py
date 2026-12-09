@@ -79,12 +79,27 @@ def rewrite_paths(root: Path, pairs: list[tuple[str, str]]) -> int:
 
 
 def _copy(old: Path, new: Path, log: list) -> bool:
-    if new.exists() or not old.is_dir():
+    """Copy the old folder into the new one. The new folder may already exist (the installer writes the language
+    chosen in setup there, the program its logs, before the first start): the files it lacks are added, the ones it
+    has are kept (build 0.8 CI: the SSH key was never copied because the folder already existed)."""
+    if not old.is_dir():
         return False
-    shutil.copytree(old, new, symlinks=True, ignore_dangling_symlinks=True,
-                    ignore=shutil.ignore_patterns("STOP_*", "*.lock"))
-    log.append(f"copied {old} -> {new}")
-    return True
+    n = 0
+    for f in old.rglob("*"):
+        if f.is_dir() or f.name.startswith("STOP_") or f.suffix == ".lock":
+            continue
+        t = new / f.relative_to(old)
+        if t.exists():
+            continue
+        try:
+            t.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(f, t)
+            n += 1
+        except OSError:
+            continue
+    if n:
+        log.append(f"copied {n} files {old} -> {new}")
+    return n > 0
 
 
 def _install_dirs() -> tuple[Path, Path] | None:
