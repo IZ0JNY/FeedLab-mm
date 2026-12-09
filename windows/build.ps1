@@ -80,7 +80,10 @@ Copy-Item -Recurse "$root\docs" "$build\app\docs"
 Remove-Item -Recurse -Force "$build\app\docs\manual\img", "$build\app\docs\manual\tools", "$build\app\docs\web" -ErrorAction SilentlyContinue
 Copy-Item "$root\feedlab_main.py", "$root\README.md", "$root\LICENSE" "$build\app\"
 Copy-Item "$root\LICENSE" "$build\LICENSE.txt"
-Copy-Item "$root\windows\feedlab.ico" "$build\"
+# icon: mm-FeedLab's orange one; the PRO edition the same with a gold «PRO» plate (windows/make_icon.py feedlab_pro),
+# copied under the same name so that installer, shortcuts and window all pick it up
+$ico = if ($Edition -eq "PRO") { "feedlab_pro.ico" } else { "feedlab.ico" }
+Copy-Item "$root\windows\$ico" "$build\feedlab.ico"
 Get-ChildItem -Recurse -Directory -Filter "__pycache__" "$build\app" | Remove-Item -Recurse -Force
 
 # 4. launchers. The Python interpreters are used exactly as published by python.org, with the Python
