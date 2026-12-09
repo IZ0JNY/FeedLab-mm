@@ -962,7 +962,7 @@ Below, the **plate** and the **feed with the drilled base** in 3D are **updated 
 - "the feed flare overhangs the screws: an L-shaped hex key is needed";
 - "square base widened to keep holes and counterbores inside".
 
-**Holes on hover.** Hovering a hole of the plate or the feed shows a box with the type of hole (**Waveguide flange hole**, **Plate → feed fixing hole**, **Alignment pin hole**), the diameter, the screw and the counterbore or countersink, for example «Ø 3.2 mm through · screw M3 · counterbore Ø 6.5 mm, depth 3.1 mm». **Threaded holes** are drawn with the true thread, coloured as in the detail (orange = waveguide flange, magenta = plate → feed), and the box gives thread, pitch, tap drill and depth: «Threaded M3, pitch 0.5 mm» or «Threaded 4-40 UNC, pitch 40 threads per inch (0.635 mm)». Sizes are in mm; with UNC screws inches too, in brackets. The feed view shows the whole feed, turned with the drilled base up. Over these 3D views the **mouse wheel scrolls the page** and does not zoom: to zoom use **Ctrl + wheel** (⌘ + wheel on a Mac); 🏠 in the chart toolbar goes back to the whole part.
+**Holes on hover.** Hovering a hole of the plate or the feed shows a box with the type of hole (**Waveguide flange hole**, **Plate → feed fixing hole**, **Alignment pin hole**), the diameter, the screw and the counterbore or countersink, for example «Ø 3.2 mm through · screw M3 · counterbore Ø 6.5 mm, depth 3.1 mm». **Threaded holes** are drawn with the true thread, coloured as in the detail (orange = waveguide flange, magenta = plate → feed), and the box gives thread, pitch, tap drill and depth: «Threaded M3, pitch 0.5 mm» or «Threaded 4-40 UNC, pitch 40 threads per inch (0.635 mm)». Sizes are in mm; with UNC screws inches too, in brackets. The feed view shows the whole feed, turned with the drilled base up. Over these 3D views the **mouse wheel scrolls the page** and does not zoom: zoom and pan with the **buttons of the chart's bar**; dragging rotates the view in every direction; 🏠 goes back to the whole part.
 
 ### 13.4 🔍 3D detail of the plate – feed coupling
 
@@ -987,7 +987,7 @@ There are two views side by side: the **Cut-away** on the left, **Feed + plate a
 
 ![View from below, waveguide side: the plate counterbores]({IMG}/s46_mount_detail_below.jpg)
 
-The **From below (waveguide side)** view looks at the stack from the WR waveguide side: you see the plate **counterbores** and the screw heads. The plate is mounted as in the drawing, with **counterbores and λ/4 aperture on the waveguide side**; screws and threads no longer flicker when you rotate the view, and every 3D view starts with the camera further away (even more in the exploded view), so you see the whole part. In any case the view rotates by dragging with the mouse; the wheel scrolls the page and you zoom with Ctrl + wheel (⌘ + wheel on a Mac).
+The **From below (waveguide side)** view looks at the stack from the WR waveguide side: you see the plate **counterbores** and the screw heads. The plate is mounted as in the drawing, with **counterbores and λ/4 aperture on the waveguide side**; screws and threads no longer flicker when you rotate the view, and every 3D view starts with the camera further away (even more in the exploded view), so you see the whole part. In any case the view rotates by dragging with the mouse; the wheel scrolls the page and you zoom with the buttons of the chart's bar.
 
 ![Hole check: flange, plate and feed base compared hole by hole]({IMG}/s47_mount_holes.jpg)
 
@@ -1763,7 +1763,7 @@ The **📈 Simulation & S11** tab computes in a few seconds (mode matching) S11,
 
 ![Efficiency on the dish and phase centre]({IMG}/tut_t12_sim_eff.jpg)
 
-**🌐 3D pattern** shows the feed pattern and the illuminated dish; **🧊 3D model** the real part, already with the solid body (drag to rotate, Ctrl + wheel to zoom).
+**🌐 3D pattern** shows the feed pattern and the illuminated dish; **🧊 3D model** the real part, already with the solid body (drag to rotate it in every direction, zoom with the buttons of the chart's bar).
 
 ![3D pattern of the feed]({IMG}/tut_t13_lobe3d.jpg)
 

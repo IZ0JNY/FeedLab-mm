@@ -54,13 +54,22 @@ def _orbit_patch():
             if isinstance(figure_or_data, go.Figure) and any(getattr(t, "type", "") in ("mesh3d", "surface", "scatter3d",
                                                                                          "cone", "isosurface")
                                                              for t in figure_or_data.data):
-                figure_or_data.update_scenes(dragmode="orbit")
+                figure_or_data.update_layout(scene_dragmode="orbit")
+                k["config"] = {**(k.get("config") or {}), "scrollZoom": False}
         return orig(self, figure_or_data, *a, **k)
     plotly_chart._fl_orbit = True
     PlotlyMixin.plotly_chart = plotly_chart
+    # st.plotly_chart is the main area's method bound when streamlit was imported: the class patch alone left every
+    # top-level 3D in «turntable» (Ivan 9/12/2026, ring tab: the rotation stopped at the poles)
+    from streamlit.delta_generator_singletons import get_dg_singleton_instance
+    _st.plotly_chart = get_dg_singleton_instance().main_dg.plotly_chart
 
 
-_orbit_patch()
+from feedlab_core import view3d as _v3d
+if hasattr(_v3d, "patch_streamlit"):          # FeedLab-core #31: the same 3D controls in mm and cm
+    _v3d.patch_streamlit()
+else:
+    _orbit_patch()
 
 from feedlab import app_mmtol, app_openems, app_platemeas, plate_meas
 from feedlab_core import cad, dishes, drawing, efficiency, explore, materials, plate, geometry, modematch, noise, openems_local, openems_sim, openems_why, glossary, patterns, tolerance, reflector, wizard
@@ -792,25 +801,29 @@ def _page_js(flag: str, body: str):
 
 
 def _wheel_js():
-    """3D views (all of them): the mouse wheel scrolls the page, Ctrl + wheel (⌘ + wheel on a Mac) zooms the view
-    (Ivan, 2026-12-03: scrolling the page over a 3D zoomed it into the part). The 🏠 button of the plotly toolbar
-    goes back to the whole part at 90 %. One listener on the page, before plotly sees the event."""
-    _page_js("__flWheel2", r"""  D.addEventListener('wheel', e => {
+    """3D views (all of them): the mouse wheel scrolls the page and never zooms the view; zoom, pan and rotation
+    from the buttons of the plotly bar (Ivan 9/12/2026; before: Ctrl + wheel zoomed). One listener on the page,
+    before plotly sees the event."""
+    if hasattr(_v3d, "wheel_html"):
+        _components.html(_v3d.wheel_html(), height=0)
+        return
+    _page_js("__flWheel3", r"""  D.addEventListener('wheel', e => {
     const gd = e.target && e.target.closest && e.target.closest('.js-plotly-plot');
     const fl = gd && gd._fullLayout, ids = fl && fl._subplots && fl._subplots.gl3d;
     if (!ids || !ids.length) return;
-    const zoom = e.ctrlKey || e.metaKey;
-    if (gd._context && gd._context._scrollZoom) gd._context._scrollZoom.gl3d = zoom;
-    for (const id of ids) { const sc = fl[id] && fl[id]._scene; if (sc && sc.camera) sc.camera.enableWheel = zoom; }
-    if (zoom) e.preventDefault();            // zoom the view, not the browser page
-    else e.stopImmediatePropagation();       // plotly never sees it: the page scrolls
-  }, {capture: true, passive: false});
+    if (gd._context && gd._context._scrollZoom) gd._context._scrollZoom.gl3d = false;
+    for (const id of ids) { const sc = fl[id] && fl[id]._scene; if (sc && sc.camera) sc.camera.enableWheel = false; }
+    e.stopImmediatePropagation();            // plotly never sees it: the page scrolls
+  }, {capture: true, passive: true});
 """)
 
 
 def _zoom_hint(where=st):
-    where.caption("Rotella: scorre la pagina · Ctrl + rotella (⌘ + rotella su Mac): zoom · trascina: ruota · "
-                  "🏠 nella barra del grafico: torna al pezzo intero")
+    hint = {"it": "Rotella: scorre la pagina · trascina: ruota in ogni direzione · zoom e spostamento coi pulsanti "
+                  "della barra del grafico · 🏠: torna al pezzo intero",
+            "en": "Wheel: scrolls the page · drag: rotates in every direction · zoom and pan with the buttons of the "
+                  "chart's bar · 🏠: back to the whole part"}
+    where.caption(hint.get(i18n.get_lang(), hint["it"]))
 
 def _section_hover_js():
     """Links the dimension fields on the left with the axial section: the mouse over a field lights up its
@@ -2571,7 +2584,7 @@ with tabs[2], contextlib.suppress(_Skip):
 
 
 # ---------------------------------------------------------------- assembly: feed + matching plate → waveguide
-# plotly's own wheel zoom off (see _wheel_js: the wheel scrolls the page, Ctrl + wheel zooms)
+# plotly's own wheel zoom off (see _wheel_js: the wheel scrolls the page and never zooms)
 _NO_WHEEL = {"scrollZoom": False}
 
 
@@ -2671,11 +2684,17 @@ def _assembly_detail(plv, gfeed, system=None):
     threads and hole axes, and the hole-by-hole check that the three parts match."""
     from feedlab_core import assembly3d
     st.subheader("🔍 Dettaglio 3D dell'accoppiamento piastrina – feed")
-    st.caption("Flangia della guida, piastrina e base del feed montate e tagliate a metà attraverso i fori. Filettature "
+    # the last sentence (Ctrl + wheel) is gone: the wheel never zooms now (9/12/2026), _zoom_hint says how
+    _cap = i18n.tr("Flangia della guida, piastrina e base del feed montate e tagliate a metà attraverso i fori. Filettature "
                "dei fori e viti sono disegnate col passo vero: in arancione (viti grigie) quelle che fissano feed e "
                "piastrina alla guida d'onda esterna, in magenta (viti viola) quelle che tengono la piastrina sul feed. "
                "Gli assi tratteggiati attraversano tutti i pezzi, così si vede subito se un foro non coincide. "
                "Trascina per ruotare; Ctrl + rotella (⌘ + rotella su Mac) per ingrandire.")
+    for _t in (" Trascina per ruotare; Ctrl + rotella (⌘ + rotella su Mac) per ingrandire.",
+               " Drag to rotate; Ctrl + wheel (⌘ + wheel on a Mac) to zoom."):
+        _cap = _cap.replace(_t, "")
+    st.caption(_cap)
+    _zoom_hint()
     cuts = assembly3d.cut_angles(plv)
     # two rows: with five controls in one row the toggle labels were cut («Screws and …», «See-through p…»)
     c1, c4 = st.columns([1.9, 1.6], vertical_alignment="bottom")
@@ -2689,7 +2708,10 @@ def _assembly_detail(plv, gfeed, system=None):
     explode = c4.slider("Pezzi separati (esploso, mm)", 0.0, 20.0, 0.0, 1.0, key="asm_explode")
     below = st.radio("Punto di vista", [False, True], horizontal=True, key="asm_below",
                      format_func=lambda b: "Da sotto (lato guida: lamature della piastrina)" if b else "Dall'alto",
-                     help="la vista si può sempre ruotare col mouse (trascina) e ingrandire con Ctrl + rotella (⌘ + rotella su Mac)")
+                     help={"it": "la vista si ruota trascinando col mouse; zoom coi pulsanti della barra del grafico",
+                           "en": "drag with the mouse to rotate the view; zoom with the buttons of the chart's bar"}
+                     .get(i18n.get_lang(), "la vista si ruota trascinando col mouse; zoom coi pulsanti della barra "
+                                           "del grafico"))
     try:
         # cut-away detail and, beside it, the same assembly whole (not cut, light mesh: smooth to rotate), same scale
         kw = dict(screws=screws, guide=guide, explode=explode, feed_color=materials.color(S.get("material", "")),
@@ -3599,7 +3621,7 @@ with tabs[7], contextlib.suppress(_Skip):
                     bv, bf = cad.mesh(_gb)                 # whole feed, base drilled like the plate
                     from feedlab_core import holes3d as _h3
                     # the whole feed, base down, like the mounting tab: smooth metal, edges, holes with their tooltip,
-                    # 90 % of the frame; wheel scrolls the page, Ctrl + wheel zooms (Ivan, 2026-12-04)
+                    # 90 % of the frame; the wheel scrolls the page and never zooms (Ivan, 9/12/2026)
                     st.plotly_chart(_mesh_fig(bv, bf, i18n.tr("Feed: in basso la base (faccia verso la piastrina, z = 0) "
                                                               "con fori e lamature, in alto l'apertura"), 720,
                                               (1.6, -1.6, 0.6), far=False,
@@ -4062,10 +4084,17 @@ with tabs[LNB_RING_TAB], contextlib.suppress(_Skip):
     from feedlab_core import lnb_ring as _lnbr
     _need()
     _geo_r = current_geometry()
-    _lnbr.render(st, _geo_r, lambda: cad.profile_mesh(_geo_r, n_phi=96), WORK / "lnb_ring",
-                 file_base=f"anello_LNB_{_geo_r.kind}_{S.f_ghz:g}GHz".replace(".", "p"), key="lnbr",
-                 feed_color=materials.color(S.get("material", "")),
-                 file_name=lambda st_, d: _filenames.pick(st_, d, "lnbring"))
+    if feedlab.EDITION:                   # PRO: ring on the right stretch, suggested height, standard collars
+        from feedlab import lnb_ring_pro as _lnbp
+        _lnbp.render(st, _geo_r, S.f_ghz, lambda: cad.profile_mesh(_geo_r, n_phi=96), WORK / "lnb_ring",
+                     file_base=f"anello_LNB_{_geo_r.kind}_{S.f_ghz:g}GHz".replace(".", "p"), key="lnbp",
+                     feed_color=materials.color(S.get("material", "")),
+                     file_name=lambda st_, d: _filenames.pick(st_, d, "lnbring"))
+    else:
+        _lnbr.render(st, _geo_r, lambda: cad.profile_mesh(_geo_r, n_phi=96), WORK / "lnb_ring",
+                     file_base=f"anello_LNB_{_geo_r.kind}_{S.f_ghz:g}GHz".replace(".", "p"), key="lnbr",
+                     feed_color=materials.color(S.get("material", "")),
+                     file_name=lambda st_, d: _filenames.pick(st_, d, "lnbring"))
 
 with tabs[-1]:
     from feedlab import credits as _credits

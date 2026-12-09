@@ -962,7 +962,7 @@ Sotto, la **piastrina** e il **feed con la base forata** in 3D **si aggiornano a
 - "la svasatura del feed sovrasta le viti: serve una chiave a brugola a L";
 - "base quadrata allargata per tenere fori e lamature all'interno".
 
-**Fori al passaggio del cursore.** Passando il cursore su un foro della piastrina o del feed compare un riquadro con il tipo di foro (**Foro della flangia della guida**, **Foro di fissaggio piastrina → feed**, **Foro del pin di allineamento**), il diametro, la vite e la lamatura o svasatura, per esempio «Ø 3.2 mm passante · vite M3 · lamatura Ø 6.5 mm, profondità 3.1 mm». I **fori filettati** sono disegnati col filetto vero, colorati come nel dettaglio (arancione = flangia della guida, magenta = piastrina → feed), e il riquadro dice filetto, passo, preforo e profondità: «Filettato M3, passo 0.5 mm» oppure «Filettato 4-40 UNC, passo 40 filetti per pollice (0.635 mm)». Le misure sono in mm; con le viti UNC anche in pollici tra parentesi. La vista del feed mostra il feed intero, girato con la base forata verso l'alto. Sopra questi 3D la **rotella del mouse scorre la pagina** e non zooma: per ingrandire usa **Ctrl + rotella** (⌘ + rotella su Mac); 🏠 nella barra del grafico torna al pezzo intero.
+**Fori al passaggio del cursore.** Passando il cursore su un foro della piastrina o del feed compare un riquadro con il tipo di foro (**Foro della flangia della guida**, **Foro di fissaggio piastrina → feed**, **Foro del pin di allineamento**), il diametro, la vite e la lamatura o svasatura, per esempio «Ø 3.2 mm passante · vite M3 · lamatura Ø 6.5 mm, profondità 3.1 mm». I **fori filettati** sono disegnati col filetto vero, colorati come nel dettaglio (arancione = flangia della guida, magenta = piastrina → feed), e il riquadro dice filetto, passo, preforo e profondità: «Filettato M3, passo 0.5 mm» oppure «Filettato 4-40 UNC, passo 40 filetti per pollice (0.635 mm)». Le misure sono in mm; con le viti UNC anche in pollici tra parentesi. La vista del feed mostra il feed intero, girato con la base forata verso l'alto. Sopra questi 3D la **rotella del mouse scorre la pagina** e non zooma: zoom e spostamento si fanno coi **pulsanti della barra del grafico**; trascinando la vista ruota in ogni direzione; 🏠 torna al pezzo intero.
 
 ### 13.4 🔍 Dettaglio 3D dell'accoppiamento piastrina – feed
 
@@ -987,7 +987,7 @@ Le viste sono due, affiancate: a sinistra lo **Spaccato**, a destra **Feed + pia
 
 ![Vista da sotto, lato guida: le lamature della piastrina]({IMG}/s46_mount_detail_below.jpg)
 
-La vista **Da sotto (lato guida)** guarda il pacco dal lato della guida WR: si vedono le **lamature** della piastrina e le teste delle viti. La piastrina è montata come nel disegno, con **lamature e apertura λ/4 dal lato della guida**; viti e filetti non sfarfallano più quando si ruota la vista, e tutte le viste 3D partono con la camera più lontana (nell'esploso ancora di più), così il pezzo si vede intero. In ogni caso la vista si ruota trascinando col mouse; la rotella scorre la pagina e si ingrandisce con Ctrl + rotella (⌘ + rotella su Mac).
+La vista **Da sotto (lato guida)** guarda il pacco dal lato della guida WR: si vedono le **lamature** della piastrina e le teste delle viti. La piastrina è montata come nel disegno, con **lamature e apertura λ/4 dal lato della guida**; viti e filetti non sfarfallano più quando si ruota la vista, e tutte le viste 3D partono con la camera più lontana (nell'esploso ancora di più), così il pezzo si vede intero. In ogni caso la vista si ruota trascinando col mouse; la rotella scorre la pagina e lo zoom si fa coi pulsanti della barra del grafico.
 
 ![Controllo dei fori: flangia, piastrina e base del feed confrontate foro per foro]({IMG}/s47_mount_holes.jpg)
 
@@ -1761,7 +1761,7 @@ La scheda **📈 Simulazione & S11** calcola in pochi secondi (mode matching) S1
 
 ![Efficienza sulla parabola e centro di fase]({IMG}/tut_t12_sim_eff.jpg)
 
-**🌐 Lobo 3D** mostra il lobo del feed e la parabola illuminata; **🧊 Modello 3D** il pezzo vero, già con il corpo pieno (trascina per ruotarlo, Ctrl + rotella per lo zoom).
+**🌐 Lobo 3D** mostra il lobo del feed e la parabola illuminata; **🧊 Modello 3D** il pezzo vero, già con il corpo pieno (trascina per ruotarlo in ogni direzione, zoom coi pulsanti della barra del grafico).
 
 ![Lobo 3D del feed]({IMG}/tut_t13_lobe3d.jpg)
 
