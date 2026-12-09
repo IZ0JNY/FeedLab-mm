@@ -1,3 +1,27 @@
+## mm-FeedLab 0.9 per Windows e Linux / for Windows and Linux
+
+**Installazione / Installation:** Windows: `mm-FeedLab-Setup-0.9.exe` (senza diritti di amministratore / no admin rights) oppure / or `mm-FeedLab-0.9-portable.zip`. Linux: `mm-FeedLab-0.9-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
+
+### 🇮🇹 Novità
+- **Nuova finestra di avvio e nuova icona**: all'avvio un feed corrugato a 47 GHz in rame; icona color rame, distinta da quella di cm-FeedLab.
+- **3D più comodi**: tutte le viste 3D ruotano liberamente in ogni direzione; la rotella del mouse scorre la pagina e non ingrandisce più (zoom coi pulsanti della barra del grafico).
+- **Parabola custom in cm**: diametro, assi, profondità e focale si inseriscono in centimetri (manuale §7.2).
+- **Parabola del progetto aperto**: dopo aver aperto un esempio o un progetto, la procedura guidata mostra la parabola in uso «dal progetto aperto», come la barra laterale (§7.3).
+- **openEMS al lavoro**: mentre una simulazione gira o aspetta in coda il menu Banda è bloccato; **⏹️ Ferma** con conferma in ② e ③; i binding Python di openEMS si rimettono a posto da soli dopo un aggiornamento (§16.4).
+- **Campi numerici**: un numero scritto a metà non viene più applicato.
+- **Crediti**: Zdenek OK1DFC per le meccaniche dei feed. Dalla versione 1.0 mm-FeedLab e cm-FeedLab resteranno gratuiti e liberi; lo sviluppo continuerà in **FeedLab PRO**, la versione a pagamento con il solutore in frequenza F-Solver (Palace).
+
+### 🇬🇧 What's new
+- **New start-up window and new icon**: a copper 47 GHz corrugated feed at start-up; copper-coloured icon, distinct from cm-FeedLab's.
+- **Easier 3D views**: every 3D view rotates freely in every direction; the mouse wheel scrolls the page and no longer zooms (zoom with the buttons of the chart bar).
+- **Custom dish in cm**: diameter, axes, depth and focal length are entered in centimetres (manual §7.2).
+- **Dish of the open project**: after opening an example or a project, the guided procedure shows the dish in use «from the open project», like the sidebar (§7.3).
+- **openEMS at work**: while a simulation runs or waits in the queue the Band menu is locked; **⏹️ Stop** with confirmation in ② and ③; openEMS' Python bindings are repaired by themselves after an update (§16.4).
+- **Number fields**: a half-typed number is no longer applied.
+- **Credits**: Zdenek OK1DFC for the feed mechanics. From version 1.0 mm-FeedLab and cm-FeedLab will remain free and open source; development will continue in **FeedLab PRO**, the paid edition with the F-Solver (Palace) frequency-domain solver.
+
+---
+
 ## mm-FeedLab 0.7 per Windows e Linux / for Windows and Linux
 
 **Installazione / Installation:** Windows: `mm-FeedLab-Setup-0.7.exe` (senza diritti di amministratore / no admin rights) oppure / or `mm-FeedLab-0.7-portable.zip`. Linux: `mm-FeedLab-0.7-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
