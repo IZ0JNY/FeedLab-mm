@@ -1,6 +1,6 @@
-name: mm-FeedLab PRO (versione di prova con Palace)
+name: FeedLab PRO (versione di prova con Palace)
 
-# Installer Windows «mm-FeedLab PRO»: si installa accanto a mm-FeedLab (altra cartella, altri collegamenti) e ha la
+# Installer Windows «FeedLab PRO»: si installa accanto a mm-FeedLab (altra cartella, altri collegamenti) e ha la
 # scheda ⑥ Palace (FEM in frequenza, FeedLab-core). Solo artifact, niente release: è la versione di prova di Ivan.
 on:
   push:
@@ -41,21 +41,31 @@ jobs:
           # the PRO test builds have their own number (0.7.1, 0.7.2, ...: windows/PRO_VERSION), main's stays as it is
           $v = (Get-Content windows/PRO_VERSION -Raw).Trim()
           ./windows/build.ps1 -Version $v -Edition PRO
-      - name: Il programma installato si chiama mm-FeedLab PRO, ha Gmsh e la maglia Palace funziona
+      - name: Il programma installato si chiama FeedLab PRO, ha Gmsh e la maglia Palace funziona
         shell: pwsh
         env:
           PYTHONIOENCODING: utf-8
         run: |
-          $setup = Get-ChildItem dist\mm-FeedLab-PRO-Setup-*.exe | Select-Object -First 1
+          # cartelle di una PRO 0.7.5 o precedente («mm-FeedLab»): alla prima partenza vanno copiate in «FeedLab PRO»
+          New-Item -ItemType Directory -Force "$env:APPDATA\mm-FeedLab", "$env:USERPROFILE\Documents\mm-FeedLab\openEMS\job_vecchio" | Out-Null
+          Set-Content "$env:APPDATA\mm-FeedLab\palace_ssh_key" "chiave di prova"
+          Set-Content "$env:USERPROFILE\Documents\mm-FeedLab\openEMS\job_vecchio\palace_run.py" "OUT = r'$env:USERPROFILE\Documents\mm-FeedLab\openEMS'"
+          $setup = Get-ChildItem dist\FeedLab-PRO-Setup-*.exe | Select-Object -First 1
           Start-Process -Wait $setup.FullName -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER"
-          $app = "$env:LOCALAPPDATA\Programs\mm-FeedLab-PRO"
-          if (-not (Test-Path "$app\python\python.exe")) { throw "mm-FeedLab PRO non installato in $app" }
+          $app = "$env:LOCALAPPDATA\Programs\FeedLab-PRO"
+          if (-not (Test-Path "$app\python\python.exe")) { throw "FeedLab PRO non installato in $app" }
           if (Test-Path "$env:LOCALAPPDATA\Programs\mm-FeedLab\python") { throw "ha toccato la cartella di mm-FeedLab" }
           Push-Location "$app\app"
           & "$app\python\python.exe" -c @"
           import feedlab, json, tempfile
           from feedlab_core import product, geometry, palace_sim, palace_local
-          assert feedlab.EDITION == 'PRO' and product.NAME in ('FeedLab PRO', 'mm-FeedLab PRO'), (feedlab.EDITION, product.NAME)
+          assert feedlab.EDITION == 'PRO' and product.NAME == 'FeedLab PRO' and product.DIRNAME == 'FeedLab PRO', (feedlab.EDITION, product.NAME, product.DIRNAME)
+          import os, pathlib
+          new = pathlib.Path(os.environ['APPDATA']) / 'FeedLab PRO'
+          assert (new / 'palace_ssh_key').read_text().strip() == 'chiave di prova', 'chiave SSH non copiata'
+          job = pathlib.Path.home() / 'Documents' / 'FeedLab PRO' / 'openEMS' / 'job_vecchio' / 'palace_run.py'
+          assert 'FeedLab PRO' in job.read_text() and 'mm-FeedLab' not in job.read_text(), job.read_text()
+          print('cartelle copiate:', new, job.parent)
           g = geometry.build('w2imu', 24.048, fD=0.4)
           info = palace_sim.mesh_from_geometry(g, tempfile.mkdtemp(), div_air=4, div_metal=8)
           print('maglia', info['n_tets'], 'tetraedri')
@@ -67,10 +77,11 @@ jobs:
           "@
           if ($LASTEXITCODE -ne 0) { throw "prova del programma installato non riuscita" }
           Pop-Location
-          Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Filter "mm-FeedLab*" | Format-Table Name
+          Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Filter "*FeedLab*" | Format-Table Name
+          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\FeedLab PRO.lnk")) { throw "manca il collegamento «FeedLab PRO» nel menu Start" }
       # the installer itself, not a zip: the download is the .exe (Ivan 9/12/2026)
       - uses: actions/upload-artifact@v7
         with:
-          path: dist/mm-FeedLab-PRO-Setup-*.exe
+          path: dist/FeedLab-PRO-Setup-*.exe
           archive: false
           retention-days: 30

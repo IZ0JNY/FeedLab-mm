@@ -1,0 +1,59 @@
+"""FeedLab PRO: the old «mm-FeedLab» folders are copied to «FeedLab PRO» and their paths fixed (feedlab.migrate_pro)."""
+import json
+import os
+import time
+
+from feedlab import migrate_pro as m
+
+
+def _setup(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    cfg = tmp_path / "appdata"
+    monkeypatch.setattr(m.Path, "home", classmethod(lambda cls: home))
+    monkeypatch.setenv("APPDATA", str(cfg))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(cfg))
+    monkeypatch.delenv("FEEDLAB_CONFIG", raising=False)
+    monkeypatch.delenv("FEEDLAB_HOME", raising=False)
+    monkeypatch.setattr(m, "_docs_bases", lambda: [home / "Documents"])
+    monkeypatch.setattr(m, "_install_dirs", lambda: None)
+    old_cfg = cfg / "mm-FeedLab"
+    old_cfg.mkdir(parents=True)
+    (old_cfg / "palace_ssh_key").write_text("KEY")
+    old_docs = home / "Documents" / "mm-FeedLab"
+    (old_cfg / "settings.json").write_text(json.dumps({"work_dir": str(old_docs / "openEMS")}))
+    jd = old_docs / "openEMS" / "job1"
+    jd.mkdir(parents=True)
+    (jd / "palace_run.py").write_text(f'import sys\nOUT = r"{old_docs}"\n')
+    (old_docs / "openEMS" / "queue_1.json").write_text(json.dumps({"jobs": [str(jd)]}))
+    return cfg, home, old_cfg, old_docs, jd
+
+
+def test_copies_and_fixes_paths(tmp_path, monkeypatch):
+    cfg, home, old_cfg, old_docs, jd = _setup(tmp_path, monkeypatch)
+    m.migrate("FeedLab PRO")
+    new_cfg, new_docs = cfg / "FeedLab PRO", home / "Documents" / "FeedLab PRO"
+    assert (new_cfg / "palace_ssh_key").read_text() == "KEY"
+    assert json.loads((new_cfg / "settings.json").read_text())["work_dir"] == str(new_docs / "openEMS")
+    assert str(new_docs) in (new_docs / "openEMS" / "job1" / "palace_run.py").read_text()
+    assert json.loads((new_docs / "openEMS" / "queue_1.json").read_text())["jobs"] == [str(new_docs / "openEMS" / "job1")]
+    assert (old_cfg / "palace_ssh_key").exists() and (jd / "palace_run.py").exists()      # old folders untouched
+    assert (new_cfg / m.MARK).exists()
+
+
+def test_late_results_brought_over_and_second_start_does_not_copy_again(tmp_path, monkeypatch):
+    cfg, home, old_cfg, old_docs, jd = _setup(tmp_path, monkeypatch)
+    m.migrate("FeedLab PRO")
+    new_docs = home / "Documents" / "FeedLab PRO"
+    (new_docs / "openEMS" / "job1" / "mine.txt").write_text("new")
+    time.sleep(0.05)
+    later = time.time() + 5
+    (jd / "results.json").write_text('{"ok": true}')
+    os.utime(jd / "results.json", (later, later))
+    m.migrate("FeedLab PRO")
+    assert (new_docs / "openEMS" / "job1" / "results.json").read_text() == '{"ok": true}'
+    assert (new_docs / "openEMS" / "job1" / "mine.txt").read_text() == "new"
+
+
+def test_nothing_without_old_folders_or_with_env(tmp_path, monkeypatch):
+    monkeypatch.setenv("FEEDLAB_HOME", str(tmp_path))
+    assert m.migrate("FeedLab PRO") == []

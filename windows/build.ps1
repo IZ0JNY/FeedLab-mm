@@ -23,7 +23,8 @@ if (-not $Version) {
 }
 if (-not $PyVersion) { $PyVersion = (python -c "import platform; print(platform.python_version())").Trim() }
 $tag = ($PyVersion.Split(".")[0..1] -join "")
-Write-Host "mm-FeedLab $Version  -  Python $PyVersion (embedded)"
+$prog = if ($Edition) { "FeedLab $Edition" } else { "mm-FeedLab" }       # name shown in the launchers and texts
+Write-Host "$prog $Version  -  Python $PyVersion (embedded)"
 
 if (Test-Path $build) { Remove-Item -Recurse -Force $build }
 New-Item -ItemType Directory -Force $build, $dist | Out-Null
@@ -93,11 +94,11 @@ Get-ChildItem -Recurse -Directory -Filter "__pycache__" "$build\app" | Remove-It
 # Software Foundation's digital signature intact: a renamed / re-iconed copy (formerly FeedLab.exe, made with
 # rcedit) has a broken signature and is what antivirus heuristics flag. The FeedLab icon comes from the
 # shortcuts (and from the window, set at run time).
-Set-Content -Encoding ascii "$build\mm-FeedLab.bat" "@start `"`" `"%~dp0python\pythonw.exe`" -m feedlab.desktop %*`r`n"
-Set-Content -Encoding ascii "$build\mm-FeedLab (browser).bat" "@start `"`" `"%~dp0python\pythonw.exe`" -m feedlab.desktop --browser`r`n"
+Set-Content -Encoding ascii "$build\$prog.bat" "@start `"`" `"%~dp0python\pythonw.exe`" -m feedlab.desktop %*`r`n"
+Set-Content -Encoding ascii "$build\$prog (browser).bat" "@start `"`" `"%~dp0python\pythonw.exe`" -m feedlab.desktop --browser`r`n"
 Set-Content -Encoding utf8 "$build\LEGGIMI.txt" @"
-mm-FeedLab $Version - Laboratorio di Progettazione di feed/illuminatori a microonde
-Avvio: doppio clic su "mm-FeedLab.bat" (finestra propria) oppure "mm-FeedLab (browser).bat".
+$prog $Version - Laboratorio di Progettazione di feed/illuminatori a microonde
+Avvio: doppio clic su "$prog.bat" (finestra propria) oppure "$prog (browser).bat".
 openEMS (opzionale, per la deep analysis full-wave): scheda "Full-wave openEMS" > Installazione.
 Progetto: https://github.com/IZ0JNY/FeedLab-mm
 "@
@@ -108,7 +109,7 @@ Progetto: https://github.com/IZ0JNY/FeedLab-mm
 if ($LASTEXITCODE -ne 0) { throw "self-test failed" }
 
 # 6. portable zip
-$appdir = if ($Edition) { "mm-FeedLab-$Edition" } else { "mm-FeedLab" }
+$appdir = if ($Edition) { "FeedLab-$Edition" } else { "mm-FeedLab" }   # PRO: «FeedLab PRO» everywhere (Ivan 9/12/2026)
 $portable = Join-Path $dist "$appdir-$Version-portable.zip"
 if (Test-Path $portable) { Remove-Item $portable }
 Compress-Archive -Path $build -DestinationPath $portable -CompressionLevel Optimal
@@ -121,8 +122,9 @@ if (-not $iscc) {
 }
 if ($iscc) {
   if ($Edition) {
-    & $iscc "/DMyAppVersion=$Version" "/DMyAppName=mm-FeedLab $Edition" "/DMyAppDir=$appdir" `
-      "/DMyAppIdGuid=5E2B7C91-3D4A-4F6B-8A1E-9C0D2F3B4A5C" "/DMyAppUserModelID=IZ0JNY.FeedLab-mm$Edition" `
+    & $iscc "/DMyAppVersion=$Version" "/DMyAppName=FeedLab $Edition" "/DMyAppDir=$appdir" `
+      "/DMyOldAppName=mm-FeedLab $Edition" "/DMyOldAppDir=mm-FeedLab-$Edition" `
+      "/DMyAppIdGuid=5E2B7C91-3D4A-4F6B-8A1E-9C0D2F3B4A5C" "/DMyAppUserModelID=IZ0JNY.FeedLab$Edition" `
       "/DMyAppIcon=$ico" `
       "$root\windows\feedlab.iss"
   } else {
@@ -133,7 +135,7 @@ if ($iscc) {
   Write-Warning "Inno Setup non trovato: creato solo lo zip portatile."
 }
 # 8. SHA-256 checksums of what is published (users can check the download: Get-FileHash <file>)
-$sums = Get-ChildItem $dist -File | Where-Object { $_.Name -like "mm-FeedLab-*" } | ForEach-Object {
+$sums = Get-ChildItem $dist -File | Where-Object { $_.Name -like "mm-FeedLab-*" -or $_.Name -like "FeedLab-*" } | ForEach-Object {
   "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name }
 Set-Content -Encoding ascii (Join-Path $dist "SHA256SUMS.txt") $sums
 Get-ChildItem $dist | Format-Table Name, Length

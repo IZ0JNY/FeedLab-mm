@@ -29,6 +29,11 @@ AppPublisher=IZ0JNY
 AppPublisherURL=https://github.com/IZ0JNY/FeedLab-mm
 AppSupportURL=https://github.com/IZ0JNY/FeedLab-mm/issues
 DefaultDirName={localappdata}\Programs\{#MyAppDir}
+#ifdef MyOldAppName
+; the same AppId as «mm-FeedLab PRO»: it replaces it in the installed programs, but in the new folder
+UsePreviousAppDir=no
+UsePreviousGroup=no
+#endif
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
@@ -49,7 +54,7 @@ CloseApplications=yes
 DirExistsWarning=no
 VersionInfoVersion={#MyAppVersion}
 VersionInfoCompany=IZ0JNY
-VersionInfoDescription=mm-FeedLab setup - microwave feed design
+VersionInfoDescription={#MyAppName} setup - microwave feed design
 VersionInfoProductName={#MyAppName}
 VersionInfoProductVersion={#MyAppVersion}
 VersionInfoCopyright=(c) Ivan De Cesaris IZ0JNY - GPLv3
@@ -75,14 +80,20 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Registry]
 ; language chosen in the installer = default language of the app (changeable in the app sidebar)
-#if MyAppName == "mm-FeedLab"
-Root: HKCU; Subkey: "Software\mm-FeedLab"; ValueType: string; ValueName: "Language"; ValueData: "{language}"; Flags: uninsdeletekey
-#else
-; an edition shares the language with mm-FeedLab and leaves it in place when uninstalled
-Root: HKCU; Subkey: "Software\mm-FeedLab"; ValueType: string; ValueName: "Language"; ValueData: "{language}"
-#endif
+; (FeedLab PRO: its own key «Software\FeedLab PRO», the name of its folders, feedlab.DIRNAME)
+Root: HKCU; Subkey: "Software\{#MyAppName}"; ValueType: string; ValueName: "Language"; ValueData: "{language}"; Flags: uninsdeletekey
 
 [InstallDelete]
+#ifdef MyOldAppName
+; FeedLab PRO up to 0.7.5 was «mm-FeedLab PRO» in ...\Programs\mm-FeedLab-PRO: its shortcuts and its program files go
+; (its «output» folder stays and is copied into the new one at the first start, feedlab.migrate_pro)
+Type: files; Name: "{autoprograms}\{#MyOldAppName}.lnk"
+Type: files; Name: "{autoprograms}\{#MyOldAppName} (nel browser).lnk"
+Type: files; Name: "{autoprograms}\{#MyOldAppName} (in the browser).lnk"
+Type: files; Name: "{autodesktop}\{#MyOldAppName}.lnk"
+Type: filesandordirs; Name: "{localappdata}\Programs\{#MyOldAppDir}\python"
+Type: filesandordirs; Name: "{localappdata}\Programs\{#MyOldAppDir}\app"
+#endif
 Type: filesandordirs; Name: "{app}\app"
 ; clean upgrade: no packages left over from the previous version
 Type: filesandordirs; Name: "{app}\python"

@@ -115,7 +115,8 @@ from feedlab_core import updates as _core_updates   # new versions of mm-FeedLab
 from feedlab_core import author as _author, examples as _examples   # «Progettato da» and «📘 Apri esempio» (core)
 # first start: the window asking for name and callsign («Progettato da»); the new-version notice waits for the next
 # run (Streamlit shows one window at a time)
-if not _author.startup(_st, i18n.get_lang()):
+# FeedLab PRO: no notice of new mm-FeedLab versions (its releases are not the PRO's; the PRO has no public release)
+if not _author.startup(_st, i18n.get_lang()) and not feedlab.EDITION:
     _core_updates.startup_notice(_st, i18n.get_lang())
 WORK = Path(tempfile.gettempdir()) / "feedlab_work"
 WORK.mkdir(exist_ok=True)
@@ -1236,7 +1237,8 @@ with st.sidebar:
     if st.button("ℹ️ Credits", key="credits_btn", help="Autore, versione e tutte le fonti"):
         _credits_dialog()
     _author.sidebar(_st, i18n.get_lang())           # «👤 Nome e nominativo»: who is written in the drawings
-    _core_updates.sidebar_check(_st, i18n.get_lang())
+    if not feedlab.EDITION:
+        _core_updates.sidebar_check(_st, i18n.get_lang())
     _mdir = Path(feedlab.__file__).resolve().parent.parent / "docs" / "manual"
     _man = _mdir / i18n.MANUALS.get(i18n.get_lang(), i18n.MANUALS["en"])
     if not _man.exists():

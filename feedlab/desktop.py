@@ -48,12 +48,12 @@ APPS = {
     "feedlab": dict(main="feedlab_main.py", title="mm-FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde",
                     app_id="IZ0JNY.FeedLab-mm", ico="feedlab.ico", name="mm-FeedLab", emoji="📡"),
 }
-try:                                             # test edition (mm-FeedLab PRO): own name and taskbar id
+try:                                             # test edition (FeedLab PRO): own name and taskbar id
     from feedlab import EDITION as _ED
 except Exception:                                # noqa: BLE001
     _ED = ""
 if _ED:                                          # in APPS itself: main() picks the program from APPS again
-    APPS["feedlab"].update(app_id=f"IZ0JNY.FeedLab-mm{_ED}", name=f"FeedLab {_ED}", ico=f"feedlab_{_ED.lower()}.ico")
+    APPS["feedlab"].update(app_id=f"IZ0JNY.FeedLab{_ED}", name=f"FeedLab {_ED}", ico=f"feedlab_{_ED.lower()}.ico")
 APP = APPS["feedlab"]
 APP_ID = APP["app_id"]
 
