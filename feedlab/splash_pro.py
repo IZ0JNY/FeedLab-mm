@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Ivan De Cesaris, IZ0JNY
-"""Start-up window (splash) of the PRO edition: a photorealistic gold Axial Corrugated feed at 47 GHz, the name,
+"""Start-up window (splash) of the PRO edition: a photorealistic gold Pickett-Potter feed at 76 GHz, the name,
 the subtitle and the two solvers (T-Solver openEMS, F-Solver Palace) with their logos.
 
-The feed is the program's own geometry (Axial Corrugated, 47.088 GHz, f/D 0.4, round WR-22 flange, as
+The feed is the program's own geometry (Pickett-Potter, 76.032 GHz, f/D 0.6, round WR-12 flange, as
 geometry.build makes it), rendered offline with Blender Cycles: tools/splash_pro/ (make_feed_stl.py,
 render_feed.py, make_splash_img.py). The picture is kept as a string (splash_pro_img.IMG, WebP with alpha)
 so that the packages need no extra data file. The normal edition keeps its plain «avvio in corso…» window.
@@ -20,7 +20,7 @@ html,body{margin:0;height:100%;overflow:hidden}
 body{font-family:"Segoe UI",Arial,sans-serif;color:#e8e2d4;display:flex;align-items:center;justify-content:center;
  background:radial-gradient(ellipse 70% 60% at 50% 36%,#3a2c12 0%,#17130c 46%,#0b0d12 100%)}
 .w{text-align:center;display:flex;flex-direction:column;align-items:center}
-.feed{height:min(50vh,520px);width:auto;margin-bottom:-7vh;filter:drop-shadow(0 18px 30px rgba(0,0,0,.55))}
+.feed{height:min(50vh,520px);width:auto;margin-bottom:1.5vh;filter:drop-shadow(0 18px 30px rgba(0,0,0,.55))}
 .t{font-size:min(6.2vh,54px);font-weight:300;letter-spacing:.04em;color:#f4efe4;margin:0}
 .t b{font-weight:700;letter-spacing:.08em;background:linear-gradient(180deg,#fff1b8 0%,#f2c14e 45%,#b8860b 100%);
  -webkit-background-clip:text;background-clip:text;color:transparent}
