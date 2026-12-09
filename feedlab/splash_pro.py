@@ -46,6 +46,7 @@ def html(name: str, tr=lambda s: s) -> str:
     from feedlab_core.openems_logo import data_uri as oems_uri
     from feedlab_core.palace_logo import data_uri as pal_uri
     from .splash_pro_img import IMG
+    name = name.replace("mm-FeedLab", "FeedLab")      # the splash says only «FeedLab PRO» (Ivan, 2026-12-09)
     base, _, ed = name.rpartition(" ")
     title = f"{_html.escape(base)} <b>{_html.escape(ed)}</b>" if base else _html.escape(name)
     return (f'<!DOCTYPE html><html><head><meta charset="utf-8"><style>{_CSS}</style></head><body><div class="w">'
