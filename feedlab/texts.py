@@ -28,6 +28,7 @@ ENTRIES = [
     ('Versione mm-FeedLab:', 'mm-FeedLab version:'),
     ("collaudo dell'export per CST e FEKO e della piastrina λ/4",
      'testing of the CST and FEKO export and of the λ/4 plate'),
+    ("modello feed + parabola insieme, G/T in funzione dell'elevazione, codice ANTC e tabelle (0.2.0)", 'feed + dish in one model, G/T against elevation, ANTC code and tables (0.2.0)'),
     ('feedback sulle meccaniche dei feed', 'feedback on the mechanical design of the feeds'),
     ('progetto a {f:g} GHz: fuori dalle bande di mm-FeedLab (i progetti a 1.3, 2.4, 3.4 e 5.7 GHz si aprono con cm-FeedLab)',
      'project at {f:g} GHz: outside the mm-FeedLab bands (1.3, 2.4, 3.4 and 5.7 GHz projects open in cm-FeedLab)'),
