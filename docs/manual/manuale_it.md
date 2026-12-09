@@ -61,7 +61,7 @@ mm-FeedLab {VERSION} aggiunge:
 | **Parabola del progetto aperto**: dopo aver aperto un esempio o un progetto la procedura guidata mostra la parabola in uso «dal progetto aperto», come la barra laterale | 🧭 Procedura guidata | §7.3 |
 | **openEMS al lavoro**: mentre una simulazione gira o aspetta in coda il menu Banda è bloccato; barra con **⏹️ Ferma** (con conferma) in ② e ③; i binding Python di openEMS si rimettono a posto da soli dopo un aggiornamento | 🖥️ Full-wave openEMS | §16.4 |
 | **Campi numerici**: un numero scritto a metà non viene più applicato | tutti i campi numerici | §5.4 |
-| **Crediti**: Zdenek OK1DFC per le meccaniche dei feed; il futuro dopo la 1.0 (mm-FeedLab e cm-FeedLab restano gratuiti e liberi, lo sviluppo continua in FeedLab PRO) | ℹ️ Credits | §19 |
+| **Crediti**: Zdenek OK1DFC per le meccaniche dei feed | ℹ️ Credits | §19 |
 
 #### Novità della 0.7
 
@@ -80,7 +80,7 @@ mm-FeedLab {VERSION} aggiunge:
 | **Campi numerici senza Invio**: il numero scritto vale da solo dopo un attimo; fuori dai limiti il campo usa il limite più vicino e una riga rossa dice minimo e massimo | tutte le schede | §5.4 |
 | **Tutorial: ordinare su JLCCNC** il feed a 24 GHz e la sua piastrina, con un ordine economico (alluminio 6061, tolleranze standard, filetti, finitura di macchina) | — | §29 |
 | **Tutorial a 24 GHz** con le catture dei risultati openEMS rifatte con mm-FeedLab | — | §26 |
-| **Crediti**: il Prof. Dr.-Ing. Rainer Kronberger, DF5MO (TH Köln), per il collaudo dell'export CST/FEKO e della piastrina | ℹ️ Credits | §19 |
+| **Crediti**: Rainer DF5MO, per il collaudo dell'export CST/FEKO e della piastrina | ℹ️ Credits | §19 |
 
 #### Novità della 0.5
 
@@ -1504,9 +1504,7 @@ mm-FeedLab mostra la riga "Letto come …; angoli fino a …°; fase: sì/no", i
 
 La scheda riporta autore e versione, la **tabella delle bande con la designazione IEEE** (§1.6), la **licenza** (GNU GPL v3 o successiva: puoi ridistribuire e modificare mm-FeedLab, pubblicando il sorgente con la stessa licenza e citando l'autore), i **contributori e beta tester**, tutte le **fonti tecniche** (W1GHZ, OE2IGL, Balanis, Kildal, Skobelev, Love, HB9PZK, WA6KBL e gli altri), i progetti GitHub di riferimento, le fonti dei **dati delle parabole** commerciali e le **librerie software** con le loro licenze. mm-FeedLab è una reimplementazione indipendente.
 
-Chi prova mm-FeedLab, segnala errori e condivide misure viene citato qui e nel file `CONTRIBUTORS.md` del repository: tra gli altri HB9DRI, Luis CT1DMK, Barry VE4MA, **Zdenek OK1DFC**, per i feedback sulle meccaniche dei feed, e il **Prof. Dr.-Ing. Rainer Kronberger, DF5MO** (TH Köln), per il collaudo dell'export per CST e FEKO e della piastrina λ/4.
-
-In cima alla scheda il riquadro 🚀 dice cosa succede dopo la 1.0: mm-FeedLab e cm-FeedLab resteranno **gratuiti e liberi** (GPL-3.0); lo sviluppo continuerà in **FeedLab PRO**, la versione a pagamento con il solutore in frequenza F-Solver (Palace) accanto a openEMS.
+Chi prova mm-FeedLab, segnala errori e condivide misure viene citato qui e nel file `CONTRIBUTORS.md` del repository: tra gli altri HB9DRI, Luis CT1DMK, Barry VE4MA, **Zdenek OK1DFC**, per i feedback sulle meccaniche dei feed, e **Rainer DF5MO**, per il collaudo dell'export per CST e FEKO e della piastrina λ/4.
 
 ### 19.1 💙 Sostieni mm-FeedLab
 

@@ -61,7 +61,7 @@ mm-FeedLab {VERSION} adds:
 | **Dish of the open project**: after opening an example or a project, the guided procedure shows the dish in use «from the open project», like the sidebar | 🧭 Guided procedure | §7.3 |
 | **openEMS at work**: while a simulation runs or waits in the queue the Band menu is locked; bar with **⏹️ Stop** (with confirmation) in ② and ③; openEMS' Python bindings are repaired by themselves after an update | 🖥️ Full-wave openEMS | §16.4 |
 | **Number fields**: a half-typed number is no longer applied | every number field | §5.4 |
-| **Credits**: Zdenek OK1DFC for the feed mechanics; the road after 1.0 (mm-FeedLab and cm-FeedLab stay free and open source, development continues in FeedLab PRO) | ℹ️ Credits | §19 |
+| **Credits**: Zdenek OK1DFC for the feed mechanics | ℹ️ Credits | §19 |
 
 #### New in 0.7
 
@@ -80,7 +80,7 @@ mm-FeedLab {VERSION} adds:
 | **Number fields without Enter**: the number you type is taken after a moment; out of range, the field uses the nearest limit and a red line gives the minimum and maximum | every tab | §5.4 |
 | **Tutorial: ordering from JLCCNC** the 24 GHz feed and its plate, with an economical order (6061 aluminium, standard tolerances, threads, as-machined finish) | — | §29 |
 | **24 GHz tutorial** with the openEMS result screenshots redone with mm-FeedLab | — | §26 |
-| **Credits**: Prof. Dr.-Ing. Rainer Kronberger, DF5MO (TH Köln), for testing the CST/FEKO export and the plate | ℹ️ Credits | §19 |
+| **Credits**: Rainer DF5MO, for testing the CST/FEKO export and the plate | ℹ️ Credits | §19 |
 
 #### New in 0.5
 
@@ -1505,9 +1505,7 @@ mm-FeedLab shows the line "Read as …; angles up to …°; phase: yes/no", the 
 
 The tab shows author and version, the **table of the bands with the IEEE designation** (§1.6), the **licence** (GNU GPL v3 or later: you may redistribute and modify mm-FeedLab, publishing the source under the same licence and crediting the author), the **contributors and beta testers**, every **technical source** (W1GHZ, OE2IGL, Balanis, Kildal, Skobelev, Love, HB9PZK, WA6KBL and the others), the reference GitHub projects, the sources of the commercial **dish data** and the **software libraries** with their licences. mm-FeedLab is an independent re-implementation.
 
-Whoever tests mm-FeedLab, reports bugs and shares measurements is credited here and in the `CONTRIBUTORS.md` file of the repository: among others HB9DRI, Luis CT1DMK, Barry VE4MA, **Zdenek OK1DFC**, for feedback on the mechanical design of the feeds, and **Prof. Dr.-Ing. Rainer Kronberger, DF5MO** (TH Köln), for testing the export for CST and FEKO and the λ/4 plate.
-
-At the top of the tab the 🚀 box says what happens after 1.0: mm-FeedLab and cm-FeedLab will remain **free and open source** (GPL-3.0); development will continue in **FeedLab PRO**, the paid edition with the F-Solver (Palace) frequency-domain solver alongside openEMS.
+Whoever tests mm-FeedLab, reports bugs and shares measurements is credited here and in the `CONTRIBUTORS.md` file of the repository: among others HB9DRI, Luis CT1DMK, Barry VE4MA, **Zdenek OK1DFC**, for feedback on the mechanical design of the feeds, and **Rainer DF5MO**, for testing the export for CST and FEKO and the λ/4 plate.
 
 ### 19.1 💙 Support mm-FeedLab
 
