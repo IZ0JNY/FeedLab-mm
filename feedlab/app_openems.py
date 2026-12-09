@@ -699,89 +699,92 @@ def _jobs_live(S):
     _jobs_list(jobs)
 
 
-def _eta_text(j) -> str:
-    """«resta ~25 min · fine ~17:05» (the estimate made at the start, with ~) or «resta —»."""
-    eta = j.get("eta_s")
-    if not eta:
-        return i18n.tr("resta") + " —"
-    t = ("~" if j.get("eta_rough") else "") + _fmt_time(eta)
-    return i18n.tr("resta {t} · fine {h}").format(t=t, h=("~" if j.get("eta_rough") else "")
-                                                     + time.strftime("%H:%M", time.localtime(time.time() + eta)))
+_ROW_CSS = "font-size:1rem;line-height:1.45"
 
 
-def _when_text(j) -> str:
-    """« · parte ~22:40 · fine ~23:15» for a job still waiting, after the ones ahead of it ("" without an estimate)."""
-    if j.get("start_in_s") is None:
-        return ""
-    r, now = "~" if j.get("times_rough") else "", time.time()
-    return " · " + i18n.tr("parte {a} · fine {b}").format(
-        a=r + time.strftime("%H:%M", time.localtime(now + j["start_in_s"])),
-        b=r + time.strftime("%H:%M", time.localtime(now + j["end_in_s"])))
+def _job_state(j) -> str:
+    """One of: running, queued, done, error, stopped (a job waiting in a server's queue is «queued», not running)."""
+    if j["state"] == "running" and j.get("stage") == "server_queue":
+        return "queued"
+    return j["state"]
+
+
+def _job_when(j, stt: str) -> str:
+    """The one line of times: «resta 21 min · fine 20:06» (running), «parte 21:06 · fine 21:36» (queued)."""
+    now = time.time()
+    if stt == "running":
+        eta = j.get("eta_s")
+        if not eta:
+            return i18n.tr("in calcolo")
+        r = "~" if j.get("eta_rough") else ""
+        return i18n.tr("resta {t} · fine {h}").format(t=r + _fmt_time(eta),
+                                                      h=r + time.strftime("%H:%M", time.localtime(now + eta)))
+    if stt == "queued":
+        if j.get("start_in_s") is not None:
+            r = "~" if j.get("times_rough") else ""
+            return i18n.tr("parte {a} · fine {b}").format(
+                a=r + time.strftime("%H:%M", time.localtime(now + j["start_in_s"])),
+                b=r + time.strftime("%H:%M", time.localtime(now + j["end_in_s"])))
+        return i18n.tr("in attesa")
+    if stt == "done":
+        sm = j["summary"]
+        return "S11 %.1f dB · D %.1f dBi" % (sm.get("s11_f0_db", float("nan")), sm.get("Dmax_dbi", float("nan")))
+    if stt == "error":
+        return i18n.tr("vedi ⋯ per il motivo")
+    return ""
 
 
 def _jobs_list(jobs):
+    """③ Simulazioni, one row per job, same size everywhere (Ivan 9/12/2026: «meno info ma più chiare»): feed and
+    frequency, solver in its colour, PC or Server N, state, one line of times; a thin bar only while it runs."""
     if not jobs:
         st.info("Nessuna simulazione. Avviane una da **Nuova analisi**.")
         return
     openems_local.queue_times(jobs)
-    st.caption(f"Cartella: `{openems_local.work_dir()}`")
+    states = {"running": ("🔵", i18n.tr("In corso")), "queued": ("⏳", i18n.tr("In coda")),
+              "done": ("✅", i18n.tr("Finita")), "error": ("❌", i18n.tr("Errore")),
+              "stopped": ("⏹️", i18n.tr("Fermata")), "interrotto": ("⚠️", i18n.tr("Interrotta"))}
     for j in jobs[:30]:
-        c = st.columns([4, 2, 3, 2])
+        stt = _job_state(j)
+        c = st.columns([4, 2.2, 1.6, 3.4, 0.7], vertical_alignment="center")
         name = j["label"] if j["label"] and j["label"] not in (j["kind"], geometry.feed_name(j["kind"]),
                                                                i18n.tr(geometry.feed_name(j["kind"]))) else ""
-        if j.get("solver") == "palace":          # Palace: the mesh, not openEMS' cells per wavelength (Ivan 9/12/2026)
-            m = j.get("mesh") or {}
-            grid = i18n.tr("maglia {q}").format(q=i18n.tr(j.get("quality") or "Buona")) + (
-                " · " + i18n.tr("{n} tetraedri").format(n=m["n_tets"]) if m.get("n_tets") else "")
-        else:
-            grid = f"{j['cells_per_lambda']} " + i18n.tr("celle/λ")
-        c[0].markdown(f"**{i18n.tr(geometry.feed_name(j['kind']))} {j['f_ghz']:g} GHz · {grid}**" + (f" · {name}" if name else "")
-                      + (f" · _{i18n.tr(j['study'])}_" if j["study"] else "")
-                      + f"  \n<small>{time.strftime('%d/%m %H:%M', time.localtime(j['created']))}</small>",
-                      unsafe_allow_html=True)
+        feed = i18n.tr(geometry.feed_name(j["kind"]))
+        if name and name.lower() in feed.lower():          # «W2IMU dual-mode · W2IMU»: the label says it already
+            name = ""
+        c[0].markdown(f"<div style='{_ROW_CSS}'><b>{feed} {j['f_ghz']:g} GHz</b>"
+                      + (f" · {name}" if name else "") + "</div>", unsafe_allow_html=True)
         sol = j.get("solver") or "openems"
         col = {"palace": "#ff7f0e"}.get(sol, "#1f77b4")
-        where = "🗄️ " + i18n.tr("server") if j.get("where") == "remote" else "💻 " + i18n.tr("PC locale")
-        c[1].markdown(STATE_IT.get(j["state"], j["state"])
-                      + f"  \n<small><b style='color:{col}'>{'Palace' if sol == 'palace' else 'openEMS'}</b> · {where}</small>"
-                      + (" · " + time.strftime(i18n.tr("parte alle %H:%M"), time.localtime(j["start_at"]))
-                         if j["state"] == "queued" and (j.get("start_at") or 0) > time.time() else ""),
-                      unsafe_allow_html=True)
-        if j["state"] == "running" and j.get("stage") == "server_queue":
-            n = int(j.get("waiting_before") or 0)
-            c[2].markdown(i18n.tr("In coda") + (" · " + i18n.tr("{n} prima di questa").format(n=n) if n else
-                                                " · " + i18n.tr("parte a breve"))
-                          + (_when_text(j) or (" · " + i18n.tr("durata stimata ~{t}").format(t=_fmt_time(j["est_s"]))
-                                               if j.get("est_s") else "")))
-        elif j["state"] == "queued" and j.get("est_s"):
-            c[2].markdown(i18n.tr("In coda") + (_when_text(j) or " · " + i18n.tr("durata stimata ~{t}").format(
-                t=_fmt_time(j["est_s"]))))
-        elif j["state"] == "running":
-            el = int(j.get("elapsed_s") or 0)
-            left = _eta_text(j)
-            if j.get("solver") == "palace":      # no time steps to count: Palace, the time and the estimate
-                what = i18n.tr("Palace sta calcolando" if j["stage"] != "nf2ff" else "Diagramma e risultati")
-            else:
-                what = j["stage"] + (f" · {j['energy_db']:.0f} dB" if j["energy_db"] and j["energy_db"] < -0.5 else "")
-            c[2].progress(min(1.0, max(0.0, j["progress"])), text=f"{what} · {i18n.tr('tempo')} "
-                          f"{el // 60}:{el % 60:02d} · {left}")
-        elif j["state"] == "done":
-            s = j["summary"]
-            c[2].markdown(f"S11 {s.get('s11_f0_db', float('nan')):.1f} dB · D {s.get('Dmax_dbi', float('nan')):.1f} dBi · "
-                          f"{_fmt_time(s.get('total_s'))}")
-            if j["has_results"] and c[2].button("📊 Vedi i risultati", key="view" + j["name"]):
+        where = ("🗄️ " + (j.get("server") or i18n.tr("Server")).split(" · ")[0]) if j.get("where") == "remote" \
+            else "💻 " + i18n.tr("PC")
+        c[1].markdown(f"<div style='{_ROW_CSS}'><b style='color:{col}'>{'Palace' if sol == 'palace' else 'openEMS'}"
+                      f"</b> · {where}</div>", unsafe_allow_html=True)
+        ic, lab = states.get(stt, ("", STATE_IT.get(stt, stt)))
+        c[2].markdown(f"<div style='{_ROW_CSS}'>{ic} {lab}</div>", unsafe_allow_html=True)
+        bar = ""
+        if stt == "running":
+            pr = min(1.0, max(0.0, float(j.get("progress") or 0)))
+            bar = (f"<div style='background:rgba(128,128,128,.22);border-radius:3px;height:6px;margin-top:3px'>"
+                   f"<div style='width:{pr * 100:.0f}%;background:{col};height:6px;border-radius:3px'></div></div>")
+        c[3].markdown(f"<div style='{_ROW_CSS}'>{_job_when(j, stt)}{bar}</div>", unsafe_allow_html=True)
+        with c[4].popover("⋯"):
+            st.caption(time.strftime("%d/%m %H:%M", time.localtime(j["created"])) + " · " + (
+                i18n.tr("maglia {q}").format(q=i18n.tr(j.get("quality") or "Buona")) if sol == "palace"
+                else f"{j['cells_per_lambda']} " + i18n.tr("celle/λ")) + (f" · {j['study']}" if j["study"] else ""))
+            if stt == "done" and j["has_results"] and st.button("📊 Vedi i risultati", key="view" + j["name"]):
                 _st.session_state["oems_view"] = j["dir"]
                 st.rerun()
-        elif j["state"] == "error":
-            c[2].markdown(f"<small>{j['error'][:160]}</small>", unsafe_allow_html=True)
-        with c[3].popover("⋯"):
-            if j["state"] in ("running", "queued") and st.button("⏹️ Ferma", key="stop" + j["name"]):
+            if stt == "error" and j.get("error"):
+                st.error(j["error"][:400])
+            if stt in ("running", "queued") and st.button("⏹️ Ferma", key="stop" + j["name"]):
                 openems_local.stop_job(j["dir"])
             if st.button("📂 Apri cartella", key="open" + j["name"]):
                 openems_local.open_folder(j["dir"])
-            if j["state"] not in ("running", "queued") and st.button("🗑️ Elimina", key="del" + j["name"]):
+            if stt not in ("running", "queued") and st.button("🗑️ Elimina", key="del" + j["name"]):
                 openems_local.delete_job(j["dir"])
             st.code(j["log_tail"][-1500:] or i18n.tr("(nessun log)"))
+    st.caption(i18n.tr("Cartella: {p}").format(p=openems_local.work_dir()))
 
 
 # ================================================================== 4. results
