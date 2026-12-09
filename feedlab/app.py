@@ -81,7 +81,6 @@ st.set_page_config(page_title="mm-FeedLab — Laboratorio di Progettazione di fe
 from feedlab_core import view3d as _view3d     # every 3D: free rotation, the wheel scrolls the page (core #31)
 _view3d.patch_streamlit()
 _components.html(_view3d.wheel_html(), height=0)
-_components.html(_view3d.zoom_html(), height=0)      # 🔍+ / 🔍− in every 3D bar, hidden 3D views free WebGL
 from feedlab import beta as _beta
 _bst = _beta.status()
 if _bst["expiry"]:                                 # 30-day test builds only (off since 0.4.15)
@@ -1278,6 +1277,8 @@ button[data-baseweb="tab"][aria-selected="true"] {box-shadow:inset 0 -3px 0 curr
   text-underline-offset:3px; font-size:1.02rem}
 [data-testid="stMain"] [data-testid="stExpander"] details {border:1.5px solid rgba(128,128,128,.75) !important}
 </style>""", unsafe_allow_html=True)
+
+_components.html(_view3d.zoom_html(i18n.get_lang()), height=0)   # 🔍+ / 🔍− in every 3D bar, hidden 3D views free WebGL
 
 tabs = st.tabs(["🧭 Procedura guidata", "📐 Progetto feed", "🎛️ Laboratorio", "📈 Simulazione & S11", "🌐 Lobo 3D",
                 "🧊 Modello 3D", "🔩 Montaggio", "🔲 Piastrina WR", "📄 Disegno & STEP",
@@ -3619,7 +3620,7 @@ with tabs[7], contextlib.suppress(_Skip):
                     bv, bf = cad.mesh(_gb)                 # whole feed, base drilled like the plate
                     from feedlab_core import holes3d as _h3
                     # the whole feed, base down, like the mounting tab: smooth metal, edges, holes with their tooltip,
-                    # 90 % of the frame; wheel scrolls the page, Ctrl + wheel zooms (Ivan, 2026-12-04)
+                    # 90 % of the frame; wheel scrolls the page, 🔍+ / 🔍− zoom (Ivan, 9/12/2026)
                     st.plotly_chart(_mesh_fig(bv, bf, i18n.tr("Feed: in basso la base (faccia verso la piastrina, z = 0) "
                                                               "con fori e lamature, in alto l'apertura"), 720,
                                               (1.6, -1.6, 0.6), far=False,

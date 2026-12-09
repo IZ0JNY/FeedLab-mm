@@ -5,12 +5,12 @@
 ### 🇮🇹 Novità
 - **Zoom nelle viste 3D**: pulsanti 🔍+ / 🔍− nella barra di ogni grafico 3D; la rotella continua a scorrere la pagina. La piastrina in Montaggio non resta più vuota.
 - **Icona sul desktop**: il collegamento mostra l'icona nuova anche dopo un aggiornamento.
-- **Crediti**: Rainer DF5MO per il collaudo dell'export CST/FEKO e della piastrina λ/4.
+- **Crediti**: Bill KB2SA; nome di Rainer DF5MO abbreviato.
 
 ### 🇬🇧 What's new
 - **Zoom in the 3D views**: 🔍+ / 🔍− buttons in the bar of every 3D chart; the mouse wheel still scrolls the page. The plate in Assembly no longer stays empty.
 - **Desktop icon**: the shortcut shows the new icon after an update too.
-- **Credits**: Rainer DF5MO for testing the CST/FEKO export and the λ/4 plate.
+- **Credits**: Bill KB2SA; Rainer DF5MO's name shortened.
 
 ---
 

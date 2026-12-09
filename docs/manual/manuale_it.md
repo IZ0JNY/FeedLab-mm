@@ -55,8 +55,16 @@ mm-FeedLab {VERSION} aggiunge:
 
 | Novità | Dove | Paragrafo |
 |---|---|---|
+| **Zoom nelle viste 3D**: pulsanti **🔍+ / 🔍−** nella barra di ogni grafico 3D, la rotella continua a scorrere la pagina; la piastrina in Montaggio non resta più vuota | 🧊 Modello 3D, 🌐 Lobo 3D, 🔩 Montaggio, 🔲 Piastrina WR | §13.3 |
+| **Icona del collegamento sul desktop**: mostra l'icona nuova anche dopo un aggiornamento | installazione | §4 |
+| **Crediti**: Bill KB2SA; nome di Rainer DF5MO abbreviato | ℹ️ Credits | §19 |
+
+#### Novità della 0.9
+
+| Novità | Dove | Paragrafo |
+|---|---|---|
 | **Nuova finestra di avvio e nuova icona**: all'avvio un feed corrugato a 47 GHz in rame; icona color rame, distinta da quella di cm-FeedLab | avvio del programma | §4.1 |
-| **3D più comodi**: tutte le viste 3D ruotano liberamente in ogni direzione (anche oltre i poli); la rotella del mouse scorre sempre la pagina e non ingrandisce più; zoom coi pulsanti 🔍+ / 🔍− della barra del grafico | 🧊 Modello 3D, 🌐 Lobo 3D, 🔩 Montaggio, 🔲 Piastrina WR | §12 |
+| **3D più comodi**: tutte le viste 3D ruotano liberamente in ogni direzione (anche oltre i poli); la rotella del mouse scorre sempre la pagina e non ingrandisce più; zoom e spostamento coi pulsanti della barra del grafico | 🧊 Modello 3D, 🌐 Lobo 3D, 🔩 Montaggio, 🔲 Piastrina WR | §12 |
 | **Parabola custom in cm**: diametro, assi, profondità e focale si inseriscono in centimetri (passo 0.1 cm = 1 mm); il programma continua a lavorare in mm | 🧭 Procedura guidata | §7.2 |
 | **Parabola del progetto aperto**: dopo aver aperto un esempio o un progetto la procedura guidata mostra la parabola in uso «dal progetto aperto», come la barra laterale | 🧭 Procedura guidata | §7.3 |
 | **openEMS al lavoro**: mentre una simulazione gira o aspetta in coda il menu Banda è bloccato; barra con **⏹️ Ferma** (con conferma) in ② e ③; i binding Python di openEMS si rimettono a posto da soli dopo un aggiornamento | 🖥️ Full-wave openEMS | §16.4 |
@@ -372,7 +380,7 @@ Il motore di calcolo è nel sottomodulo `core/` (FeedLab-core): se hai clonato s
 
 ### 4.4 Versioni
 
-**mm-FeedLab 0.9** è la quinta versione di mm-FeedLab (dopo la 0.4, la 0.5, la 0.6 e la 0.7). Non scade e non ha limiti d'uso, è software libero con licenza GPL v3. Il numero di versione è in testa alla barra laterale e nella scheda ℹ️ Credits; citalo quando segnali un problema.
+**mm-FeedLab 1.0** è la sesta versione di mm-FeedLab (dopo la 0.4, la 0.5, la 0.6, la 0.7 e la 0.9). Non scade e non ha limiti d'uso, è software libero con licenza GPL v3. Il numero di versione è in testa alla barra laterale e nella scheda ℹ️ Credits; citalo quando segnali un problema.
 
 ### 4.5 Nuove versioni
 

@@ -55,8 +55,16 @@ mm-FeedLab {VERSION} adds:
 
 | New | Where | Section |
 |---|---|---|
+| **Zoom in the 3D views**: **🔍+ / 🔍−** buttons in the bar of every 3D chart, the mouse wheel still scrolls the page; the plate in Assembly no longer stays empty | 🧊 3D model, 🌐 3D pattern, 🔩 Assembly, 🔲 WR plate | §13.3 |
+| **Desktop shortcut icon**: shows the new icon after an update too | installation | §4 |
+| **Credits**: Bill KB2SA; Rainer DF5MO's name shortened | ℹ️ Credits | §19 |
+
+#### New in 0.9
+
+| New | Where | Section |
+|---|---|---|
 | **New start-up window and new icon**: a copper 47 GHz corrugated feed at start-up; copper-coloured icon, distinct from cm-FeedLab's | program start | §4.1 |
-| **Easier 3D views**: every 3D view rotates freely in every direction (past the poles too); the mouse wheel always scrolls the page and no longer zooms; zoom with the 🔍+ / 🔍− buttons of the chart bar | 🧊 3D model, 🌐 3D pattern, 🔩 Assembly, 🔲 WR plate | §12 |
+| **Easier 3D views**: every 3D view rotates freely in every direction (past the poles too); the mouse wheel always scrolls the page and no longer zooms; zoom and pan with the buttons of the chart bar | 🧊 3D model, 🌐 3D pattern, 🔩 Assembly, 🔲 WR plate | §12 |
 | **Custom dish in cm**: diameter, axes, depth and focal length are entered in centimetres (0.1 cm = 1 mm steps); the program still works in mm | 🧭 Guided procedure | §7.2 |
 | **Dish of the open project**: after opening an example or a project, the guided procedure shows the dish in use «from the open project», like the sidebar | 🧭 Guided procedure | §7.3 |
 | **openEMS at work**: while a simulation runs or waits in the queue the Band menu is locked; bar with **⏹️ Stop** (with confirmation) in ② and ③; openEMS' Python bindings are repaired by themselves after an update | 🖥️ Full-wave openEMS | §16.4 |
@@ -372,7 +380,7 @@ The calculation engine is in the `core/` submodule (FeedLab-core): if you cloned
 
 ### 4.4 Versions
 
-**mm-FeedLab 0.9** is the fifth version of mm-FeedLab (after 0.4, 0.5, 0.6 and 0.7). It does not expire and has no usage limits; it is free software under the GPL v3 licence. The version number is at the top of the sidebar and in the ℹ️ Credits tab; quote it when you report a problem.
+**mm-FeedLab 1.0** is the sixth version of mm-FeedLab (after 0.4, 0.5, 0.6, 0.7 and 0.9). It does not expire and has no usage limits; it is free software under the GPL v3 licence. The version number is at the top of the sidebar and in the ℹ️ Credits tab; quote it when you report a problem.
 
 ### 4.5 New versions
 
