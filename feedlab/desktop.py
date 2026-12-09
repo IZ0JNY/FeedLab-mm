@@ -277,6 +277,12 @@ def main(argv=None) -> int:
             patch_downloads()
             title = window_title()
             loading = i18n.tr(LOADING).replace("@NAME@", APP["name"]).replace("@EMOJI@", APP["emoji"])
+            if _ED == "PRO":                         # PRO: gold 47 GHz corrugated feed, T-/F-Solver logos
+                try:
+                    from feedlab import splash_pro
+                    loading = splash_pro.html(APP["name"], i18n.tr)
+                except Exception as e:               # noqa: BLE001  never block the start for the picture
+                    print("splash PRO non disponibile:", e, file=sys.stderr)
             window = webview.create_window(title, html=loading, width=1440, height=920, min_size=(900, 600))
 
             def load():
