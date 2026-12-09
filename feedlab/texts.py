@@ -7,7 +7,7 @@ The shared texts are in FeedLab-core (feedlab_core.i18n_catalog); these are adde
 """
 
 ENTRIES = [
-    ('Tool completo di analisi di illuminatori per 10–241 GHz', 'Complete feed analysis tool for 10–241 GHz'),
+    ('Illuminatori per bande millimetriche · 24–241 GHz', 'Millimetre-wave feeds · 24–241 GHz'),
     ('mm-FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde',
      'mm-FeedLab — Microwave Feed/Illuminator Design Lab'),
     ('Feed/Illuminatori Design LAB', 'Feed/Illuminator Design LAB'),

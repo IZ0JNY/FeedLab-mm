@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import html as _html
 
-SUBTITLE = "Tool completo di analisi di illuminatori per 10–241 GHz"
+SUBTITLE = "Illuminatori per bande millimetriche · 24–241 GHz"
 STARTING = "avvio in corso…"
 
 _CSS = """
