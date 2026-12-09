@@ -937,6 +937,17 @@ PARAM_NAMES = {
 
 
 # ---------------------------------------------------------------- sidebar
+def _dish_cm(label, lo_mm, hi_mm, val_mm):
+    """A dish dimension typed in cm (Ivan 2026-12-09: dishes are measured in cm); the program works in mm."""
+    return 10.0 * st.number_input(label, lo_mm / 10, hi_mm / 10, round(min(max(val_mm, lo_mm), hi_mm) / 10, 1),
+                                  0.1, format="%.1f")
+
+
+def _cm_txt(mm):
+    """A dish dimension in cm for the text: 120, 80.5."""
+    return f"{mm / 10:.1f}".removesuffix(".0")
+
+
 def _set_lang():
     i18n.set_lang(S.lang)
     try:
@@ -1138,7 +1149,7 @@ with st.sidebar:
         st.metric("Banda", _bn)
     if S.dish:
         d = S.dish
-        st.markdown(f"**Parabola:** {'offset' if d.kind == 'offset' else 'prime focus'} · D {d.D_mm:.0f} mm · "
+        st.markdown(f"**Parabola:** {'offset' if d.kind == 'offset' else 'prime focus'} · D {_cm_txt(d.D_mm)} cm · "
                     f"f/D{' eq.' if d.kind == 'offset' else ''} {d.fD:.3f} · apertura {d.opening_deg:.1f}°")
     if S.feed_kind:
         st.markdown(f"**Feed:** {geometry.feed_name(S.feed_kind)}")
@@ -1400,9 +1411,9 @@ with tabs[0]:
                 st.table({"Dato": list(info), "Valore": [str(v) for v in info.values()]})
                 if dm.opening_deg() is None or st.checkbox("Ho misurato la mia parabola", help="più preciso del datasheet"):
                     st.info("Misura: assi del bordo e profondità massima (righello teso sul bordo lungo l'asse lungo).")
-                    la = st.number_input("Asse lungo (mm)", 100.0, 13000.0, float(dm.height_mm))
-                    sa = st.number_input("Asse corto (mm)", 100.0, 12000.0, float(dm.width_mm))
-                    dp = st.number_input("Profondità massima (mm)", 1.0, 3000.0, float(round(sa * sa / (16 * (f_cat or 0.6 * sa)) * sa / la, 1)))
+                    la = _dish_cm("Asse lungo (cm)", 100.0, 13000.0, float(dm.height_mm))
+                    sa = _dish_cm("Asse corto (cm)", 100.0, 12000.0, float(dm.width_mm))
+                    dp = _dish_cm("Profondità massima (cm)", 1.0, 3000.0, sa * sa / (16 * (f_cat or 0.6 * sa)) * sa / la)
                     dish = wizard.dish_from_offset_tv(la, sa, dp) if dm.kind == "offset" else wizard.dish_from_prime(sa, depth=dp)
                 else:
                     dish = wizard.dish_from_catalog(dm)
@@ -1412,33 +1423,33 @@ with tabs[0]:
                 mode = st.radio("Dati disponibili", ["Diametro + f/D (come nei datasheet)", "Misure del riflettore (assi + profondità)",
                                                      "Diametro + focale", "Diametro + angolo di illuminazione"])
                 if mode.startswith("Diametro + f/D"):
-                    D = st.number_input("Diametro / larghezza (mm)", 100.0, 12000.0, 800.0)
+                    D = _dish_cm("Diametro / larghezza (cm)", 100.0, 12000.0, 800.0)
                     fdo = st.number_input("f/D offset (f / larghezza)", 0.3, 2.0, 0.66, 0.01,
                                           help="convenzione dei costruttori di parabole TV (es. Gibertini 0.66, Triax 0.6)")
                     dish = wizard.dish_from_offset_fD(D, fdo * D, 0.0)
                 elif mode.endswith("illuminazione"):
-                    D = st.number_input("Diametro proiettato (mm)", 100.0, 12000.0, 800.0)
+                    D = _dish_cm("Diametro proiettato (cm)", 100.0, 12000.0, 800.0)
                     ang = st.number_input("Angolo di illuminazione richiesto (° totali)", 20.0, 170.0, 70.0, 0.5)
                     dish = wizard.Dish("offset", D, reflector.fD_from_half_angle(ang / 2), None,
                                        note="parabola custom definita dall'angolo di illuminazione")
                 elif mode.startswith("Misure"):
-                    la = st.number_input("Asse lungo (mm)", 100.0, 13000.0, 676.0)
-                    sa = st.number_input("Asse corto (mm)", 100.0, 12000.0, 630.0)
-                    dp = st.number_input("Profondità massima (mm)", 1.0, 3000.0, 52.0)
+                    la = _dish_cm("Asse lungo (cm)", 100.0, 13000.0, 676.0)
+                    sa = _dish_cm("Asse corto (cm)", 100.0, 12000.0, 630.0)
+                    dp = _dish_cm("Profondità massima (cm)", 1.0, 3000.0, 52.0)
                     dish = wizard.dish_from_offset_tv(la, sa, dp)
                 else:
-                    D = st.number_input("Diametro proiettato (mm)", 100.0, 12000.0, 600.0)
-                    f = st.number_input("Focale del paraboloide madre (mm)", 50.0, 24000.0, 390.0)
-                    h = st.number_input("Distanza asse → bordo inferiore (mm)", 0.0, 6000.0, 0.0)
+                    D = _dish_cm("Diametro proiettato (cm)", 100.0, 12000.0, 600.0)
+                    f = _dish_cm("Focale del paraboloide madre (cm)", 50.0, 24000.0, 390.0)
+                    h = _dish_cm("Distanza asse → bordo inferiore (cm)", 0.0, 6000.0, 0.0)
                     dish = wizard.dish_from_offset_fD(D, f, h)
             else:
-                D = st.number_input("Diametro (mm)", 100.0, 20000.0, 1200.0)
+                D = _dish_cm("Diametro (cm)", 100.0, 20000.0, 1200.0)
                 mode = st.radio("Conosco", ["f/D", "Profondità al centro"], horizontal=True)
                 if mode == "f/D":
                     fD = st.number_input("f/D", 0.2, 2.0, 0.38, 0.01)
                     dish = wizard.dish_from_prime(D, fD)
                 else:
-                    dp = st.number_input("Profondità (mm)", 1.0, 5000.0, 197.0)
+                    dp = _dish_cm("Profondità (cm)", 1.0, 5000.0, 197.0)
                     dish = wizard.dish_from_prime(D, depth=dp)
     with c2:
         pol = st.radio("Polarizzazione", ["Lineare", "Circolare"], horizontal=True)
