@@ -1072,10 +1072,13 @@ with st.sidebar:
                 f'{html.escape(i18n.tr("Feed/Illuminatori Design LAB"))}<br>'
                 f'<span style="font-size:0.95rem">{html.escape(i18n.tr("per bande millimetriche"))}</span></div>',
                 unsafe_allow_html=True)
-    st.caption("10–241 GHz · Software progettato da Ivan IZ0JNY")
+    st.caption(f"{feedlab.BAND_TEXT} · Software progettato da Ivan IZ0JNY")
     # «📘 Apri esempio»: one feed per band from esempi/ of the public repository, never in the installer (core)
     _examples.sidebar(_st, i18n.get_lang(), lambda _e, _data: _apply_project(_load_project(_data)))
     _bands = list(BANDS) + ["Altra frequenza…"]
+    if feedlab.EDITION:                  # FeedLab PRO: 24-241 GHz first, 10.368 GHz (3 cm) at the end (Ivan 9/12/2026)
+        _low = [k for k in BANDS if BANDS[k] < 20]
+        _bands = [k for k in _bands if k not in _low] + _low
     # while a full-wave simulation runs the band cannot change (its results belong to the open feed; Ivan 9/12/2026)
     try:
         _busy = [j for j in openems_local.list_jobs() if j["state"] in ("running", "queued")]
@@ -1349,6 +1352,7 @@ def _apply_project(p: dict):
         raise ValueError(_T("progetto a {f:g} GHz: fuori dalle bande di mm-FeedLab "
                             "(i progetti a 1.3, 2.4, 3.4 e 5.7 GHz si aprono con cm-FeedLab)", f=_f))
     _project.apply(S, p)             # clean session first; also maps a feed type no longer in the list to its base type
+    S["dish_proj"] = S.get("dish")   # the project's dish, shown in the Guided procedure until another one is chosen
     i = p["inputs"]
     f = float(i["f_ghz"])
     lab = next((k for k, v in BANDS.items() if abs(v - f) < 1e-6), None)
@@ -1380,11 +1384,18 @@ with tabs[0]:
         if src.startswith("Catalogo"):
             cat = dishes.by_label()
             makers = sorted({d.maker for d in dishes.CATALOG}, key=str.lower)
-            mk = st.selectbox("Costruttore", makers, index=None, placeholder="Seleziona parabola", key="dish_maker")
+            _dp = S.get("dish_proj")                 # dish of the open project (Ivan 9/12/2026)
+            mk = st.selectbox("Costruttore", makers, index=None, key="dish_maker",
+                              placeholder=i18n.tr("Dal progetto aperto" if _dp else "Seleziona parabola"))
             labs = [l for l, d in cat.items() if d.maker == mk]
             _ml = st.selectbox("Modello", labs, index=None, placeholder="Seleziona parabola",
                                key=f"dish_model_{mk}", disabled=mk is None)
             dm = cat[_ml] if _ml else None
+            if dm is None and _dp is not None:
+                dish = _dp
+                st.info(_T("📂 Parabola dal progetto aperto: {k} · D {D:.0f} mm · f/D {fd:.3f}. Per cambiarla scegli "
+                           "costruttore e modello, oppure «Parabola custom».",
+                           k="offset" if _dp.kind == "offset" else "prime focus", D=_dp.D_mm, fd=_dp.fD))
             if dm is not None:
                 f_cat, f_src = dm.focal()
                 st.caption(f"Fonte: {dm.source}" + (f" — {dm.notes}" if dm.notes else ""))

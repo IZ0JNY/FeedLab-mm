@@ -20,7 +20,8 @@ _EDL = _EDF.read_text(encoding="utf-8").split() if _EDF.exists() else []
 EDITION = _EDL[0] if _EDL else ""
 if len(_EDL) > 1:                             # the test build's own number (windows/PRO_VERSION: 0.7.1, 0.7.2, ...)
     __version__ = _EDL[1]
-DISPLAY_NAME = f"{NAME} {EDITION}" if EDITION else NAME
+DISPLAY_NAME = f"FeedLab {EDITION}" if EDITION else NAME   # the PRO is «FeedLab PRO», not «mm-FeedLab PRO» (Ivan 9/12/2026)
+BAND_TEXT = "24–241 GHz" if EDITION else "10–241 GHz"      # the PRO speaks of 24-241 GHz; 10 GHz stays, at the end of the menus
 F_MIN_GHZ, F_MAX_GHZ = 8.0, 260.0           # 24 to 241 GHz, plus 10 GHz until FeedLab cm 1.0 (Ivan 2026-12-05)
 
 try:                                          # installed program: feedlab_core next to feedlab
@@ -33,7 +34,7 @@ except ImportError:                           # source checkout: the core/ submo
     import feedlab_core as _core
 
 _core.product.configure(name=DISPLAY_NAME, version=__version__, dirname=NAME, repo=REPO, edition=EDITION,
-                        f_min_ghz=F_MIN_GHZ, f_max_ghz=F_MAX_GHZ,
+                        f_min_ghz=F_MIN_GHZ, f_max_ghz=F_MAX_GHZ, low_bands_last_ghz=20.0 if EDITION else 0.0,
                         manuals={"it": f"{NAME}_Manuale_IT.pdf", "en": f"{NAME}_User_Manual_EN.pdf"})
 from feedlab import texts as _texts  # noqa: E402
 _core.product.configure(texts=_texts.ENTRIES)

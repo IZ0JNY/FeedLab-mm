@@ -7,6 +7,11 @@ The shared texts are in FeedLab-core (feedlab_core.i18n_catalog); these are adde
 """
 
 ENTRIES = [
+    ('Dal progetto aperto', 'From the open project'),
+    ("📂 Parabola dal progetto aperto: {k} · D {D:.0f} mm · f/D {fd:.3f}. Per cambiarla scegli costruttore e modello, "
+     "oppure «Parabola custom».",
+     '📂 Dish from the open project: {k} · D {D:.0f} mm · f/D {fd:.3f}. To change it pick manufacturer and model, '
+     'or «Custom dish».'),
     ('Illuminatori per bande millimetriche · 24–241 GHz', 'Millimetre-wave feeds · 24–241 GHz'),
     ('mm-FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde',
      'mm-FeedLab — Microwave Feed/Illuminator Design Lab'),
