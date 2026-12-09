@@ -38,7 +38,8 @@ jobs:
       - name: Build
         shell: pwsh
         run: |
-          $v = (Select-String -Path pyproject.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          # the PRO test builds have their own number (0.7.1, 0.7.2, ...: windows/PRO_VERSION), main's stays as it is
+          $v = (Get-Content windows/PRO_VERSION -Raw).Trim()
           ./windows/build.ps1 -Version $v -Edition PRO
       - name: Il programma installato si chiama mm-FeedLab PRO, ha Gmsh e la maglia Palace funziona
         shell: pwsh

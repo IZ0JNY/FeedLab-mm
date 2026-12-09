@@ -16,7 +16,10 @@ REPO = "IZ0JNY/FeedLab-mm"
 # edition of a test build (windows/build.ps1 -Edition PRO writes feedlab/EDITION): «mm-FeedLab PRO» has the Palace
 # tab (frequency-domain FEM, FeedLab-core) and installs next to mm-FeedLab; settings and Documents stay shared
 _EDF = _Path(__file__).with_name("EDITION")
-EDITION = _EDF.read_text(encoding="utf-8").strip() if _EDF.exists() else ""
+_EDL = _EDF.read_text(encoding="utf-8").split() if _EDF.exists() else []
+EDITION = _EDL[0] if _EDL else ""
+if len(_EDL) > 1:                             # the test build's own number (windows/PRO_VERSION: 0.7.1, 0.7.2, ...)
+    __version__ = _EDL[1]
 DISPLAY_NAME = f"{NAME} {EDITION}" if EDITION else NAME
 F_MIN_GHZ, F_MAX_GHZ = 8.0, 260.0           # 24 to 241 GHz, plus 10 GHz until FeedLab cm 1.0 (Ivan 2026-12-05)
 

@@ -15,6 +15,10 @@
 #ifndef MyAppUserModelID
   #define MyAppUserModelID "IZ0JNY.FeedLab-mm"
 #endif
+; icon file in {app} (PRO: feedlab_pro.ico, an own name so that Windows' icon cache does not keep the old one)
+#ifndef MyAppIcon
+  #define MyAppIcon "feedlab.ico"
+#endif
 
 [Setup]
 AppId={{{#MyAppIdGuid}}
@@ -31,8 +35,8 @@ PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 OutputDir=..\dist
 OutputBaseFilename={#MyAppDir}-Setup-{#MyAppVersion}
-SetupIconFile=feedlab.ico
-UninstallDisplayIcon={app}\feedlab.ico
+SetupIconFile={#MyAppIcon}
+UninstallDisplayIcon={app}\{#MyAppIcon}
 UninstallDisplayName={#MyAppName} {#MyAppVersion}
 Compression=lzma2/ultra64
 SolidCompression=yes
@@ -92,9 +96,9 @@ Type: files; Name: "{app}\python\FeedLab.exe"
 Source: "..\build\FeedLab-mm\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m feedlab.desktop"; WorkingDir: "{app}\app"; IconFilename: "{app}\feedlab.ico"; AppUserModelID: "{#MyAppUserModelID}"; Comment: "{cm:AppComment}"
-Name: "{autoprograms}\{#MyAppName} ({cm:InBrowser})"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m feedlab.desktop --browser"; WorkingDir: "{app}\app"; IconFilename: "{app}\feedlab.ico"; AppUserModelID: "{#MyAppUserModelID}"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m feedlab.desktop"; WorkingDir: "{app}\app"; IconFilename: "{app}\feedlab.ico"; AppUserModelID: "{#MyAppUserModelID}"; Tasks: desktopicon
+Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m feedlab.desktop"; WorkingDir: "{app}\app"; IconFilename: "{app}\{#MyAppIcon}"; AppUserModelID: "{#MyAppUserModelID}"; Comment: "{cm:AppComment}"
+Name: "{autoprograms}\{#MyAppName} ({cm:InBrowser})"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m feedlab.desktop --browser"; WorkingDir: "{app}\app"; IconFilename: "{app}\{#MyAppIcon}"; AppUserModelID: "{#MyAppUserModelID}"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m feedlab.desktop"; WorkingDir: "{app}\app"; IconFilename: "{app}\{#MyAppIcon}"; AppUserModelID: "{#MyAppUserModelID}"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\python\pythonw.exe"; Parameters: "-m feedlab.desktop"; WorkingDir: "{app}\app"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: postinstall nowait skipifsilent

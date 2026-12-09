@@ -1076,7 +1076,15 @@ with st.sidebar:
     # «📘 Apri esempio»: one feed per band from esempi/ of the public repository, never in the installer (core)
     _examples.sidebar(_st, i18n.get_lang(), lambda _e, _data: _apply_project(_load_project(_data)))
     _bands = list(BANDS) + ["Altra frequenza…"]
-    band = st.selectbox("Banda", _bands, index=None, placeholder="Seleziona frequenza", key="band_sel")
+    # while a full-wave simulation runs the band cannot change (its results belong to the open feed; Ivan 9/12/2026)
+    try:
+        _busy = [j for j in openems_local.list_jobs() if j["state"] in ("running", "queued")]
+    except Exception:                                    # noqa: BLE001
+        _busy = []
+    band = st.selectbox("Banda", _bands, index=None, placeholder="Seleziona frequenza", key="band_sel",
+                        disabled=bool(_busy))
+    if _busy:
+        st.warning(i18n.tr("Simulazione in corso: attendi la fine o fermala (⏹️ Ferma in «Simulazioni»)."))
     if band is None:
         S.f_ghz = None
     elif band == "Altra frequenza…":

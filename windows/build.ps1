@@ -71,7 +71,7 @@ if ($Edition) {
 # 3. the app
 New-Item -ItemType Directory -Force "$build\app" | Out-Null
 Copy-Item -Recurse "$root\feedlab" "$build\app\feedlab"
-if ($Edition) { Set-Content -Encoding ascii "$build\app\feedlab\EDITION" $Edition }
+if ($Edition) { Set-Content -Encoding ascii "$build\app\feedlab\EDITION" "$Edition $Version" }
 # the engine shared by the FeedLab programs (git submodule core/), next to the program package
 Copy-Item -Recurse "$root\core\feedlab_core" "$build\app\feedlab_core"
 Copy-Item -Recurse "$root\.streamlit" "$build\app\.streamlit"
@@ -84,6 +84,9 @@ Copy-Item "$root\LICENSE" "$build\LICENSE.txt"
 # copied under the same name so that installer, shortcuts and window all pick it up
 $ico = if ($Edition -eq "PRO") { "feedlab_pro.ico" } else { "feedlab.ico" }
 Copy-Item "$root\windows\$ico" "$build\feedlab.ico"
+# PRO: also under its own name, used by installer, shortcuts and window (a new file name: Windows' icon cache
+# kept showing the old icon of the same path, 2026-12-09)
+if ($Edition) { Copy-Item "$root\windows\$ico" "$build\$ico" }
 Get-ChildItem -Recurse -Directory -Filter "__pycache__" "$build\app" | Remove-Item -Recurse -Force
 
 # 4. launchers. The Python interpreters are used exactly as published by python.org, with the Python
@@ -120,6 +123,7 @@ if ($iscc) {
   if ($Edition) {
     & $iscc "/DMyAppVersion=$Version" "/DMyAppName=mm-FeedLab $Edition" "/DMyAppDir=$appdir" `
       "/DMyAppIdGuid=5E2B7C91-3D4A-4F6B-8A1E-9C0D2F3B4A5C" "/DMyAppUserModelID=IZ0JNY.FeedLab-mm$Edition" `
+      "/DMyAppIcon=$ico" `
       "$root\windows\feedlab.iss"
   } else {
     & $iscc "/DMyAppVersion=$Version" "$root\windows\feedlab.iss"

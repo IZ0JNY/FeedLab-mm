@@ -53,7 +53,7 @@ try:                                             # test edition (mm-FeedLab PRO)
 except Exception:                                # noqa: BLE001
     _ED = ""
 if _ED:                                          # in APPS itself: main() picks the program from APPS again
-    APPS["feedlab"].update(app_id=f"IZ0JNY.FeedLab-mm{_ED}", name=f"mm-FeedLab {_ED}")
+    APPS["feedlab"].update(app_id=f"IZ0JNY.FeedLab-mm{_ED}", name=f"mm-FeedLab {_ED}", ico=f"feedlab_{_ED.lower()}.ico")
 APP = APPS["feedlab"]
 APP_ID = APP["app_id"]
 

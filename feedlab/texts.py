@@ -102,6 +102,8 @@ ENTRIES = [
      "mm-FeedLab's Python"),
     ('Collego openEMS a mm-FeedLab (binding Python, una volta dopo ogni aggiornamento)...',
      'Connecting openEMS to mm-FeedLab (Python bindings, once after every update)...'),
+    ('Simulazione in corso: attendi la fine o fermala (⏹️ Ferma in «Simulazioni»).',
+     'Simulation running: wait for it to finish or stop it (⏹️ Stop in «Simulations»).'),
     ('Installa i binding Python in mm-FeedLab',
      'Install the Python bindings into mm-FeedLab'),
     ('**Installo i binding Python** di openEMS nel Python di mm-FeedLab (più',
