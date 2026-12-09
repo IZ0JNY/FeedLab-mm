@@ -18,6 +18,9 @@ jobs:
     runs-on: ubuntu-24.04
     container: ${{ matrix.image }}
     timeout-minutes: 330
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Strumenti di base del server
         run: |
