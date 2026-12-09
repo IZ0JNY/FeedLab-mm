@@ -1296,7 +1296,7 @@ tabs = st.tabs(["🧭 Procedura guidata", "📐 Progetto feed", "🎛️ Laborat
                 "🧊 Modello 3D", "🔩 Montaggio", "🔲 Piastrina WR", "📄 Disegno & STEP",
                 "🖥️ Simulazione full-wave" if feedlab.EDITION else "🖥️ Full-wave openEMS",
                 "📦 Output di progetto", "🧪 Misure vs simulazione", "🖨️ Anello porta LNB",
-                *(["🔗 Flange – Guide d'onda"] if feedlab.EDITION else []),     # FeedLab PRO only (Ivan 9/12/2026)
+                *(["🔗 Flange – Guide d'onda", "🗄️ Server"] if feedlab.EDITION else []),  # FeedLab PRO only (Ivan 9/12/2026)
                 "ℹ️ Credits"], key="main_tabs")
 # «🖨️ Anello porta LNB» only for the round feeds at 10 and 24 GHz (Ivan 7/12/2026: from 47 GHz up it is not
 # needed): above 30 GHz its tab button is hidden and its panel draws nothing.
@@ -4141,6 +4141,11 @@ if feedlab.EDITION:                       # FeedLab PRO: flanges and waveguides,
         from feedlab import flange_guide_pro as _flg
         _flg.render(_st, i18n.get_lang(), S.get("wr_wg") or (wizard._wg_for(S.f_ghz) if S.get("f_ghz") else None),
                     mesh_fig=lambda v, f, title, h: _mesh_fig(v, f, title, h, eye=(1.3, -1.8, 1.6), far=False))
+
+if feedlab.EDITION:                       # FeedLab PRO 0.9: the Linux servers for Palace and openEMS (Server 1, 2…)
+    with tabs[LNB_RING_TAB + 2]:
+        from feedlab_core import app_servers as _srv
+        _srv.render(S)
 
 with tabs[-1]:
     from feedlab import credits as _credits

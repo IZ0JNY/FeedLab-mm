@@ -1,0 +1,90 @@
+name: Prova server Debian/Ubuntu (PRO 0.9)
+
+# FeedLab PRO 0.9 (più server, Ubuntu e Debian): su un Debian 13 e un Ubuntu 24.04 puliti, come root come su un
+# server appena preso, gli stessi script con cui FeedLab compila Palace (con OpenMPI) e openEMS sul server, poi una
+# simulazione Palace vera di un feed Dual-Flare 24 GHz e la sonda della scheda «Server» (versioni). Niente artifact.
+on:
+  push:
+    branches: ["claude/project-thread-iruap9"]
+    paths: [".github/workflows/server-test.yml", "core"]
+  workflow_dispatch:
+
+jobs:
+  server:
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["debian:13", "ubuntu:24.04"]
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    timeout-minutes: 330
+    steps:
+      - name: Strumenti di base del server
+        run: |
+          apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q git ca-certificates python3 \
+            python3-venv libglu1-mesa libxcursor1 libxinerama1 libxft2 libxrender1 libgl1 > /dev/null
+          . /etc/os-release && echo "$PRETTY_NAME"
+      - uses: actions/checkout@v4
+      - name: FeedLab-core (submodule core/)
+        run: |
+          git config --global --add safe.directory '*'
+          git submodule update --init --depth 1 core || { git -C core fetch --depth 1 origin "$(git ls-tree HEAD core | awk '{print $3}')" && git -C core checkout FETCH_HEAD; }
+      - name: Python per la maglia e i risultati
+        run: python3 -m venv /tmp/v && /tmp/v/bin/pip -q install numpy scipy matplotlib plotly "gmsh>=4.13" paramiko cryptography
+      - name: Compilazione di Palace (script di FeedLab, come root)
+        run: |
+          cd core && /tmp/v/bin/python -c "
+          from feedlab_core import palace_remote as p
+          open('/tmp/build.sh', 'w').write(p.build_script())
+          " && cd ..
+          mkdir -p /root/FeedLab-Palace/build && cp /tmp/build.sh /root/FeedLab-Palace/build/build.sh
+          ( time HOME=/root sh /root/FeedLab-Palace/build/build.sh > /root/FeedLab-Palace/build/build.log 2>&1 ) || true
+          tail -40 /root/FeedLab-Palace/build/build.log
+          test "$(cat /root/FeedLab-Palace/build/STATE)" = ok
+          cat /root/.local/share/FeedLab-Palace/palace/MPI /root/.local/share/FeedLab-Palace/palace/VERSION
+          ! ldd /root/.local/share/FeedLab-Palace/palace/bin/palace-x86_64.bin | grep "not found"
+      - name: Simulazione Palace vera (Dual-Flare 24 GHz)
+        timeout-minutes: 60
+        run: |
+          mkdir -p /tmp/job && cd core && HOME=/root /tmp/v/bin/python - <<'PY'
+          import time, subprocess
+          from pathlib import Path
+          from feedlab_core import geometry, palace_sim, palace_remote
+          jd = Path("/tmp/job")
+          g = geometry.build("iz0jny", 24.048, fD=0.55)
+          info = palace_sim.mesh_isolated(g, jd, div_air=5, div_metal=10)
+          palace_sim.write_config(jd, 24.048)
+          print("maglia", info["n_tets"], "tetraedri")
+          root = "/root/.local/share/FeedLab-Palace/palace"
+          (jd / "run.sh").write_text("cd /tmp/job || exit 1\n" + palace_remote.palace_run_sh(root, 4, 1) + "\n")
+          t = time.time()
+          rc = subprocess.run("sh /tmp/job/run.sh", shell=True).returncode
+          print("rc", rc, "secondi", round(time.time() - t))
+          subprocess.run("head -40 /tmp/job/palace.log; echo ...; tail -30 /tmp/job/palace.log", shell=True)
+          log = (jd / "palace.log").read_text()
+          assert rc == 0
+          assert "4 MPI processes" in log, "Palace non gira in parallelo"
+          print(palace_sim.post(jd))
+          PY
+      - name: Compilazione di openEMS (script di FeedLab, come root)
+        run: |
+          cd core && /tmp/v/bin/python -c "
+          from feedlab_core import openems_remote as o
+          open('/tmp/build-o.sh', 'w').write(o.build_script())
+          " && cd ..
+          mkdir -p /root/FeedLab-Palace/build-openems && cp /tmp/build-o.sh /root/FeedLab-Palace/build-openems/build.sh
+          ( time HOME=/root sh /root/FeedLab-Palace/build-openems/build.sh > /root/FeedLab-Palace/build-openems/build.log 2>&1 ) || true
+          tail -40 /root/FeedLab-Palace/build-openems/build.log
+          test "$(cat /root/FeedLab-Palace/build-openems/STATE)" = ok
+      - name: Sonda della scheda «Server» (versioni)
+        run: |
+          cd core && HOME=/root /tmp/v/bin/python - <<'PY'
+          import subprocess
+          from feedlab_core import servers
+          out = subprocess.run(["sh", "-c", servers._probe_script()], capture_output=True, text=True,
+                               env={"HOME": "/root", "PATH": "/usr/sbin:/usr/bin:/sbin:/bin"}).stdout
+          p = servers.parse_probe(out)
+          print({k: p[k] for k in ("os", "distro", "version", "cores", "palace", "palace_mpi", "openems", "openmpi", "supported")})
+          assert p["supported"] and p["palace"] and p["palace_mpi"] == "openmpi" and p["openems"] and p["openmpi"]
+          print(servers.install_script(p, ["palace"])[:400])
+          PY
