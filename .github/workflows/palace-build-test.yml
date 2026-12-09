@@ -27,7 +27,7 @@ jobs:
           cd core && /tmp/v/bin/python -c "
           from feedlab_core import palace_remote as p
           s = (p.BUILD_SCRIPT.replace('@@BUILD@@', p.BUILD_DIR).replace('@@ROOT@@', p.REMOTE_ROOT)
-               .replace('@@APT@@', p.APT).replace('@@TAG@@', p.PALACE_TAG))
+               .replace('@@APT@@', p.APT).replace('@@TAG@@', p.PALACE_TAG).replace('@@MPIENV@@', p.MPI_ENV))
           open('/tmp/build.sh', 'w').write(s)
           " && cd ..
           sudo mkdir -p /root/FeedLab-Palace/build
@@ -37,7 +37,11 @@ jobs:
           sudo cat /root/FeedLab-Palace/build/STATE
           sudo test "$(sudo cat /root/FeedLab-Palace/build/STATE)" = ok
           sudo ls -la /root/.local/share/FeedLab-Palace/palace/bin
+          sudo cat /root/.local/share/FeedLab-Palace/palace/MPI
+          # the libraries are found without LD_LIBRARY_PATH (RUNPATH set after the move from palace.new)
+          ! sudo ldd /root/.local/share/FeedLab-Palace/palace/bin/palace-x86_64.bin | grep "not found"
       - name: Simulazione vera di un feed Dual-Flare 24 GHz (maglia Gmsh, Palace, risultati)
+        timeout-minutes: 60
         run: |
           mkdir -p /tmp/job && cd core && /tmp/v/bin/python - <<'PY'
           import json, time, subprocess
@@ -45,14 +49,19 @@ jobs:
           from feedlab_core import geometry, palace_sim
           jd = Path("/tmp/job")
           g = geometry.build("iz0jny", 24.048, fD=0.55)
-          info = palace_sim.mesh_isolated(g, jd, div_air=4, div_metal=8)
+          from feedlab_core import palace_remote
+          info = palace_sim.mesh_isolated(g, jd, div_air=5, div_metal=10)     # «Prova veloce»: 16 GB here
           palace_sim.write_config(jd, 24.048)
           print("maglia", info["n_tets"], "tetraedri")
           root = "/root/.local/share/FeedLab-Palace/palace"
+          # the very run.sh FeedLab sends to the server (mpiexec, libraries, OpenMPI as root)
+          (jd / "run.sh").write_text("cd /tmp/job || exit 1\n" + palace_remote.palace_run_sh(root, 4, 1) + "\n")
           t = time.time()
-          rc = subprocess.run(f"sudo sh -c 'cd /tmp/job && OMP_NUM_THREADS=1 UCX_TLS=self,sm {root}/bin/mpiexec -n 4 {root}/bin/palace-x86_64.bin palace.json > palace.log 2>&1'", shell=True).returncode
+          rc = subprocess.run("sudo sh /tmp/job/run.sh", shell=True).returncode
           print("rc", rc, "secondi", round(time.time() - t))
-          subprocess.run("sudo chmod -R a+rwX /tmp/job; tail -30 /tmp/job/palace.log", shell=True)
+          subprocess.run("sudo chmod -R a+rwX /tmp/job; head -60 /tmp/job/palace.log; echo ...; tail -40 /tmp/job/palace.log", shell=True)
+          log = (jd / "palace.log").read_text()
           assert rc == 0
+          assert "4 MPI processes" in log, "Palace non gira in parallelo"
           print(palace_sim.post(jd))
           PY
