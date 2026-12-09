@@ -52,7 +52,7 @@ def html(name: str, tr=lambda s: s) -> str:
     return (f'<!DOCTYPE html><html><head><meta charset="utf-8"><style>{_CSS}</style></head><body><div class="w">'
             f'<img class="feed" alt="" src="data:image/webp;base64,{IMG}">'
             f'<div class="t">{title}</div>'
-            f'<div class="s">{_html.escape(tr(SUBTITLE))} · <i>IZ0JNY</i></div>'
+            f'<div class="s">{_html.escape(tr(SUBTITLE))}</div>'
             f'<div class="sv">'
             f'<div class="c"><div class="lg"><img class="oe" alt="openEMS" src="{oems_uri()}"></div>'
             f'<div class="n">T-SOLVER<span>openEMS · FDTD</span></div></div>'
