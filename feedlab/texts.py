@@ -7,6 +7,21 @@ The shared texts are in FeedLab-core (feedlab_core.i18n_catalog); these are adde
 """
 
 ENTRIES = [
+    ("❓ Cos'è il Ludwig-3?", '❓ What is Ludwig-3?'),
+    ("**Ludwig-3** è la definizione standard di co-polare e cross-polare (A. C. Ludwig, 1973). Equivale a una "
+     "misura in camera anecoica con una sonda lineare allineata alla polarizzazione del feed e spostata "
+     "attorno al feed senza ruotarla: il **co-polare** è quello che la sonda riceve allineata, il "
+     "**cross-polare** quello che riceve ruotata di 90°.\n\n"
+     "- φ = 0° e φ = 90° sono i piani E e H; il piano a **45°** è il caso peggiore per il cross-polare.\n"
+     "- Un cross-polare intorno a **−40 dB** sotto il massimo vuol dire un feed molto pulito; verso −20 dB "
+     "si perde guadagno e isolamento tra le polarizzazioni.",
+     "**Ludwig-3** is the standard definition of co-polar and cross-polar (A. C. Ludwig, 1973). It is what an "
+     "anechoic-chamber measurement gives with a linear probe aligned with the feed polarisation and moved around "
+     "the feed without rotating it: **co-polar** is what the probe receives when aligned, **cross-polar** what it "
+     "receives when rotated by 90°.\n\n"
+     "- φ = 0° and φ = 90° are the E and H planes; the **45°** plane is the worst case for cross-polar.\n"
+     "- Cross-polar around **−40 dB** below the peak means a very clean feed; towards −20 dB you lose gain and "
+     "isolation between the polarisations."),
     ('Storia di FeedLab PRO', 'FeedLab PRO history'),
     ("🔗 Flange – Guide d'onda", '🔗 Flanges – Waveguides'),
     ('Dal progetto aperto', 'From the open project'),

@@ -25,6 +25,14 @@ from feedlab_core.waveguide import wavelength_mm
 
 st = i18n.wrap(_st)
 
+LUDWIG3_HELP = ("**Ludwig-3** è la definizione standard di co-polare e cross-polare (A. C. Ludwig, 1973). Equivale a una "
+                "misura in camera anecoica con una sonda lineare allineata alla polarizzazione del feed e spostata "
+                "attorno al feed senza ruotarla: il **co-polare** è quello che la sonda riceve allineata, il "
+                "**cross-polare** quello che riceve ruotata di 90°.\n\n"
+                "- φ = 0° e φ = 90° sono i piani E e H; il piano a **45°** è il caso peggiore per il cross-polare.\n"
+                "- Un cross-polare intorno a **−40 dB** sotto il massimo vuol dire un feed molto pulito; verso −20 dB "
+                "si perde guadagno e isolamento tra le polarizzazioni.")
+
 STATE_IT = {"done": "✅ completata", "running": "⏳ in corso", "queued": "🕒 in coda", "error": "❌ errore",
             "pending": "📋 coda da avviare",
             "stopped": "⏹️ fermata", "interrotto": "⚠️ interrotta", "nuovo": "📝 solo script"}
@@ -888,6 +896,8 @@ def _results_section(S, geo, dish, polar_fig):
                                  line=dict(color=col, dash="dot")))
     fig.update_layout(title="Co/cross-polare (Ludwig-3)", xaxis_title="θ °", yaxis_title="dB", yaxis_range=[-50, 1], height=460)
     c[1].plotly_chart(fig, width="stretch")
+    with c[1].popover("❓ Cos'è il Ludwig-3?"):       # Ivan, 2026-12-09: «mi aspetto che mi spieghi cosa è un Ludwig-3»
+        st.markdown(LUDWIG3_HELP)
     dp = _dish_cached(*rk, float(fsel), st_)
     ps = pp.shifted(dp["phase_center"]["d_lambda"])
     c = st.columns(2)

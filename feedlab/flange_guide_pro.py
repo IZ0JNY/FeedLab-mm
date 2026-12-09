@@ -21,6 +21,7 @@ Not confirmed by these sources and so NOT shown: «FUGP» names, a square UG-599
 from __future__ import annotations
 
 import io
+import functools
 import math
 from dataclasses import dataclass
 
@@ -404,7 +405,46 @@ def md_table(rows: list[dict]) -> str:
     return "\n".join(out)
 
 
-def render(st, lang: str, current_wr: str | None = None, key: str = "flg") -> None:
+@functools.lru_cache(maxsize=32)
+def mesh3d(wr: str, name: str, tol: float = 0.03):
+    """3D of flange `name` on guide `wr` (Ivan 9/12/2026: «aggiungerei un rendering 3D delle flange selezionate»):
+    the flange body with the guide opening, the screw holes, on round flanges the contact boss and the dowel holes
+    with 2 pins, on choke flanges the choke groove, and a short stub of the guide behind. Thickness indicative
+    (≈ 0.2 × A, not in the standard tables used here). Returns (vertices Nx3, triangles Mx3)."""
+    import numpy as np
+    import cadquery as cq
+    w, d = RECT_WG[wr], flange_data(wr, name)
+    A, a, b = d["A"], w.a_mm, w.b_mm
+    t = round(max(3.0, 0.2 * A), 1)
+    wall = max(0.5, 0.08 * a) if a < 15 else 1.27
+    if d["shape"] == "round":
+        body = cq.Workplane("XY").circle(A / 2).extrude(-t)
+        if d.get("boss"):
+            body = body.union(cq.Workplane("XY").circle(d["boss"] / 2).extrude(0.25))
+        r = d["pcd"] / 2
+        pts = [(r * math.cos(math.radians(q)), r * math.sin(math.radians(q))) for q in (0, 90, 180, 270)]
+        body = body.cut(cq.Workplane("XY").workplane(offset=1).pushPoints(pts).circle(2.26 / 2).extrude(-t - 2))
+        dw = [(r * math.cos(math.radians(q)), r * math.sin(math.radians(q))) for q in (45, 135, 225, 315)]
+        body = body.cut(cq.Workplane("XY").workplane(offset=1).pushPoints(dw).circle(d["dowel_hole"] / 2).extrude(-t - 2))
+        pin_r = 1.555 / 2
+        body = body.union(cq.Workplane("XY").pushPoints([dw[0], dw[2]]).circle(pin_r).extrude(-t)
+                          .union(cq.Workplane("XY").pushPoints([dw[0], dw[2]]).circle(pin_r).extrude(1.5)))
+    else:
+        body = cq.Workplane("XY").rect(A, A).extrude(-t).edges("|Z").fillet(min(1.5, 0.04 * A))
+        pts = [(sx * d["F"], sy * d["E"]) for sx in (1, -1) for sy in (1, -1)]
+        body = body.cut(cq.Workplane("XY").workplane(offset=1).pushPoints(pts).circle(d["hole"] / 2).extrude(-t - 2))
+    if d["kind"] == "choke":                                   # choke groove ≈ λg/4 ring on the face
+        rc = 0.5 * math.hypot(a, b) + 0.12 * a
+        body = body.cut(cq.Workplane("XY").workplane(offset=0.5).circle(rc + 0.06 * a).circle(rc)
+                        .extrude(-min(0.6 * t, 0.25 * a) - 0.5))
+    L = 0.45 * A                                               # short guide stub behind the flange
+    stub = cq.Workplane("XY").workplane(offset=-t).rect(a + 2 * wall, b + 2 * wall).extrude(-L)
+    body = body.union(stub).cut(cq.Workplane("XY").workplane(offset=2).rect(a, b).extrude(-t - L - 4))
+    verts, tris = body.val().tessellate(tol, 0.2)
+    return np.array([(v.x, v.y, v.z) for v in verts]), np.array(tris, dtype=int)
+
+
+def render(st, lang: str, current_wr: str | None = None, key: str = "flg", mesh_fig=None) -> None:
     """The tab, compact (Ivan 9/12/2026: «la prima finestra scrolla troppo»): guide, flange, PDF on one row, the
     drawing under them, the tables and the explanations in sub-tabs."""
     T = TEXTS["it" if lang == "it" else "en"]
@@ -419,7 +459,19 @@ def render(st, lang: str, current_wr: str | None = None, key: str = "flg") -> No
     fl = c2.selectbox(T["pick_fl"], names, key=f"{key}_fl_{wr}")
     c3.download_button(T["pdf"], pdf_bytes(wr, fl, lang), file_name=f"flangia_{fl.replace('/', '-')}_{wr}.pdf",
                        mime="application/pdf", key=f"{key}_pdf", width="stretch")
-    _, mid, _ = st.columns([1, 10, 1])
+    if mesh_fig is not None:                         # drawing and 3D side by side
+        mid, c3d = st.columns([3, 2], vertical_alignment="center")
+        try:
+            v, f = mesh3d(wr, fl)
+            c3d.plotly_chart(mesh_fig(v, f, f"{fl} · {wr} (3D)", 560), width="stretch", config={"scrollZoom": False},
+                             key=f"{key}_3d_{wr}_{fl}")
+            c3d.caption("Ruota col mouse (360°), ingrandisci coi pulsanti. Spessore indicativo; quote vere nel disegno."
+                        if it else "Rotate with the mouse (360°), zoom with the buttons. Indicative thickness; real "
+                        "dimensions in the drawing.")
+        except Exception as ex:                      # cadquery missing or a solid that fails: the drawing stays
+            c3d.caption(f"3D: {ex}")
+    else:
+        _, mid, _ = st.columns([1, 10, 1])
     mid.image(png_bytes(wr, fl, lang), width="stretch")
     sb = same_body(wr, fl)
     if sb:
