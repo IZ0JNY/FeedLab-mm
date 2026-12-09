@@ -35,6 +35,7 @@ except ImportError:                           # source checkout: the core/ submo
 
 _core.product.configure(name=DISPLAY_NAME, version=__version__, dirname=NAME, repo=REPO, edition=EDITION,
                         f_min_ghz=F_MIN_GHZ, f_max_ghz=F_MAX_GHZ, low_bands_last_ghz=20.0 if EDITION else 0.0,
+                        rename=((f"{NAME} {EDITION}", DISPLAY_NAME), (NAME, DISPLAY_NAME)) if EDITION else (),
                         manuals={"it": f"{NAME}_Manuale_IT.pdf", "en": f"{NAME}_User_Manual_EN.pdf"})
 from feedlab import texts as _texts  # noqa: E402
 _core.product.configure(texts=_texts.ENTRIES)
