@@ -7,8 +7,8 @@ The shared texts are in FeedLab-core (feedlab_core.i18n_catalog); these are adde
 """
 
 ENTRIES = [
-    ('📂 Parabola in uso: {k} · D {D:.0f} mm · f/D {fd:.3f} (dal progetto aperto). Sceglila qui sopra per cambiarla.',
-     '📂 Dish in use: {k} · D {D:.0f} mm · f/D {fd:.3f} (from the open project). Choose another one above to change it.'),
+    ('📂 Parabola in uso: {k} · D {D} cm · f/D {fd:.3f} (dal progetto aperto). Sceglila qui sopra per cambiarla.',
+     '📂 Dish in use: {k} · D {D} cm · f/D {fd:.3f} (from the open project). Choose another one above to change it.'),
     ('**Dalla versione 1.0** mm-FeedLab e cm-FeedLab resteranno gratuiti e liberi (GPL-3.0). '
      'Lo sviluppo continuerà in **FeedLab PRO**, la versione a pagamento con il solutore in frequenza '
      'F-Solver (Palace) accanto a openEMS.',

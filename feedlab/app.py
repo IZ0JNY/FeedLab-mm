@@ -1477,9 +1477,9 @@ with tabs[0]:
     elif S.get("dish_from_project") and S.get("dish") is not None:
         dish = S.dish                            # dish of the opened project (example): the wizard says the same as the sidebar
         with c1:
-            st.success(_T("📂 Parabola in uso: {k} · D {D:.0f} mm · f/D {fd:.3f} (dal progetto aperto). "
+            st.success(_T("📂 Parabola in uso: {k} · D {D} cm · f/D {fd:.3f} (dal progetto aperto). "
                           "Sceglila qui sopra per cambiarla.",
-                          k="offset" if dish.kind == "offset" else "prime focus", D=dish.D_mm, fd=dish.fD))
+                          k="offset" if dish.kind == "offset" else "prime focus", D=_cm_txt(dish.D_mm), fd=dish.fD))
     with c3:
         st.subheader("Parabola")
         if dish is None or not S.f_ghz:
