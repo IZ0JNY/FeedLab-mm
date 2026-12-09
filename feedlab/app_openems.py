@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import io
 import json
+import sys
 import time
 import zipfile
 from pathlib import Path
@@ -109,6 +110,11 @@ def _env_state(S, refresh=False):
 
 # ================================================================== 1. installation
 def _install_section(S):
+    if feedlab.EDITION:                      # FeedLab PRO: openEMS also on the server connected for Palace (optional)
+        from feedlab_core import app_openems_remote
+        if app_openems_remote.render_where(S) == "remote":
+            return
+        st.divider()
     env = _env_state(S)
     inst, py = env["inst"], env["py"]
     c = st.columns([3, 1])
@@ -513,12 +519,15 @@ def _new_section(S, geo, dish):
     old_oems = bool(env["py"]) and not env["py"].get("circ_port", True)
     if old_oems:
         st.error(OLD_OPENEMS)
-    can_run = bool(env["py"]) and not old_oems
+    remote = _on_server()
+    can_run = remote or (bool(env["py"]) and not old_oems)
     if c[0].button("▶️ Avvia in background", type="primary", disabled=not can_run, key="oems_go"):
         jobs = [openems_local.create_job(g, cf, label=lab, study=study, project=project, plate_opt=popt)
                 for lab, g, cf in plan]
-        openems_local.start_batch(jobs, env["py"]["python"], env["inst"])
-        st.success(f"Avviate {len(jobs)} simulazioni. Seguile in **Simulazioni**.")
+        with st.spinner(i18n.tr("Mando le simulazioni al server...") if remote else "…"):
+            openems_local.start_batch(jobs, _py(env), env["inst"])
+        st.success(i18n.tr("Avviate {n} simulazioni sul server: puoi anche spegnere il PC. Seguile in **Simulazioni**.")
+                   .format(n=len(jobs)) if remote else f"Avviate {len(jobs)} simulazioni. Seguile in **Simulazioni**.")
     if not can_run and not old_oems:
         c[0].caption("Prima installa openEMS (sezione ①).")
     if c[1].button("➕ Aggiungi alla coda", key="oems_qadd",
@@ -567,6 +576,18 @@ def _new_section(S, geo, dish):
                 st.code(pv["log"][-6000:] or "…")
 
 
+def _on_server() -> bool:
+    """FeedLab PRO with openEMS on the server, installed there."""
+    if not feedlab.EDITION:
+        return False
+    from feedlab_core import app_openems_remote
+    return app_openems_remote.ready()
+
+
+def _py(env) -> str:
+    return env["py"]["python"] if env.get("py") else (openems_local.own_python() or sys.executable)
+
+
 # ================================================================== 3. jobs
 def _queue_section(S):
     """The queue of variants: built from ② Nuova analisi with ➕ Aggiungi alla coda, started now or at a set time
@@ -609,10 +630,15 @@ def _queue_section(S):
                    e=time.strftime("%H:%M", time.localtime(start + tot))))
         if busy:
             st.caption("Ci sono simulazioni in corso: la coda parte quando finiscono.")
-        if c[2].button("▶️ Avvia la coda", type="primary", disabled=not env["py"], key="oems_q_go"):
-            openems_local.queue_start(env["py"]["python"], env["inst"], start_at=at)
+        remote = _on_server()
+        if remote:
+            st.caption(i18n.tr("openEMS calcola sul server: la coda va lì e parte appena il server è libero, anche "
+                               "con il PC spento. I risultati arrivano quando riapri FeedLab PRO."))
+        if c[2].button("▶️ Avvia la coda", type="primary", disabled=not (env["py"] or remote), key="oems_q_go"):
+            with st.spinner(i18n.tr("Mando le simulazioni al server...") if remote else "…"):
+                openems_local.queue_start(_py(env), env["inst"], start_at=None if remote else at)
             st.rerun()
-        if not env["py"]:
+        if not (env["py"] or remote):
             c[2].caption("Prima installa openEMS (sezione ①).")
         if st.button("🗑️ Svuota la coda", key="oems_q_clear"):
             openems_local.queue_clear()
@@ -691,9 +717,17 @@ def _jobs_list(jobs):
                       + f"  \n<small>{time.strftime('%d/%m %H:%M', time.localtime(j['created']))}</small>",
                       unsafe_allow_html=True)
         c[1].markdown(STATE_IT.get(j["state"], j["state"])
+                      + (" · ☁️ " + i18n.tr("server") if j.get("where") == "remote" else "")
                       + (" · " + time.strftime(i18n.tr("parte alle %H:%M"), time.localtime(j["start_at"]))
                          if j["state"] == "queued" and (j.get("start_at") or 0) > time.time() else ""))
-        if j["state"] == "running":
+        if j["state"] == "running" and j.get("stage") == "server_queue":
+            n = int(j.get("waiting_before") or 0)
+            c[2].markdown(i18n.tr("In coda sul server") + (" · " + i18n.tr("{n} prima di questa").format(n=n) if n else
+                                                           " · " + i18n.tr("parte a breve"))
+                          + (" · " + i18n.tr("durata stimata ~{t}").format(t=_fmt_time(j["est_s"])) if j.get("est_s") else ""))
+        elif j["state"] == "queued" and j.get("est_s"):
+            c[2].markdown(i18n.tr("durata stimata ~{t}").format(t=_fmt_time(j["est_s"])))
+        elif j["state"] == "running":
             el = int(j.get("elapsed_s") or 0)
             left = _eta_text(j)
             if j.get("solver") == "palace":      # no time steps to count: Palace, the time and the estimate
