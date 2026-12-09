@@ -8,6 +8,7 @@ The shared texts are in FeedLab-core (feedlab_core.i18n_catalog); these are adde
 
 ENTRIES = [
     ('Storia di FeedLab PRO', 'FeedLab PRO history'),
+    ("🔗 Flange – Guide d'onda", '🔗 Flanges – Waveguides'),
     ('Dal progetto aperto', 'From the open project'),
     ("📂 Parabola dal progetto aperto: {k} · D {D:.0f} mm · f/D {fd:.3f}. Per cambiarla scegli costruttore e modello, "
      "oppure «Parabola custom».",
