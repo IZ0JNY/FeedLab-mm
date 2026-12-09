@@ -21,7 +21,7 @@ CONTRIBUTORS: list[tuple[str, str]] = [
     ("Luis CT1DMK", "feedback e prove di FeedLab (0.4.32)"),
     ("Barry VE4MA", "feedback sulla 0.4.34: sezione a quarto della tromba diagonale, nota OE2IGL sulle parabole "
                     "prime focus, flangia WR-22 rotonda nel modello 3D (0.4.35)"),
-    ("Prof. Dr.-Ing. Rainer Kronberger, DF5MO (TH Köln)",
+    ("Rainer DF5MO",
      "collaudo dell'export per CST e FEKO e della piastrina λ/4"),
     ("Zdenek OK1DFC", "feedback sulle meccaniche dei feed"),
 ]
@@ -204,7 +204,6 @@ def render(st, header: bool = True) -> None:
     if _fl.EDITION:                      # private PRO: no public repository, no donations
         st.markdown(f"Software sviluppato da **{AUTHOR}**  \n✉️ [{EMAIL}](mailto:{EMAIL})")
         _lang = _i18n.get_lang()          # version history removed (Ivan, 2026-12-09: «togli dai crediti la storia»)
-        st.info(PRO_PATH_EN if _lang == "en" else PRO_PATH_IT)
     else:
         st.markdown(f"Software sviluppato da **{AUTHOR}**  \n"
                     f"✉️ [{EMAIL}](mailto:{EMAIL}) · GitHub: [{REPO.split('//')[1]}]({REPO})")

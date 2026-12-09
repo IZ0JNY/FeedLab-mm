@@ -55,7 +55,11 @@ def _orbit_patch():
                                                                                          "cone", "isosurface")
                                                              for t in figure_or_data.data):
                 figure_or_data.update_layout(scene_dragmode="orbit")
-                k["config"] = {**(k.get("config") or {}), "scrollZoom": False}
+                cfg = {**(k.get("config") or {}), "scrollZoom": False}
+                # plotly's «Zoom» (drag) does nothing with the orthographic camera: the bar has 🔍+ / 🔍− instead
+                cfg["modeBarButtonsToRemove"] = list(dict.fromkeys(list(cfg.get("modeBarButtonsToRemove") or [])
+                                                                   + ["zoom3d"]))
+                k["config"] = cfg
         return orig(self, figure_or_data, *a, **k)
     plotly_chart._fl_orbit = True
     PlotlyMixin.plotly_chart = plotly_chart
@@ -507,9 +511,9 @@ def lobe3d_fig(p: patterns.Pattern, floor: float = -35):
     fig.update_layout(height=560, scene=dict(aspectmode="data", xaxis_title="x (piano E)", yaxis_title="y (piano H)",
                                              zaxis_title="z (verso il riflettore)"),
                       title="Lobo di irradiazione 3D del feed (normalizzato)")
-    # a little more room than the parts (85 %): the lobe has axes with ticks around it, and in the Windows window the
-    # back lobes touched the bottom edge and were cut (Ivan, 2026-12-04)
-    return _far(fig, fill=0.85)
+    # more room than the parts: the lobe has axes with ticks around it; at 85 % it looked huge and filled the whole
+    # frame (Ivan 9/12/2026); 🔍+ in the chart's bar brings it closer
+    return _far(fig, fill=0.65)
 
 
 def model3d_fig(geo, cut: bool):
@@ -808,6 +812,81 @@ def _wheel_js():
     if hasattr(_v3d, "wheel_html"):
         _components.html(_v3d.wheel_html(), height=0)
         return
+    _page_js("__flZoom1", r"""  // 🔍+ / 🔍− in the bar of every 3D view (Ivan 9/12/2026: «deve funzionare l'avanti e indietro»). The
+  // views use an orthographic camera, where plotly's own «Zoom» tool (drag) changes nothing: the buttons scale
+  // the scene like plotly's own wheel zoom does in orthographic mode (glplot aspect ratio), and keep it.
+  const ICON = (plus) => '<svg viewBox="0 0 24 24" width="17" height="17"><circle cx="10" cy="10" r="6.5" '
+    + 'fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l6 6" stroke="currentColor" '
+    + 'stroke-width="2.4" stroke-linecap="round"/><path d="M6.5 10h7' + (plus ? 'M10 6.5v7' : '') + '" '
+    + 'stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  const zoom = (gd, k) => {
+    const fl = gd._fullLayout, ids = (fl && fl._subplots && fl._subplots.gl3d) || [];
+    for (const id of ids) {
+      const sc = fl[id] && fl[id]._scene;
+      if (!sc || !sc.glplot) continue;
+      const a = sc.glplot.getAspectratio();
+      gd.__flAsp0 = gd.__flAsp0 || {};
+      if (!gd.__flAsp0[id]) gd.__flAsp0[id] = {x: a.x, y: a.y, z: a.z};
+      sc.glplot.setAspectratio({x: a.x * k, y: a.y * k, z: a.z * k});
+      try { sc.saveLayout(fl); } catch (err) {}
+      try { sc.glplot.redraw(); } catch (err) {}
+    }
+  };
+  const add = () => {
+    for (const gd of D.querySelectorAll('.js-plotly-plot')) {
+      const fl = gd._fullLayout;
+      if (!fl || !fl._subplots || !fl._subplots.gl3d || !fl._subplots.gl3d.length) continue;
+      const bar = gd.querySelector('.modebar');
+      if (!bar || bar.querySelector('.fl-zoom')) continue;
+      const g = D.createElement('div');
+      g.className = 'modebar-group fl-zoom';
+      g.style.display = 'inline-flex';
+      for (const [plus, k, it, en] of [[true, 1.25, 'Ingrandisci', 'Zoom in'], [false, 0.8, 'Rimpicciolisci', 'Zoom out']]) {
+        const b = D.createElement('a');
+        b.className = 'modebar-btn';
+        b.setAttribute('rel', 'tooltip');
+        b.setAttribute('data-title', (D.documentElement.lang || '').startsWith('en') ? en : it);
+        b.innerHTML = ICON(plus);
+        b.style.color = 'rgba(68,68,68,.75)';
+        b.addEventListener('click', ev => { ev.preventDefault(); ev.stopPropagation(); zoom(gd, k); });
+        g.appendChild(b);
+      }
+      bar.insertBefore(g, bar.firstChild);
+      // 🏠 also undoes 🔍+ / 🔍− (they change the aspect ratio, which plotly's reset leaves as it is)
+      const home = bar.querySelector('[data-attr="resetDefault"], [data-attr="resetLastSave"]');
+      if (home) home.addEventListener('click', () => setTimeout(() => {
+        const f2 = gd._fullLayout;
+        for (const id of (f2 && f2._subplots && f2._subplots.gl3d) || []) {
+          const sc = f2[id] && f2[id]._scene, a0 = gd.__flAsp0 && gd.__flAsp0[id];
+          if (sc && sc.glplot && a0) { sc.glplot.setAspectratio(a0); try { sc.saveLayout(f2); } catch (err) {} }
+        }
+      }, 50));
+    }
+  };
+  // A browser keeps only ~16 WebGL views alive: Streamlit draws the 3D views of every tab at once, so the oldest
+  // ones went blank (Ivan 9/12/2026: the plate in Assembly). The views of the hidden tabs give their WebGL back
+  // and are drawn again when their tab is shown; a view that lost it anyway is drawn again.
+  const live = () => {
+    const Pl = P.Plotly;
+    if (!Pl) return;
+    for (const gd of D.querySelectorAll('.js-plotly-plot')) {
+      const fl = gd._fullLayout, is3d = fl && fl._subplots && fl._subplots.gl3d && fl._subplots.gl3d.length;
+      const shown = gd.offsetParent !== null && gd.getBoundingClientRect().width > 0;
+      if (is3d && !shown && !gd.__flSaved) {
+        gd.__flSaved = {data: gd.data, layout: gd.layout, config: gd._context};
+        try { Pl.purge(gd); } catch (err) {}
+      } else if (gd.__flSaved && shown && !(gd._fullLayout && gd._fullLayout._subplots)) {
+        const sv = gd.__flSaved; gd.__flSaved = null;
+        try { Pl.newPlot(gd, sv.data, sv.layout, sv.config); } catch (err) {}
+      } else if (is3d && shown) {
+        const lost = fl._subplots.gl3d.some(id => { const sc = fl[id] && fl[id]._scene;
+          return sc && sc.glplot && sc.glplot.gl && sc.glplot.gl.isContextLost(); });
+        if (lost) { try { Pl.newPlot(gd, gd.data, gd.layout, gd._context); } catch (err) {} }
+      }
+    }
+  };
+  setInterval(() => { live(); add(); }, 700);
+""")
     _page_js("__flWheel3", r"""  D.addEventListener('wheel', e => {
     const gd = e.target && e.target.closest && e.target.closest('.js-plotly-plot');
     const fl = gd && gd._fullLayout, ids = fl && fl._subplots && fl._subplots.gl3d;
@@ -820,10 +899,10 @@ def _wheel_js():
 
 
 def _zoom_hint(where=st):
-    hint = {"it": "Rotella: scorre la pagina · trascina: ruota in ogni direzione · zoom e spostamento coi pulsanti "
-                  "della barra del grafico · 🏠: torna al pezzo intero",
-            "en": "Wheel: scrolls the page · drag: rotates in every direction · zoom and pan with the buttons of the "
-                  "chart's bar · 🏠: back to the whole part"}
+    hint = {"it": "Rotella: scorre la pagina · trascina: ruota in ogni direzione · 🔍+ / 🔍− nella barra del "
+                  "grafico: ingrandisci e rimpicciolisci · 🏠: torna alla vista intera",
+            "en": "Wheel: scrolls the page · drag: rotates in every direction · 🔍+ / 🔍− in the chart's bar: zoom in "
+                  "and out · 🏠: back to the whole view"}
     where.caption(hint.get(i18n.get_lang(), hint["it"]))
 
 def _section_hover_js():

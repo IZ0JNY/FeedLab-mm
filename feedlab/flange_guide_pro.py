@@ -190,7 +190,7 @@ def drawing(wr: str, name: str, lang: str = "it"):
                 f"{'Cerchio fori' if it else 'Bolt circle'} Ø {_mi(d['pcd'])}", fs)
         _leader(ax, (r, 0), (A * 0.55, A * 0.10), f"4× {d['thread']}\n({'a 90°, sugli assi' if it else 'at 90°, on the axes'})", fs)
         _leader(ax, (r * 0.7071, r * 0.7071), (A * 0.42, A * 0.52),
-                (f"4× Ø {_mi(d['dowel_hole'])} a 45°\n{'spine' if it else 'pins'} Ø1.549/1.562 ({'2 spine + 2 fori' if it else '2 pins + 2 holes'})"), fs)
+                (f"4× Ø {_mi(d['dowel_hole'])} {'a' if it else 'at'} 45°\n{'spine' if it else 'pins'} Ø1.549/1.562 ({'2 spine + 2 fori' if it else '2 pins + 2 holes'})"), fs)
         if d.get("boss"):
             _leader(ax, (-d["boss"] / 2 * 0.7071, d["boss"] / 2 * 0.7071), (-A * 0.62, A * 0.55),
                     f"{'Rilievo di contatto' if it else 'Contact boss'} Ø {_mi(d['boss'])}", fs)
@@ -210,10 +210,13 @@ def drawing(wr: str, name: str, lang: str = "it"):
     # guide opening
     a, b = w.a_mm, w.b_mm
     ax.add_patch(Rectangle((-a / 2, -b / 2), a, b, fc="#dde7f3", ec="black", lw=1.0))
-    _leader(ax, (a / 2, -b / 2), (A * 0.18, -A * 0.62), f"{'Apertura' if it else 'Opening'} a × b = {a:.3f} × {b:.3f} mm", fs)
+    # the opening's size right under it, no leader (Ivan 9/12: it was glued to the Ø dimension, its leader across
+    # the flange)
+    ax.text(0, -b / 2 - A * 0.025, f"{'Apertura' if it else 'Opening'} a × b\n{a:.3f} × {b:.3f} mm", ha="center",
+            va="top", fontsize=fs - 1, linespacing=1.15, bbox=dict(fc="white", ec="none", pad=0.6, alpha=0.9))
     ax.set_title(f"{name} — {'vista frontale' if it else 'front view'}", fontsize=11, weight="bold")
     # ---- guide section, enlarged
-    ax2 = fig.add_axes([0.61, 0.52, 0.36, 0.38])
+    ax2 = fig.add_axes([0.61, 0.60, 0.36, 0.31])
     ax2.set_aspect("equal")
     ax2.axis("off")
     ax2.set_xlim(-a * 0.95, a * 0.95)
@@ -243,17 +246,18 @@ def drawing(wr: str, name: str, lang: str = "it"):
     if d["kind"] == "choke":
         lines.append(("Choke", "stessa foratura della piana; gola choke e O-ring non disegnate" if it else
                       "same hole pattern as the cover; choke and O-ring grooves not drawn"))
-    y = 0.44
-    for kx, v in lines:
-        fig.text(0.615, y, kx, fontsize=8.5, weight="bold")
-        fig.text(0.69, y, v, fontsize=8.5)
-        y -= 0.035
     import textwrap
-    fig.text(0.615, y - 0.01, textwrap.fill("Quote in mm, tra parentesi in pollici. Disegno generato da FeedLab PRO dai dati standard "
+    y = 0.575
+    for kx, v in lines:                   # wrapped: nothing runs off the right edge (Ivan 9/12)
+        vv = textwrap.wrap(v, 50) or [""]
+        fig.text(0.615, y, kx, fontsize=8.5, weight="bold", va="top")
+        fig.text(0.69, y, "\n".join(vv), fontsize=8.5, va="top", linespacing=1.3)
+        y -= 0.031 + 0.021 * (len(vv) - 1)
+    fig.text(0.615, y - 0.005, textwrap.fill("Quote in mm, tra parentesi in pollici. Disegno generato da FeedLab PRO dai dati standard "
                                "(Flann, Mi-Wave, MIL-DTL-3922/67): verificare sul disegno del costruttore prima di lavorare."
                                if it else
                                "Dimensions in mm, inch in brackets. Drawn by FeedLab PRO from the standard data (Flann, Mi-Wave, "
-                               "MIL-DTL-3922/67): check against the manufacturer's drawing before machining.", 95),
+                               "MIL-DTL-3922/67): check against the manufacturer's drawing before machining.", 78),
              fontsize=7, color="#444", va="top")
     # ---- title block
     fig.add_artist(Rectangle((0.60, 0.035), 0.375, 0.10, transform=fig.transFigure, fill=False, lw=1.0))
@@ -280,8 +284,8 @@ def _dim_d(ax, D, y, text, fs):
         ax.plot([x, x], [y, 0], color="black", lw=0.4)
 
 
-def _leader(ax, p, t, text, fs):
-    ax.annotate(text, xy=p, xytext=t, fontsize=fs, ha="left", va="center",
+def _leader(ax, p, t, text, fs, ha="left"):
+    ax.annotate(text, xy=p, xytext=t, fontsize=fs, ha=ha, va="center",
                 arrowprops=dict(arrowstyle="-", lw=0.6, shrinkA=0, shrinkB=0),
                 bbox=dict(fc="white", ec="none", pad=0.5))
 

@@ -21,7 +21,7 @@
 - **📘 Apri esempio**: un feed di esempio per ogni banda, scaricato dal repository GitHub (§4.8).
 - **Campi numerici senza Invio**: il numero scritto vale da solo dopo un attimo; fuori dai limiti il campo usa il limite più vicino e lo dice in rosso (§5.4).
 - **Nuovo tutorial**: ordinare su JLCCNC il feed a 24 GHz e la sua piastrina con un ordine economico (§29); tutorial a 24 GHz con le catture openEMS rifatte con mm-FeedLab (§26).
-- **Crediti**: Prof. Dr.-Ing. Rainer Kronberger, DF5MO (TH Köln), per il collaudo dell'export CST/FEKO e della piastrina.
+- **Crediti**: Rainer DF5MO, per il collaudo dell'export CST/FEKO e della piastrina.
 
 ### 🇬🇧 What's new
 - **Complete export for CST and FEKO**: CST macro with the WR waveguide and flange, λ/4 plate, feed and TE10 port at the bottom; the ZIP also holds the assembly in one STEP file, one STL file per part (for FEKO) and the port coordinates. The dish is added only if you choose it (manual §15.2).
@@ -30,7 +30,7 @@
 - **📘 Open example**: one example feed for each band, downloaded from the GitHub repository (§4.8).
 - **Number fields without Enter**: the number you type is taken after a moment; out of range, the field uses the nearest limit and says so in red (§5.4).
 - **New tutorial**: ordering the 24 GHz feed and its plate from JLCCNC with an economical order (§29); 24 GHz tutorial with the openEMS screenshots redone with mm-FeedLab (§26).
-- **Credits**: Prof. Dr.-Ing. Rainer Kronberger, DF5MO (TH Köln), for testing the CST/FEKO export and the plate.
+- **Credits**: Rainer DF5MO, for testing the CST/FEKO export and the plate.
 
 ---
 

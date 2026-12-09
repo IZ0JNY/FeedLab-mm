@@ -67,6 +67,15 @@ def best_seat(ss: list[L.Neck]) -> int:
     return max(range(len(ss)), key=lambda i: free_len(ss[i]))
 
 
+def seat_name(ss: list[L.Neck], i: int, lang: str | None = None) -> str:
+    """«Sul collo» for the thin stretch at the back, «Sul corpo del feed» for the wider ones in front."""
+    neck = len(ss) > 1 and ss[0].d < min(s.d for s in ss[1:])
+    if neck and i == 0:
+        return text("on_neck", lang)
+    body = [k for k in range(len(ss)) if not (neck and k == 0)]
+    return text("on_body", lang) + (f" ({body.index(i) + 1})" if len(body) > 1 else "")
+
+
 def suggested_height(nk: L.Neck) -> float:
     """The free length of the seat, whole mm, between the smallest ring and a holder collar's usual width."""
     return float(min(max(math.floor(free_len(nk)), L.MIN_HEIGHT), H_MAX_SUGGEST))
@@ -109,6 +118,8 @@ TEXTS = {
     "seat_opt": {"it": "Ø {d:.2f} mm, z = {z0:.0f}–{z1:.0f} mm (libero {L:.0f} mm)",
                  "en": "Ø {d:.2f} mm, z = {z0:.0f}–{z1:.0f} mm ({L:.0f} mm free)"},
     "seat_best": {"it": " ✓ consigliato", "en": " ✓ suggested"},
+    "on_neck": {"it": "Sul collo", "en": "On the neck"},
+    "on_body": {"it": "Sul corpo del feed", "en": "On the feed body"},
     "no_seat": {"it": "Questo feed non ha un tratto cilindrico dove stringere l'anello.",
                 "en": "This feed has no cylindrical stretch to clamp the ring on."},
     "short_seat": {"it": "Il tratto cilindrico più lungo è di soli {L:.0f} mm: l'anello viene basso. **Allunga il "
@@ -168,11 +179,15 @@ def render(st, geo, f_ghz: float, feed_mesh, workdir: str | Path, file_base: str
         st.info(text("no_seat", lang))
         return None
     b = best_seat(ss)
-    labels = [text("seat_opt", lang, d=s.d, z0=s.z0, z1=s.z1, L=free_len(s)) + (text("seat_best", lang)
-              if i == b else "") for i, s in enumerate(ss)]
+    labels = [seat_name(ss, i, lang) + " · " + text("seat_opt", lang, d=s.d, z0=s.z0, z1=s.z1, L=free_len(s))
+              + (text("seat_best", lang) if i == b else "") for i, s in enumerate(ss)]
     sig_geo = "_".join(f"{s.d:.2f}" for s in ss)
-    i = st.selectbox(text("seat", lang), range(len(ss)), index=b, format_func=lambda k: labels[k],
+    if len(ss) > 1:                       # Ivan 9/12: the choice neck / feed body must be in plain sight
+        i = st.radio(text("seat", lang), range(len(ss)), index=b, format_func=lambda k: labels[k],
                      key=f"{key}_seat_{sig_geo}", help=text("seat_help", lang))
+    else:
+        i = 0
+        st.markdown(f"**{text('seat', lang)}:** {labels[0]}")
     nk = ss[i]
     if free_len(nk) < MIN_SEAT:
         st.warning(text("short_seat", lang, L=free_len(nk)))
