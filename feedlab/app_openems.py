@@ -709,10 +709,21 @@ def _eta_text(j) -> str:
                                                      + time.strftime("%H:%M", time.localtime(time.time() + eta)))
 
 
+def _when_text(j) -> str:
+    """« · parte ~22:40 · fine ~23:15» for a job still waiting, after the ones ahead of it ("" without an estimate)."""
+    if j.get("start_in_s") is None:
+        return ""
+    r, now = "~" if j.get("times_rough") else "", time.time()
+    return " · " + i18n.tr("parte {a} · fine {b}").format(
+        a=r + time.strftime("%H:%M", time.localtime(now + j["start_in_s"])),
+        b=r + time.strftime("%H:%M", time.localtime(now + j["end_in_s"])))
+
+
 def _jobs_list(jobs):
     if not jobs:
         st.info("Nessuna simulazione. Avviane una da **Nuova analisi**.")
         return
+    openems_local.queue_times(jobs)
     st.caption(f"Cartella: `{openems_local.work_dir()}`")
     for j in jobs[:30]:
         c = st.columns([4, 2, 3, 2])
@@ -730,7 +741,7 @@ def _jobs_list(jobs):
                       unsafe_allow_html=True)
         sol = j.get("solver") or "openems"
         col = {"palace": "#ff7f0e"}.get(sol, "#1f77b4")
-        where = ("🗄️ " + (j.get("server") or i18n.tr("server"))) if j.get("where") == "remote" else "💻 " + i18n.tr("PC locale")
+        where = "🗄️ " + i18n.tr("server") if j.get("where") == "remote" else "💻 " + i18n.tr("PC locale")
         c[1].markdown(STATE_IT.get(j["state"], j["state"])
                       + f"  \n<small><b style='color:{col}'>{'Palace' if sol == 'palace' else 'openEMS'}</b> · {where}</small>"
                       + (" · " + time.strftime(i18n.tr("parte alle %H:%M"), time.localtime(j["start_at"]))
@@ -738,11 +749,13 @@ def _jobs_list(jobs):
                       unsafe_allow_html=True)
         if j["state"] == "running" and j.get("stage") == "server_queue":
             n = int(j.get("waiting_before") or 0)
-            c[2].markdown(i18n.tr("In coda su {s}").format(s=j.get("server") or i18n.tr("server")) + (" · " + i18n.tr("{n} prima di questa").format(n=n) if n else
-                                                           " · " + i18n.tr("parte a breve"))
-                          + (" · " + i18n.tr("durata stimata ~{t}").format(t=_fmt_time(j["est_s"])) if j.get("est_s") else ""))
+            c[2].markdown(i18n.tr("In coda") + (" · " + i18n.tr("{n} prima di questa").format(n=n) if n else
+                                                " · " + i18n.tr("parte a breve"))
+                          + (_when_text(j) or (" · " + i18n.tr("durata stimata ~{t}").format(t=_fmt_time(j["est_s"]))
+                                               if j.get("est_s") else "")))
         elif j["state"] == "queued" and j.get("est_s"):
-            c[2].markdown(i18n.tr("durata stimata ~{t}").format(t=_fmt_time(j["est_s"])))
+            c[2].markdown(i18n.tr("In coda") + (_when_text(j) or " · " + i18n.tr("durata stimata ~{t}").format(
+                t=_fmt_time(j["est_s"]))))
         elif j["state"] == "running":
             el = int(j.get("elapsed_s") or 0)
             left = _eta_text(j)
