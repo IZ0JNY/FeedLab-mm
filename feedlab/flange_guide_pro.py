@@ -70,6 +70,16 @@ ROUND = {"UG-425/U": dict(_ROUND_BIG, boss=15.88), "UG-381/U": dict(_ROUND_BIG, 
          "UG-385/U": _ROUND_SMALL, "UG-387/U": _ROUND_SMALL, "UG-387/U-M": _ROUND_SMALL}
 
 
+def same_body(wr: str, name: str) -> list[tuple[str, str]]:
+    """Other (guide, round flange) with the same body, bolt circle and pins (Mi-Wave M, N): they bolt to each other
+    (UG-383/U on WR-22 and UG-383/U-M on WR-19; UG-381/U, UG-425/U have the same 1.125" body)."""
+    if name not in ROUND:
+        return []
+    big = ROUND[name]["A"]
+    return [(w, n) for w, g in GUIDES.items() for n, sh, _ in g.flanges
+            if sh == "round" and abs(ROUND[n]["A"] - big) < 0.01 and (w, n) != (wr, name)]
+
+
 def iec_flange(g: Guide, name: str, shape: str, kind: str) -> str:
     """IEC 60154 name: U (plain) / C (choke) + B (square) + R + the guide's R number (UBR 220, CBR 220). The
     round MIL flanges of the small guides have no IEC name in the catalogues: the MIL one is used."""
@@ -224,6 +234,11 @@ def drawing(wr: str, name: str, lang: str = "it"):
         ("Viti" if it else "Screws", d["thread"] + (f"  ·  {'fori' if it else 'holes'} Ø {_mi(d['hole'])}" if d["shape"] == "square" else
                                                      f"  ·  {'filettati nella flangia' if it else 'tapped in the flange'}")),
     ]
+    sb = same_body(wr, name)
+    if sb:
+        lines.append(("Compatibili" if it else "Mates with", ", ".join(f"{n} ({w})" for w, n in sb)))
+        lines.append(("", "si avvitano tra loro, ma tra guide diverse resta un gradino" if it else
+                      "they bolt together, but a step is left between different guides"))
     if d["kind"] == "choke":
         lines.append(("Choke", "stessa foratura della piana; gola choke e O-ring non disegnate" if it else
                       "same hole pattern as the cover; choke and O-ring grooves not drawn"))
@@ -364,22 +379,67 @@ TEXTS = {
 }
 
 
+def split_tables(lang: str = "it", current: str | None = None) -> tuple[list[dict], list[dict]]:
+    """The cross-reference in two narrow tables that fit the page: guides and flanges."""
+    it = lang == "it"
+    g_cols = ["In uso" if it else "In use", "Guida EIA" if it else "EIA guide", "Guida MIL" if it else "MIL guide",
+              "Guida IEC" if it else "IEC guide", "Guida britannica" if it else "British guide",
+              "Banda (GHz)" if it else "Band (GHz)", "Interno a × b" if it else "Inside a × b"]
+    f_cols = ["In uso" if it else "In use", "Guida EIA" if it else "EIA guide", "Flangia MIL" if it else "MIL flange",
+              "Variante quadrata / altre" if it else "Square variant / others", "Flangia IEC" if it else "IEC flange",
+              "Flangia britannica" if it else "British flange"]
+    rows = table_rows(lang, current)
+    return [{k: r[k] for k in g_cols} for r in rows], [{k: r[k] for k in f_cols} for r in rows]
+
+
+def md_table(rows: list[dict]) -> str:
+    """A markdown table: every text whole and readable (a data grid cuts long cells)."""
+    if not rows:
+        return ""
+    ks = list(rows[0])
+    out = ["| " + " | ".join(ks) + " |", "|" + "---|" * len(ks)]
+    for r in rows:
+        bold = bool(r.get(ks[0]))                       # the guide in use, in bold
+        out.append("| " + " | ".join((f"**{r[k]}**" if bold and r[k] else str(r[k])).replace("|", "/") for k in ks) + " |")
+    return "\n".join(out)
+
+
 def render(st, lang: str, current_wr: str | None = None, key: str = "flg") -> None:
-    """The tab. `st` is the raw streamlit module (texts are given in the right language here)."""
+    """The tab, compact (Ivan 9/12/2026: «la prima finestra scrolla troppo»): guide, flange, PDF on one row, the
+    drawing under them, the tables and the explanations in sub-tabs."""
     T = TEXTS["it" if lang == "it" else "en"]
-    st.header("🔗 " + T["title"])
-    st.markdown(T["what"])
-    rows = table_rows(lang, current_wr)
-    st.dataframe(rows, hide_index=True, width="stretch")
-    st.caption(T["in_use"])
-    c1, c2 = st.columns(2)
+    it = lang == "it"
+    st.subheader("🔗 " + T["title"])
+    c1, c2, c3 = st.columns([1, 1, 1], vertical_alignment="bottom")
     wrs = list(GUIDES)
-    wr = c1.selectbox(T["pick_wg"], wrs, index=wrs.index(current_wr) if current_wr in wrs else 1, key=f"{key}_wg_{current_wr}")
+    wr = c1.selectbox(T["pick_wg"], wrs, index=wrs.index(current_wr) if current_wr in wrs else 2,
+                      key=f"{key}_wg_{current_wr}",
+                      format_func=lambda w: f"{w} · {GUIDES[w].iec} · {GUIDES[w].wg}" + ("  ◀" if w == current_wr else ""))
     names = [n for n, _, _ in GUIDES[wr].flanges]
     fl = c2.selectbox(T["pick_fl"], names, key=f"{key}_fl_{wr}")
-    st.image(png_bytes(wr, fl, lang), width="stretch")
-    st.download_button(T["pdf"], pdf_bytes(wr, fl, lang), file_name=f"flangia_{fl.replace('/', '-')}_{wr}.pdf",
-                       mime="application/pdf", key=f"{key}_pdf")
-    with st.expander(T["materials_t"]):
+    c3.download_button(T["pdf"], pdf_bytes(wr, fl, lang), file_name=f"flangia_{fl.replace('/', '-')}_{wr}.pdf",
+                       mime="application/pdf", key=f"{key}_pdf", width="stretch")
+    _, mid, _ = st.columns([1, 10, 1])
+    mid.image(png_bytes(wr, fl, lang), width="stretch")
+    sb = same_body(wr, fl)
+    if sb:
+        mid.caption(("🔁 Stesso corpo, stessi fori e spine: " if it else "🔁 Same body, holes and pins: ")
+                    + ", ".join(f"**{n}** ({w})" for w, n in sb)
+                    + (". Si avvitano tra loro, ma l'apertura è quella della propria guida: tra due guide diverse "
+                       "(es. WR-22 e WR-19) resta un gradino, cioè un disadattamento." if it else
+                       ". They bolt together, but each keeps its own guide's opening: between two different guides "
+                       "(e.g. WR-22 and WR-19) a step is left, that is a mismatch."))
+    gt, ft = split_tables(lang, current_wr)
+    t = st.tabs(["📋 " + ("Guide d'onda" if it else "Waveguides"), "🔩 " + ("Flange" if it else "Flanges"),
+                 "❓ " + ("Flangia o guida? Nomenclature" if it else "Flange or guide? Naming"), T["materials_t"]])
+    with t[0]:
+        st.markdown(md_table(gt))
+        st.caption(T["in_use"])
+    with t[1]:
+        st.markdown(md_table(ft))
+        st.caption(T["in_use"])
+    with t[2]:
+        st.markdown(T["what"])
+    with t[3]:
         st.markdown(T["materials"])
     st.caption(T["sources"])
