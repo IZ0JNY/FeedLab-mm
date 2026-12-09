@@ -3030,12 +3030,29 @@ with tabs[6], contextlib.suppress(_Skip):
             # index depending on the previous run, quick clicks/band changes left the radio showing «No holes» while
             # the page drew another scheme (Ivan, 2026-12-03)
             _sk = f"mount_scheme_{fl.shape}"
+            # default: the plate screwed to the feed base with counterbored screws (the third scheme), or the
+            # recommended one on round flanges; also for examples/projects saved without a scheme or with the old
+            # «No holes» default (Ivan, 2026-12-09: «seleziona sempre opzione viti counterbore, la terza, di default»)
+            _def = "plate_screwed" if "plate_screwed" in _sch else (_rec if _rec in _sch else _sch[0])
             if S.get(_sk) not in _sch:
-                S[_sk] = _prev if _prev in _sch else _sch[-1]
+                S[_sk] = _prev if _prev in _sch and _prev != "none" else _def
             scheme = st.radio("Schema di montaggio", _sch, key=_sk,
                               format_func=lambda k: i18n.tr(mounting.SCHEMES[k][0]) +
                               (" — " + i18n.tr("consigliato") if k == _rec else ""))
             st.caption(i18n.tr(mounting.SCHEMES[scheme][1]))
+            if scheme != "none":
+                # holes in plate and feed, or only in one of them (Ivan, 2026-12-09: «posso fare i fori solo sulla
+                # piastrina e non sul feed, e viceversa?»): the other part stays solid, to drill it yourself
+                if S.get("mount_drill") not in ("both", "plate", "feed"):
+                    S["mount_drill"] = (S.get("mount_ui") or {}).get("drill") or "both"
+                _drill = st.radio("Fori da fare", ["both", "plate", "feed"], key="mount_drill", horizontal=True,
+                                  format_func=lambda k: i18n.tr({"both": "Piastrina e feed", "plate": "Solo piastrina",
+                                                                 "feed": "Solo feed"}[k]),
+                                  help=i18n.tr("Solo piastrina: la base del feed resta piena (disegni, STEP e STL "
+                                               "senza fori). Solo feed: la piastrina resta senza fori. La parte "
+                                               "senza fori la fori tu, per esempio al montaggio."))
+            else:
+                _drill = "both"
             if _rec:
                 st.success(_T("Consigliato: {s}. Perché: {w}", s=i18n.tr(mounting.SCHEMES[_rec][0]),
                               w=i18n.tr(mounting.RECOMMEND_WHY[_rec])))
@@ -3190,7 +3207,7 @@ with tabs[6], contextlib.suppress(_Skip):
                 d["plate_t"] = st.number_input("Spessore della piastrina (mm, vuoto = λ/4 calcolato)", min_value=0.5,
                                                max_value=30.0, value=None, step=0.1, key=f"adv_pt_{wg}",
                                                placeholder=i18n.tr("automatico (λ/4)"))
-        d.update(scheme=scheme, scheme_title=mounting.SCHEMES[scheme][0], system=system)
+        d.update(scheme=scheme, scheme_title=mounting.SCHEMES[scheme][0], system=system, drill=_drill)
         S["mount_ui"] = d
         # drilling applied at once (feed and plate), so the 3D views below follow every change
         try:
@@ -3200,7 +3217,7 @@ with tabs[6], contextlib.suppress(_Skip):
                                      pins=d["pins"], plate_t=d["plate_t"], plate_head=d["plate_head"], plate_tap=d["plate_tap"],
                                      outer_mm=d["outer_mm"], outer_r=d["outer_r"], plate_hole_dia=d["plate_hole_dia"],
                                      plate_cb_dia=d.get("plate_cb_dia"), plate_cb_depth=d.get("plate_cb_depth"),
-                                     guide_screw=d.get("guide_screw"), joint=_projmod.plate_joint(S, S.f_ghz),
+                                     guide_screw=d.get("guide_screw"), drill=d["drill"], joint=_projmod.plate_joint(S, S.f_ghz),
                                      steps=_projmod.plate_steps(S)[0], build=_projmod.plate_steps(S)[1],
                                      spigot_h=_projmod.plate_spigot(S, S.f_ghz))
             cfg = {"wg": wg if d["holes"] else None, "system": system, "pol": pol0, "plate_screw": d["plate_screw"],
@@ -3209,7 +3226,7 @@ with tabs[6], contextlib.suppress(_Skip):
                    "pins": d["pins"], "plate_head": d["plate_head"], "plate_tap": d["plate_tap"],
                    "plate_hole_dia": d["plate_hole_dia"], "plate_cb_dia": d.get("plate_cb_dia"),
                    "plate_cb_depth": d.get("plate_cb_depth"), "guide_t": d.get("guide_t"),
-                   "guide_screw": d.get("guide_screw")}
+                   "guide_screw": d.get("guide_screw"), "drill": d["drill"]}
             if cfg != (S.get("mount_cfg") or {"wg": None}):
                 if cfg.get("wg") or (S.get("mount_cfg") or {}).get("wg"):      # the drilling changed
                     S["_mount_changed"] = True
@@ -3358,7 +3375,7 @@ with tabs[7], contextlib.suppress(_Skip):
                                     plate_head=plate_head, plate_tap=plate_tap, outer_mm=_outer, outer_r=_outer_r,
                                     plate_hole_dia=_mu.get("plate_hole_dia"), plate_cb_dia=_mu.get("plate_cb_dia"),
                                     plate_cb_depth=_mu.get("plate_cb_depth"), guide_screw=_mu.get("guide_screw"),
-                                    joint=_projmod.plate_joint(S, S.f_ghz),
+                                    drill=_mu.get("drill") or "both", joint=_projmod.plate_joint(S, S.f_ghz),
                                     steps=_projmod.plate_steps(S)[0], build=_projmod.plate_steps(S)[1],
                                     spigot_h=_projmod.plate_spigot(S, S.f_ghz))
             new_cfg = {"wg": wg if holes_on else None, "system": system, "pol": pol_c, "plate_screw": pscrew,
@@ -3369,7 +3386,8 @@ with tabs[7], contextlib.suppress(_Skip):
                        # same keys as the mounting tab: without guide_t the two tabs replaced mount_cfg in turn at
                        # every run, so the drawings/STEP just generated vanished at the next click and the assembly
                        # PDF never had its production page (check 1.0.4)
-                       "guide_t": _mu.get("guide_t"), "guide_screw": _mu.get("guide_screw")}
+                       "guide_t": _mu.get("guide_t"), "guide_screw": _mu.get("guide_screw"),
+                       "drill": _mu.get("drill") or "both"}
             if new_cfg != (S.get("mount_cfg") or {"wg": None}) and (holes_on or (S.get("mount_cfg") or {}).get("wg")):
                 S["mount_cfg"] = new_cfg
                 geometry.MOUNT.update(new_cfg)

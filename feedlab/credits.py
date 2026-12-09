@@ -26,6 +26,68 @@ CONTRIBUTORS: list[tuple[str, str]] = [
     ("Zdenek OK1DFC", "feedback sulle meccaniche dei feed"),
 ]
 
+# FeedLab PRO history (Ivan, 2026-12-09: «voglio sempre anteprima crediti con la storia del PRO»): shown only in
+# the PRO edition; (version, date, italiano, English). Written without the name of the free editions: the rename
+# of the PRO (product.RENAME) would turn it into «FeedLab PRO».
+PRO_HISTORY: list[tuple[str, str, str, str]] = [
+    ("0.7", "8/12/2026",
+     "Nasce la PRO: scheda «Simulazione full-wave» con due solutori, T-Solver openEMS (nel tempo) e F-Solver Palace "
+     "(FEM in frequenza, opzionale), installer separato.",
+     "The PRO is born: «Full-wave simulation» tab with two solvers, T-Solver openEMS (time domain) and F-Solver "
+     "Palace (frequency-domain FEM, optional), separate installer."),
+    ("0.7.1", "9/12/2026",
+     "Palace su un PC Linux in rete o su un server online via SSH, compilato sul server dall'app; maglia Gmsh in un "
+     "processo a parte con l'errore a schermo; stato della simulazione, terminale del server in tempo reale e "
+     "pulsante «Ferma»; maglie Prova veloce/Buona/Fine spiegate in numeri; icona PRO arancione con targhetta dorata, "
+     "finestra di avvio con il Pickett-Potter 76 GHz in oro; anello porta-LNB.",
+     "Palace on a Linux PC on the network or on an online server over SSH, built on the server by the app; Gmsh mesh "
+     "in a separate process with the error on screen; simulation status, live server terminal and «Stop» button; "
+     "Quick test/Good/Fine meshes explained in numbers; orange PRO icon with gold badge, splash window with the "
+     "golden 76 GHz Pickett-Potter; LNB holder ring."),
+    ("0.7.2", "9/12/2026",
+     "MPI di Palace solo in memoria condivisa sul server (errore «ucx_init» sui server virtuali).",
+     "Palace MPI over shared memory only on the server («ucx_init» error on virtual servers)."),
+    ("0.7.3", "9/12/2026",
+     "Le simulazioni Palace in background trovano il server remoto.",
+     "Background Palace simulations find the remote server."),
+    ("0.7.4", "9/12/2026",
+     "Elenco simulazioni con maglia, tempo trascorso, tempo stimato e ora di fine; Palace si ricollega al server "
+     "dopo una chiusura o un riavvio del PC; installer scaricabile come .exe.",
+     "Simulation list with mesh, elapsed time, estimated time and end time; Palace reconnects to the server after "
+     "the program or the PC is closed or restarted; installer downloadable as .exe."),
+    ("0.7.5", "9/12/2026",
+     "Palace gira davvero sul server: OpenMPI, librerie trovate, maglia corretta sui feed di rivoluzione; coda di "
+     "simulazioni sul server (si lancia la sera, risultati la mattina).",
+     "Palace really runs on the server: OpenMPI, libraries found, correct mesh on feeds of revolution; simulation "
+     "queue on the server (start in the evening, results in the morning)."),
+    ("0.8", "9/12/2026",
+     "Palace sul server Contabo con il confronto con openEMS in ④ Risultati; openEMS anche sul "
+     "server; pagina web con password e HTTPS per seguire coda e simulazioni; tempo stimato dalla discesa "
+     "dell'energia; nome «FeedLab PRO» ovunque (programma, cartelle, icone, manuale) con trasloco automatico dei dati "
+     "e della chiave del server; scheda «Flange – Guide d'onda» con disegno quotato in mm e pollici e PDF; loghi dei "
+     "solutori affiancati; piastrina con viti a lamatura come scelta predefinita e fori solo su piastrina, solo sul "
+     "feed o su entrambi; manuale utente in inglese.",
+     "Palace on the Contabo server with the comparison with openEMS in ④ Results; openEMS on "
+     "the server too; web page with password and HTTPS to follow queue and simulations; time estimate from the energy "
+     "decay; «FeedLab PRO» name everywhere (program, folders, icons, manual) with automatic move of the data and of "
+     "the server key; «Flanges – Waveguides» tab with a drawing dimensioned in mm and inches and PDF; solver logos "
+     "side by side; plate with counterbored screws as default and holes in the plate only, in the feed only or in "
+     "both; English user manual."),
+]
+
+PRO_PATH_IT = ("Le versioni gratuite di FeedLab per le bande millimetriche e centimetriche escono alla 0.9 e alla 1.0, "
+               "funzionanti, per tutti e aperte a chi vuole svilupparle. Da lì Ivan IZ0JNY e Claude lavorano solo su "
+               "FeedLab PRO, che si distingue per l'F-Solver Palace.")
+PRO_PATH_EN = ("The free FeedLab editions for the millimetre and centimetre bands are released at 0.9 and 1.0, working, "
+               "for everyone and open to whoever wants to develop them. From then on Ivan IZ0JNY and Claude work only on "
+               "FeedLab PRO, set apart by the F-Solver Palace.")
+
+
+def pro_history_md(lang: str = "it") -> str:
+    en = lang == "en"
+    return "\n".join(f"- **{v}** · {d} — {e if en else i}" for v, d, i, e in reversed(PRO_HISTORY))
+
+
 # bands of mm-FeedLab with their IEEE Std 521-2019 letter designation (Ivan, 2026-12-05):
 # (amateur band, centre frequency GHz, IEEE letter, IEEE range of that letter)
 IEEE_BANDS: list[tuple[str, float, str, str]] = [
@@ -139,10 +201,17 @@ def render(st, header: bool = True) -> None:
     st.markdown(ieee_bands_md(_i18n.tr))
     st.caption("Designazione delle bande secondo IEEE Std 521-2019 (Standard Letter Designations for Radar-Frequency "
                "Bands). Sopra i 110 GHz la norma non usa lettere: 110–300 GHz è la banda «mm».")
-    st.markdown(f"Software sviluppato da **{AUTHOR}**  \n"
-                f"✉️ [{EMAIL}](mailto:{EMAIL}) · GitHub: [{REPO.split('//')[1]}]({REPO})")
-    from feedlab_core import donate      # «Sostieni mm-FeedLab»: the box of FeedLab-core (PayPal.me of IZ0JNY)
-    donate.render_box(st, "donate_box_tab" if header else "donate_box_dlg")
+    if _fl.EDITION:                      # private PRO: no public repository, no donations
+        st.markdown(f"Software sviluppato da **{AUTHOR}**  \n✉️ [{EMAIL}](mailto:{EMAIL})")
+        st.subheader("Storia di FeedLab PRO")
+        _lang = _i18n.get_lang()
+        st.markdown(pro_history_md(_lang))
+        st.info(PRO_PATH_EN if _lang == "en" else PRO_PATH_IT)
+    else:
+        st.markdown(f"Software sviluppato da **{AUTHOR}**  \n"
+                    f"✉️ [{EMAIL}](mailto:{EMAIL}) · GitHub: [{REPO.split('//')[1]}]({REPO})")
+        from feedlab_core import donate      # «Sostieni mm-FeedLab»: the box of FeedLab-core (PayPal.me of IZ0JNY)
+        donate.render_box(st, "donate_box_tab" if header else "donate_box_dlg")
     st.subheader("Licenza")
     st.markdown(f"{COPYRIGHT}  \nmm-FeedLab è software libero: puoi ridistribuirlo e modificarlo secondo i termini della "
                 f"[{LICENSE_NAME}]({LICENSE_URL}), pubblicata dalla Free Software Foundation. "
