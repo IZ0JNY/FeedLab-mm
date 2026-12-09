@@ -529,6 +529,9 @@ def _new_section(S, geo, dish):
         st.error(OLD_OPENEMS)
     remote = _on_server()
     can_run = remote or (bool(env["py"]) and not old_oems)
+    if remote:                                     # FeedLab PRO 0.9: which server it goes to
+        from feedlab_core import app_servers
+        app_servers.target_line("openems")
     if c[0].button("▶️ Avvia in background", type="primary", disabled=not can_run, key="oems_go"):
         jobs = [openems_local.create_job(g, cf, label=lab, study=study, project=project, plate_opt=popt)
                 for lab, g, cf in plan]
@@ -640,8 +643,8 @@ def _queue_section(S):
             st.caption("Ci sono simulazioni in corso: la coda parte quando finiscono.")
         remote = _on_server()
         if remote:
-            st.caption(i18n.tr("openEMS calcola sul server: la coda va lì e parte appena il server è libero, anche "
-                               "con il PC spento. I risultati arrivano quando riapri FeedLab PRO."))
+            st.caption(i18n.tr("openEMS calcola sui server: ogni simulazione della coda va al primo server libero e "
+                               "parte appena può, anche con il PC spento. I risultati arrivano quando riapri FeedLab PRO."))
         if c[2].button("▶️ Avvia la coda", type="primary", disabled=not (env["py"] or remote), key="oems_q_go"):
             with st.spinner(i18n.tr("Mando le simulazioni al server...") if remote else "…"):
                 openems_local.queue_start(_py(env), env["inst"], start_at=None if remote else at)
