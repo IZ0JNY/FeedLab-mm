@@ -210,17 +210,23 @@ def render(st, header: bool = True) -> None:
         from feedlab_core import donate      # «Sostieni mm-FeedLab»: the box of FeedLab-core (PayPal.me of IZ0JNY)
         donate.render_box(st, "donate_box_tab" if header else "donate_box_dlg")
     st.subheader("Licenza")
-    st.markdown(f"{COPYRIGHT}  \nmm-FeedLab è software libero: puoi ridistribuirlo e modificarlo secondo i termini della "
-                f"[{LICENSE_NAME}]({LICENSE_URL}), pubblicata dalla Free Software Foundation. "
-                f"Il testo completo è nel file LICENSE del programma e del [repository]({REPO}/blob/main/LICENSE).")
-    st.caption("mm-FeedLab è distribuito nella speranza che sia utile, ma SENZA ALCUNA GARANZIA, nemmeno implicita di "
-               "commerciabilità o di idoneità a uno scopo particolare. Chi lo modifica e lo ridistribuisce deve "
-               "pubblicarne il codice sorgente con la stessa licenza e citare l'autore originale.")
+    if _fl.EDITION:                      # PRO: only the copyright line (Ivan, 2026-12-09)
+        st.markdown(COPYRIGHT.rstrip(".") + ".")
+    else:
+        st.markdown(f"{COPYRIGHT}  \nmm-FeedLab è software libero: puoi ridistribuirlo e modificarlo secondo i termini "
+                    f"della [{LICENSE_NAME}]({LICENSE_URL}), pubblicata dalla Free Software Foundation. Il testo completo "
+                    f"è nel file LICENSE del programma e del [repository]({REPO}/blob/main/LICENSE).")
+        st.caption("mm-FeedLab è distribuito nella speranza che sia utile, ma SENZA ALCUNA GARANZIA, nemmeno implicita di "
+                   "commerciabilità o di idoneità a uno scopo particolare. Chi lo modifica e lo ridistribuisce deve "
+                   "pubblicarne il codice sorgente con la stessa licenza e citare l'autore originale.")
     st.subheader("Contributori e beta tester")
     if CONTRIBUTORS:
         st.markdown("\n".join(f"- **{who}** — {what}" for who, what in CONTRIBUTORS))
-    st.caption("Grazie a chi prova mm-FeedLab, segnala errori e condivide misure: chi contribuisce viene citato qui e nel "
-               "file CONTRIBUTORS.md del repository (regole in CONTRIBUTING.md).")
+    if _fl.EDITION:                      # PRO: no repository to point at (Ivan, 2026-12-09)
+        st.caption("Grazie a chi prova FeedLab PRO, segnala errori e condivide misure.")
+    else:
+        st.caption("Grazie a chi prova mm-FeedLab, segnala errori e condivide misure: chi contribuisce viene citato qui e "
+                   "nel file CONTRIBUTORS.md del repository (regole in CONTRIBUTING.md).")
     st.subheader("Fonti tecniche")
     lines = []
     for who, what, topics, url in TECH_SOURCES:

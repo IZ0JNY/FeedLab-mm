@@ -153,6 +153,14 @@ TEXTS = {
 }
 
 
+def _on_feed(s: str) -> str:
+    """The free ring texts say «collo»/«neck»; in the PRO the ring may sit on the body too (Ivan 9/12)."""
+    for a, b in (("serra il collo", "serra il feed"), ("clamps the ring on the neck", "clamps the ring on the feed"),
+                 ("come stanno sul collo", "come stanno sul feed"), ("sit on the neck", "sit on the feed")):
+        s = s.replace(a, b)
+    return s
+
+
 def text(key: str, lang: str | None = None, **kw) -> str:
     if key not in TEXTS:
         return L.text(key, lang, **kw)
@@ -213,8 +221,8 @@ def render(st, geo, f_ghz: float, feed_mesh, workdir: str | Path, file_base: str
     if r.wall < 1.0:
         return r
     if r.screw:
-        st.success(L.text("screws", lang, s=r.screw, L=r.screw_len, k=L.KERF) if r.nut else
-                   L.text("screws_tap", lang, s=r.screw, L=r.screw_len, k=L.KERF, p=L.SCREWS[r.screw]["pilot"]))
+        st.success(_on_feed(L.text("screws", lang, s=r.screw, L=r.screw_len, k=L.KERF) if r.nut else
+                   L.text("screws_tap", lang, s=r.screw, L=r.screw_len, k=L.KERF, p=L.SCREWS[r.screw]["pilot"])))
     st.caption(text("placed", lang, z0=r.z, z1=r.z + r.height))
     opened = st.toggle(L.text("open", lang), False, key=f"{key}_open")
     try:
@@ -225,7 +233,7 @@ def render(st, geo, f_ghz: float, feed_mesh, workdir: str | Path, file_base: str
         st.plotly_chart(fig, width="stretch", key=f"{key}_fig")
     except Exception as e:                                          # the 3D is a help: the files work anyway
         st.warning(f"3D: {e}")
-    st.markdown(L.text("files", lang))
+    st.markdown(_on_feed(L.text("files", lang)))
     base = file_name(st, file_base) if file_name else file_base
     wd = Path(workdir)
     wd.mkdir(parents=True, exist_ok=True)
