@@ -150,4 +150,9 @@ ENTRIES = [
      'Python {py} is too old for the {oe} wheels (available for Python {av}). Install Python {need} (64-bit) from python.org: mm-FeedLab finds it by itself and installs the bindings into it.'),
     ("Per Python {py} non c'è una wheel di {oe} (disponibili per Python {av}). Installa Python {need} (64 bit) da python.org: mm-FeedLab lo trova da solo e ci installa i binding.",
      'There is no {oe} wheel for Python {py} (available for Python {av}). Install Python {need} (64-bit) from python.org: mm-FeedLab finds it by itself and installs the bindings into it.'),
+    ('maglia {q}', 'mesh {q}'),
+    ('{n} tetraedri', '{n} tetrahedra'),
+    ('Palace sta calcolando', 'Palace is computing'),
+    ('Diagramma e risultati', 'Pattern and results'),
+    ('resta {t} · fine {h}', '{t} left · ends {h}'),
 ]
