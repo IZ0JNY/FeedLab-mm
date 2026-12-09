@@ -68,9 +68,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "prova del programma installato non riuscita" }
           Pop-Location
           Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Filter "mm-FeedLab*" | Format-Table Name
-      - uses: actions/upload-artifact@v4
+      # the installer itself, not a zip: the download is the .exe (Ivan 9/12/2026)
+      - uses: actions/upload-artifact@v7
         with:
-          name: mm-FeedLab-PRO-Windows
-          path: |
-            dist/mm-FeedLab-PRO-Setup-*.exe
+          path: dist/mm-FeedLab-PRO-Setup-*.exe
+          archive: false
           retention-days: 30
