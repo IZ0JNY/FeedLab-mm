@@ -41,7 +41,7 @@ jobs:
           # the PRO test builds have their own number (0.7.1, 0.7.2, ...: windows/PRO_VERSION), main's stays as it is
           $v = (Get-Content windows/PRO_VERSION -Raw).Trim()
           ./windows/build.ps1 -Version $v -Edition PRO
-      - name: Il programma installato si chiama mm-FeedLab PRO, ha Gmsh e la maglia Palace funziona
+      - name: Il programma installato si chiama FeedLab PRO, ha Gmsh e la maglia Palace funziona
         shell: pwsh
         env:
           PYTHONIOENCODING: utf-8
@@ -55,7 +55,7 @@ jobs:
           & "$app\python\python.exe" -c @"
           import feedlab, json, tempfile
           from feedlab_core import product, geometry, palace_sim, palace_local
-          assert feedlab.EDITION == 'PRO' and product.NAME == 'mm-FeedLab PRO', (feedlab.EDITION, product.NAME)
+          assert feedlab.EDITION == 'PRO' and product.NAME == 'FeedLab PRO', (feedlab.EDITION, product.NAME)
           g = geometry.build('w2imu', 24.048, fD=0.4)
           info = palace_sim.mesh_from_geometry(g, tempfile.mkdtemp(), div_air=4, div_metal=8)
           print('maglia', info['n_tets'], 'tetraedri')

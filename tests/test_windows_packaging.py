@@ -93,11 +93,11 @@ def test_pro_edition_name_in_window_and_loading(monkeypatch):
     from feedlab import desktop
     d = importlib.reload(desktop)
     try:
-        assert d.APPS["feedlab"]["name"] == "mm-FeedLab PRO" and d.APP_ID == "IZ0JNY.FeedLab-mmPRO"
+        assert d.APPS["feedlab"]["name"] == "FeedLab PRO" and d.APP_ID == "IZ0JNY.FeedLab-mmPRO"
         i18n.set_lang("en")
-        assert d.window_title(d.APPS["feedlab"]) == "mm-FeedLab PRO — Microwave Feed/Illuminator Design Lab"
+        assert d.window_title(d.APPS["feedlab"]) == "FeedLab PRO — Microwave Feed/Illuminator Design Lab"
         i18n.set_lang("it")
-        assert d.window_title(d.APPS["feedlab"]).startswith("mm-FeedLab PRO — Laboratorio")
+        assert d.window_title(d.APPS["feedlab"]).startswith("FeedLab PRO — Laboratorio")
     finally:
         monkeypatch.setattr(feedlab, "EDITION", "")
         d = importlib.reload(desktop)
