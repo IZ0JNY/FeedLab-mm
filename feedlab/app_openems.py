@@ -653,7 +653,23 @@ def _jobs_section(S):
 
 @_auto("3s")
 def _jobs_live(S):
-    _jobs_list([j for j in openems_local.list_jobs() if j["state"] != "pending"])
+    jobs = [j for j in openems_local.list_jobs() if j["state"] != "pending"]
+    busy = sorted(j["name"] for j in jobs if j["state"] in ("running", "queued"))
+    was = _st.session_state.get("_oems_busy")
+    _st.session_state["_oems_busy"] = busy
+    if was is not None and was != busy:          # one ended: the whole page (sidebar, results) follows it
+        _st.rerun(scope="app")
+    _jobs_list(jobs)
+
+
+def _eta_text(j) -> str:
+    """«resta ~25 min · fine ~17:05» (the estimate made at the start, with ~) or «resta —»."""
+    eta = j.get("eta_s")
+    if not eta:
+        return i18n.tr("resta") + " —"
+    t = ("~" if j.get("eta_rough") else "") + _fmt_time(eta)
+    return i18n.tr("resta {t} · fine {h}").format(t=t, h=("~" if j.get("eta_rough") else "")
+                                                     + time.strftime("%H:%M", time.localtime(time.time() + eta)))
 
 
 def _jobs_list(jobs):
@@ -664,7 +680,13 @@ def _jobs_list(jobs):
     for j in jobs[:30]:
         c = st.columns([4, 2, 3, 2])
         name = j["label"] if j["label"] and j["label"] != j["kind"] else ""
-        c[0].markdown(f"**{i18n.tr(geometry.feed_name(j['kind']))} {j['f_ghz']:g} GHz · {j['cells_per_lambda']} celle/λ**" + (f" · {name}" if name else "")
+        if j.get("solver") == "palace":          # Palace: the mesh, not openEMS' cells per wavelength (Ivan 9/12/2026)
+            m = j.get("mesh") or {}
+            grid = i18n.tr("maglia {q}").format(q=i18n.tr(j.get("quality") or "Buona")) + (
+                " · " + i18n.tr("{n} tetraedri").format(n=m["n_tets"]) if m.get("n_tets") else "")
+        else:
+            grid = f"{j['cells_per_lambda']} " + i18n.tr("celle/λ")
+        c[0].markdown(f"**{i18n.tr(geometry.feed_name(j['kind']))} {j['f_ghz']:g} GHz · {grid}**" + (f" · {name}" if name else "")
                       + (f" · _{i18n.tr(j['study'])}_" if j["study"] else "")
                       + f"  \n<small>{time.strftime('%d/%m %H:%M', time.localtime(j['created']))}</small>",
                       unsafe_allow_html=True)
@@ -672,8 +694,14 @@ def _jobs_list(jobs):
                       + (" · " + time.strftime(i18n.tr("parte alle %H:%M"), time.localtime(j["start_at"]))
                          if j["state"] == "queued" and (j.get("start_at") or 0) > time.time() else ""))
         if j["state"] == "running":
-            extra = f" · {j['energy_db']:.0f} dB" if j["energy_db"] is not None else ""
-            c[2].progress(min(1.0, j["progress"]), text=f"{j['stage']}{extra} · resta {_fmt_time(j['eta_s'])}")
+            el = int(j.get("elapsed_s") or 0)
+            left = _eta_text(j)
+            if j.get("solver") == "palace":      # no time steps to count: Palace, the time and the estimate
+                what = i18n.tr("Palace sta calcolando" if j["stage"] != "nf2ff" else "Diagramma e risultati")
+            else:
+                what = j["stage"] + (f" · {j['energy_db']:.0f} dB" if j["energy_db"] and j["energy_db"] < -0.5 else "")
+            c[2].progress(min(1.0, max(0.0, j["progress"])), text=f"{what} · {i18n.tr('tempo')} "
+                          f"{el // 60}:{el % 60:02d} · {left}")
         elif j["state"] == "done":
             s = j["summary"]
             c[2].markdown(f"S11 {s.get('s11_f0_db', float('nan')):.1f} dB · D {s.get('Dmax_dbi', float('nan')):.1f} dBi · "
