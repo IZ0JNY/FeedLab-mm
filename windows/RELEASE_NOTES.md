@@ -1,3 +1,15 @@
+## mm-FeedLab 1.0 per Windows e Linux / for Windows and Linux
+
+**Installazione / Installation:** Windows: `mm-FeedLab-Setup-1.0.exe` (senza diritti di amministratore / no admin rights) oppure / or `mm-FeedLab-1.0-portable.zip`. Linux: `mm-FeedLab-1.0-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
+
+### 🇮🇹 Novità
+- **Crediti**: Rainer DF5MO per il collaudo dell'export CST/FEKO e della piastrina λ/4.
+
+### 🇬🇧 What's new
+- **Credits**: Rainer DF5MO for testing the CST/FEKO export and the λ/4 plate.
+
+---
+
 ## mm-FeedLab 0.9 per Windows e Linux / for Windows and Linux
 
 **Installazione / Installation:** Windows: `mm-FeedLab-Setup-0.9.exe` (senza diritti di amministratore / no admin rights) oppure / or `mm-FeedLab-0.9-portable.zip`. Linux: `mm-FeedLab-0.9-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
