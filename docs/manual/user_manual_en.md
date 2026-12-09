@@ -56,7 +56,7 @@ mm-FeedLab {VERSION} adds:
 | New | Where | Section |
 |---|---|---|
 | **New start-up window and new icon**: a copper 47 GHz corrugated feed at start-up; copper-coloured icon, distinct from cm-FeedLab's | program start | §4.1 |
-| **Easier 3D views**: every 3D view rotates freely in every direction (past the poles too); the mouse wheel always scrolls the page and no longer zooms; zoom and pan with the buttons of the chart bar | 🧊 3D model, 🌐 3D pattern, 🔩 Assembly, 🔲 WR plate | §12 |
+| **Easier 3D views**: every 3D view rotates freely in every direction (past the poles too); the mouse wheel always scrolls the page and no longer zooms; zoom with the 🔍+ / 🔍− buttons of the chart bar | 🧊 3D model, 🌐 3D pattern, 🔩 Assembly, 🔲 WR plate | §12 |
 | **Custom dish in cm**: diameter, axes, depth and focal length are entered in centimetres (0.1 cm = 1 mm steps); the program still works in mm | 🧭 Guided procedure | §7.2 |
 | **Dish of the open project**: after opening an example or a project, the guided procedure shows the dish in use «from the open project», like the sidebar | 🧭 Guided procedure | §7.3 |
 | **openEMS at work**: while a simulation runs or waits in the queue the Band menu is locked; bar with **⏹️ Stop** (with confirmation) in ② and ③; openEMS' Python bindings are repaired by themselves after an update | 🖥️ Full-wave openEMS | §16.4 |
@@ -978,7 +978,7 @@ Below, the **plate** and the **feed with the drilled base** in 3D are **updated 
 - "the feed flare overhangs the screws: an L-shaped hex key is needed";
 - "square base widened to keep holes and counterbores inside".
 
-**Holes on hover.** Hovering a hole of the plate or the feed shows a box with the type of hole (**Waveguide flange hole**, **Plate → feed fixing hole**, **Alignment pin hole**), the diameter, the screw and the counterbore or countersink, for example «Ø 3.2 mm through · screw M3 · counterbore Ø 6.5 mm, depth 3.1 mm». **Threaded holes** are drawn with the true thread, coloured as in the detail (orange = waveguide flange, magenta = plate → feed), and the box gives thread, pitch, tap drill and depth: «Threaded M3, pitch 0.5 mm» or «Threaded 4-40 UNC, pitch 40 threads per inch (0.635 mm)». Sizes are in mm; with UNC screws inches too, in brackets. The feed view shows the whole feed, turned with the drilled base up. Over these 3D views the **mouse wheel scrolls the page** and does not zoom: dragging rotates the view freely in every direction, past the poles too; zoom and pan with the buttons of the chart toolbar; 🏠 goes back to the whole part.
+**Holes on hover.** Hovering a hole of the plate or the feed shows a box with the type of hole (**Waveguide flange hole**, **Plate → feed fixing hole**, **Alignment pin hole**), the diameter, the screw and the counterbore or countersink, for example «Ø 3.2 mm through · screw M3 · counterbore Ø 6.5 mm, depth 3.1 mm». **Threaded holes** are drawn with the true thread, coloured as in the detail (orange = waveguide flange, magenta = plate → feed), and the box gives thread, pitch, tap drill and depth: «Threaded M3, pitch 0.5 mm» or «Threaded 4-40 UNC, pitch 40 threads per inch (0.635 mm)». Sizes are in mm; with UNC screws inches too, in brackets. The feed view shows the whole feed, turned with the drilled base up. Over these 3D views the **mouse wheel scrolls the page** and does not zoom: dragging rotates the view freely in every direction, past the poles too; zoom with the 🔍+ / 🔍− buttons of the chart toolbar; 🏠 goes back to the whole part.
 
 ### 13.4 🔍 3D detail of the plate – feed coupling
 
@@ -1003,7 +1003,7 @@ There are two views side by side: the **Cut-away** on the left, **Feed + plate a
 
 ![View from below, waveguide side: the plate counterbores]({IMG}/s46_mount_detail_below.jpg)
 
-The **From below (waveguide side)** view looks at the stack from the WR waveguide side: you see the plate **counterbores** and the screw heads. The plate is mounted as in the drawing, with **counterbores and λ/4 aperture on the waveguide side**; screws and threads no longer flicker when you rotate the view, and every 3D view starts with the camera further away (even more in the exploded view), so you see the whole part. In any case the view rotates by dragging with the mouse; the wheel scrolls the page; zoom and pan with the buttons of the chart toolbar.
+The **From below (waveguide side)** view looks at the stack from the WR waveguide side: you see the plate **counterbores** and the screw heads. The plate is mounted as in the drawing, with **counterbores and λ/4 aperture on the waveguide side**; screws and threads no longer flicker when you rotate the view, and every 3D view starts with the camera further away (even more in the exploded view), so you see the whole part. In any case the view rotates by dragging with the mouse; the wheel scrolls the page; zoom with the 🔍+ / 🔍− buttons of the chart toolbar.
 
 ![Hole check: flange, plate and feed base compared hole by hole]({IMG}/s47_mount_holes.jpg)
 

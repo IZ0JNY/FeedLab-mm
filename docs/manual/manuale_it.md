@@ -56,7 +56,7 @@ mm-FeedLab {VERSION} aggiunge:
 | Novità | Dove | Paragrafo |
 |---|---|---|
 | **Nuova finestra di avvio e nuova icona**: all'avvio un feed corrugato a 47 GHz in rame; icona color rame, distinta da quella di cm-FeedLab | avvio del programma | §4.1 |
-| **3D più comodi**: tutte le viste 3D ruotano liberamente in ogni direzione (anche oltre i poli); la rotella del mouse scorre sempre la pagina e non ingrandisce più; zoom e spostamento coi pulsanti della barra del grafico | 🧊 Modello 3D, 🌐 Lobo 3D, 🔩 Montaggio, 🔲 Piastrina WR | §12 |
+| **3D più comodi**: tutte le viste 3D ruotano liberamente in ogni direzione (anche oltre i poli); la rotella del mouse scorre sempre la pagina e non ingrandisce più; zoom coi pulsanti 🔍+ / 🔍− della barra del grafico | 🧊 Modello 3D, 🌐 Lobo 3D, 🔩 Montaggio, 🔲 Piastrina WR | §12 |
 | **Parabola custom in cm**: diametro, assi, profondità e focale si inseriscono in centimetri (passo 0.1 cm = 1 mm); il programma continua a lavorare in mm | 🧭 Procedura guidata | §7.2 |
 | **Parabola del progetto aperto**: dopo aver aperto un esempio o un progetto la procedura guidata mostra la parabola in uso «dal progetto aperto», come la barra laterale | 🧭 Procedura guidata | §7.3 |
 | **openEMS al lavoro**: mentre una simulazione gira o aspetta in coda il menu Banda è bloccato; barra con **⏹️ Ferma** (con conferma) in ② e ③; i binding Python di openEMS si rimettono a posto da soli dopo un aggiornamento | 🖥️ Full-wave openEMS | §16.4 |
@@ -978,7 +978,7 @@ Sotto, la **piastrina** e il **feed con la base forata** in 3D **si aggiornano a
 - "la svasatura del feed sovrasta le viti: serve una chiave a brugola a L";
 - "base quadrata allargata per tenere fori e lamature all'interno".
 
-**Fori al passaggio del cursore.** Passando il cursore su un foro della piastrina o del feed compare un riquadro con il tipo di foro (**Foro della flangia della guida**, **Foro di fissaggio piastrina → feed**, **Foro del pin di allineamento**), il diametro, la vite e la lamatura o svasatura, per esempio «Ø 3.2 mm passante · vite M3 · lamatura Ø 6.5 mm, profondità 3.1 mm». I **fori filettati** sono disegnati col filetto vero, colorati come nel dettaglio (arancione = flangia della guida, magenta = piastrina → feed), e il riquadro dice filetto, passo, preforo e profondità: «Filettato M3, passo 0.5 mm» oppure «Filettato 4-40 UNC, passo 40 filetti per pollice (0.635 mm)». Le misure sono in mm; con le viti UNC anche in pollici tra parentesi. La vista del feed mostra il feed intero, girato con la base forata verso l'alto. Sopra questi 3D la **rotella del mouse scorre la pagina** e non zooma: trascinando, la vista ruota liberamente in ogni direzione, anche oltre i poli; zoom e spostamento si fanno coi pulsanti della barra del grafico; 🏠 torna al pezzo intero.
+**Fori al passaggio del cursore.** Passando il cursore su un foro della piastrina o del feed compare un riquadro con il tipo di foro (**Foro della flangia della guida**, **Foro di fissaggio piastrina → feed**, **Foro del pin di allineamento**), il diametro, la vite e la lamatura o svasatura, per esempio «Ø 3.2 mm passante · vite M3 · lamatura Ø 6.5 mm, profondità 3.1 mm». I **fori filettati** sono disegnati col filetto vero, colorati come nel dettaglio (arancione = flangia della guida, magenta = piastrina → feed), e il riquadro dice filetto, passo, preforo e profondità: «Filettato M3, passo 0.5 mm» oppure «Filettato 4-40 UNC, passo 40 filetti per pollice (0.635 mm)». Le misure sono in mm; con le viti UNC anche in pollici tra parentesi. La vista del feed mostra il feed intero, girato con la base forata verso l'alto. Sopra questi 3D la **rotella del mouse scorre la pagina** e non zooma: trascinando, la vista ruota liberamente in ogni direzione, anche oltre i poli; lo zoom si fa coi pulsanti 🔍+ / 🔍− della barra del grafico; 🏠 torna al pezzo intero.
 
 ### 13.4 🔍 Dettaglio 3D dell'accoppiamento piastrina – feed
 
@@ -1003,7 +1003,7 @@ Le viste sono due, affiancate: a sinistra lo **Spaccato**, a destra **Feed + pia
 
 ![Vista da sotto, lato guida: le lamature della piastrina]({IMG}/s46_mount_detail_below.jpg)
 
-La vista **Da sotto (lato guida)** guarda il pacco dal lato della guida WR: si vedono le **lamature** della piastrina e le teste delle viti. La piastrina è montata come nel disegno, con **lamature e apertura λ/4 dal lato della guida**; viti e filetti non sfarfallano più quando si ruota la vista, e tutte le viste 3D partono con la camera più lontana (nell'esploso ancora di più), così il pezzo si vede intero. In ogni caso la vista si ruota trascinando col mouse; la rotella scorre la pagina; zoom e spostamento coi pulsanti della barra del grafico.
+La vista **Da sotto (lato guida)** guarda il pacco dal lato della guida WR: si vedono le **lamature** della piastrina e le teste delle viti. La piastrina è montata come nel disegno, con **lamature e apertura λ/4 dal lato della guida**; viti e filetti non sfarfallano più quando si ruota la vista, e tutte le viste 3D partono con la camera più lontana (nell'esploso ancora di più), così il pezzo si vede intero. In ogni caso la vista si ruota trascinando col mouse; la rotella scorre la pagina; zoom coi pulsanti 🔍+ / 🔍− della barra del grafico.
 
 ![Controllo dei fori: flangia, piastrina e base del feed confrontate foro per foro]({IMG}/s47_mount_holes.jpg)
 
