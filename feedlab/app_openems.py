@@ -93,6 +93,16 @@ def _env_state(S, refresh=False):
             env["own_support"] = openems_local.python_support(info, inst)
             if not env["own_support"]["ok"]:
                 env["others"] = [p for p in openems_local.supported_pythons(inst) if p != own]
+            elif openems_local.matching_wheels(inst, info.get("tag", "")) and not S.get("oems_auto_bind_tried"):
+                # every new version of mm-FeedLab comes with a fresh Python: the openEMS bindings that were
+                # pip-installed into the old one are gone. openEMS is there and its wheels fit: put them back by
+                # themselves, once, without asking (Ivan 9/12/2026)
+                S["oems_auto_bind_tried"] = True
+                with st.spinner(i18n.tr("Collego openEMS a mm-FeedLab (binding Python, una volta dopo ogni "
+                                        "aggiornamento)...")):
+                    if openems_local.install_bindings(own, inst, log=lambda m: None):
+                        py = openems_local.find_working_python(inst)
+                        env["py"] = py
         S["oems_env"] = env
     return S["oems_env"]
 
