@@ -22,6 +22,7 @@ if len(_EDL) > 1:                             # the test build's own number (win
     __version__ = _EDL[1]
 DISPLAY_NAME = f"FeedLab {EDITION}" if EDITION else NAME   # the PRO is «FeedLab PRO», not «mm-FeedLab PRO» (Ivan 9/12/2026)
 DIRNAME = f"FeedLab {EDITION}" if EDITION else NAME   # folders: %APPDATA%\\FeedLab PRO, Documents\\FeedLab PRO (feedlab.migrate_pro)
+FILE_NAME = DISPLAY_NAME.replace(" ", "-")   # start of saved file names: FeedLab-PRO_… in the PRO (Ivan 9/12/2026)
 BAND_TEXT = "24–241 GHz" if EDITION else "10–241 GHz"      # the PRO speaks of 24-241 GHz; 10 GHz stays, at the end of the menus
 F_MIN_GHZ, F_MAX_GHZ = 8.0, 260.0           # 24 to 241 GHz, plus 10 GHz until FeedLab cm 1.0 (Ivan 2026-12-05)
 
