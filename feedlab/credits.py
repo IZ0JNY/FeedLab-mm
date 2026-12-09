@@ -115,7 +115,8 @@ def issue_url(feed_kind: str = "", f_ghz=None) -> str:
     from urllib.parse import urlencode
     from feedlab_core import i18n
     T = i18n.tr
-    body = (f"**{T('Versione mm-FeedLab:')}** {__version__}\n**{T('Sistema:')}** {platform.system()} {platform.release()}\n"
+    import feedlab as _fl
+    body = (f"**{T('Versione mm-FeedLab:')}** {__version__}{' ' + _fl.EDITION if _fl.EDITION else ''}\n**{T('Sistema:')}** {platform.system()} {platform.release()}\n"
             f"**{T('Feed / frequenza:')}** {feed_kind} {f_ghz if f_ghz is not None else ''} GHz\n\n"
             f"**{T('Info diagnostica:')}** {T('incolla qui il testo del pulsante 🩺 Info diagnostica (barra laterale)')}\n\n"
             f"**{T('Cosa è successo:')}**\n\n**{T('Cosa ti aspettavi:')}**\n\n**{T('Passi per riprodurre:')}**\n1. \n")
@@ -129,9 +130,11 @@ def dish_sources() -> list[str]:
 def render(st, header: bool = True) -> None:
     if header:
         st.header("ℹ️ Credits")
-    st.markdown(f"**mm-FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde**  \n"
-                f"Versione **{__version__}**")
     from feedlab_core import i18n as _i18n
+    import feedlab as _fl                             # name with the edition: «mm-FeedLab PRO» in the PRO test build
+    _title = _i18n.tr("mm-FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde")
+    st.markdown(f"**{_title.replace('mm-FeedLab', _fl.DISPLAY_NAME, 1)}**  \n"
+                f"{_i18n.tr('Versione')} **{__version__}**")
     st.subheader("Bande di lavoro (IEEE Std 521-2019)")
     st.markdown(ieee_bands_md(_i18n.tr))
     st.caption("Designazione delle bande secondo IEEE Std 521-2019 (Standard Letter Designations for Radar-Frequency "

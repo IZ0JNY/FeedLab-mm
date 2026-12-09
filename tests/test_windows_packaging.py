@@ -81,3 +81,24 @@ def test_installed_next_to_feedlab_not_over_it():
     ps = (ROOT / "windows" / "build.ps1").read_text(encoding="utf-8")
     assert r'"$root\core\feedlab_core" "$build\app\feedlab_core"' in ps
     assert 'cp -r "$ROOT/core/feedlab_core" "$DEST/app/"' in (ROOT / "linux" / "build.sh").read_text()
+
+
+def test_pro_edition_name_in_window_and_loading(monkeypatch):
+    """mm-FeedLab PRO (feedlab/EDITION = PRO): window title, loading screen and taskbar id carry «PRO», also after
+    main() picks the program from APPS again; the title is still translated."""
+    import importlib
+    import feedlab
+    from feedlab_core import i18n
+    monkeypatch.setattr(feedlab, "EDITION", "PRO")
+    from feedlab import desktop
+    d = importlib.reload(desktop)
+    try:
+        assert d.APPS["feedlab"]["name"] == "mm-FeedLab PRO" and d.APP_ID == "IZ0JNY.FeedLab-mmPRO"
+        i18n.set_lang("en")
+        assert d.window_title(d.APPS["feedlab"]) == "mm-FeedLab PRO — Microwave Feed/Illuminator Design Lab"
+        i18n.set_lang("it")
+        assert d.window_title(d.APPS["feedlab"]).startswith("mm-FeedLab PRO — Laboratorio")
+    finally:
+        monkeypatch.setattr(feedlab, "EDITION", "")
+        d = importlib.reload(desktop)
+        assert d.window_title().startswith("mm-FeedLab — ")
