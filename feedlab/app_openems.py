@@ -728,13 +728,17 @@ def _jobs_list(jobs):
                       + (f" · _{i18n.tr(j['study'])}_" if j["study"] else "")
                       + f"  \n<small>{time.strftime('%d/%m %H:%M', time.localtime(j['created']))}</small>",
                       unsafe_allow_html=True)
+        sol = j.get("solver") or "openems"
+        col = {"palace": "#ff7f0e"}.get(sol, "#1f77b4")
+        where = ("🗄️ " + (j.get("server") or i18n.tr("server"))) if j.get("where") == "remote" else "💻 " + i18n.tr("PC locale")
         c[1].markdown(STATE_IT.get(j["state"], j["state"])
-                      + (" · ☁️ " + i18n.tr("server") if j.get("where") == "remote" else "")
+                      + f"  \n<small><b style='color:{col}'>{'Palace' if sol == 'palace' else 'openEMS'}</b> · {where}</small>"
                       + (" · " + time.strftime(i18n.tr("parte alle %H:%M"), time.localtime(j["start_at"]))
-                         if j["state"] == "queued" and (j.get("start_at") or 0) > time.time() else ""))
+                         if j["state"] == "queued" and (j.get("start_at") or 0) > time.time() else ""),
+                      unsafe_allow_html=True)
         if j["state"] == "running" and j.get("stage") == "server_queue":
             n = int(j.get("waiting_before") or 0)
-            c[2].markdown(i18n.tr("In coda sul server") + (" · " + i18n.tr("{n} prima di questa").format(n=n) if n else
+            c[2].markdown(i18n.tr("In coda su {s}").format(s=j.get("server") or i18n.tr("server")) + (" · " + i18n.tr("{n} prima di questa").format(n=n) if n else
                                                            " · " + i18n.tr("parte a breve"))
                           + (" · " + i18n.tr("durata stimata ~{t}").format(t=_fmt_time(j["est_s"])) if j.get("est_s") else ""))
         elif j["state"] == "queued" and j.get("est_s"):
