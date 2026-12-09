@@ -1336,6 +1336,7 @@ def _apply_project(p: dict):
     S["overrides_f"] = f                 # the project's dimensions belong to its frequency (see the band change)
     S.pop("band_last", None)             # an opened project brings its own band: not a refused change
     S["proj_loaded"] = {"name": i.get("feed_name") or i["feed_kind"], "f": f, "by": _author.project_designer(p)}
+    S["dish_from_project"] = True        # the wizard shows this dish until another one is chosen there
     S.pop("band_reset", None)
     S["material_sel"] = i.get("material") or DEFAULT_MATERIAL
     if i.get("wr_wg"):
@@ -1439,6 +1440,13 @@ with tabs[0]:
                                    "molto illuminata, più spillover")
     if dish is not None:
         S.dish = dish                            # the dish chosen here drives every other tab
+        S.pop("dish_from_project", None)
+    elif S.get("dish_from_project") and S.get("dish") is not None:
+        dish = S.dish                            # dish of the opened project (example): the wizard says the same as the sidebar
+        with c1:
+            st.success(_T("📂 Parabola in uso: {k} · D {D:.0f} mm · f/D {fd:.3f} (dal progetto aperto). "
+                          "Sceglila qui sopra per cambiarla.",
+                          k="offset" if dish.kind == "offset" else "prime focus", D=dish.D_mm, fd=dish.fD))
     with c3:
         st.subheader("Parabola")
         if dish is None or not S.f_ghz:

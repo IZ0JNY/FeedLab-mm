@@ -7,6 +7,14 @@ The shared texts are in FeedLab-core (feedlab_core.i18n_catalog); these are adde
 """
 
 ENTRIES = [
+    ('📂 Parabola in uso: {k} · D {D:.0f} mm · f/D {fd:.3f} (dal progetto aperto). Sceglila qui sopra per cambiarla.',
+     '📂 Dish in use: {k} · D {D:.0f} mm · f/D {fd:.3f} (from the open project). Choose another one above to change it.'),
+    ('**Dalla versione 1.0** mm-FeedLab e cm-FeedLab resteranno gratuiti e liberi (GPL-3.0). '
+     'Lo sviluppo continuerà in **FeedLab PRO**, la versione a pagamento con il solutore in frequenza '
+     'F-Solver (Palace) accanto a openEMS.',
+     '**From version 1.0** mm-FeedLab and cm-FeedLab will remain free and open source (GPL-3.0). '
+     'Development will continue in **FeedLab PRO**, the paid edition with the F-Solver (Palace) '
+     'frequency-domain solver alongside openEMS.'),
     ('mm-FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde',
      'mm-FeedLab — Microwave Feed/Illuminator Design Lab'),
     ('Feed/Illuminatori Design LAB', 'Feed/Illuminator Design LAB'),
