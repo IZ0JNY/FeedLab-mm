@@ -63,6 +63,7 @@ jobs:
           import os, pathlib
           new = pathlib.Path(os.environ['APPDATA']) / 'FeedLab PRO'
           assert (new / 'palace_ssh_key').read_text().strip() == 'chiave di prova', 'chiave SSH non copiata'
+          (new / 'palace_ssh_key').unlink()          # a test text, not a key: ensure_key below makes a real one
           job = pathlib.Path.home() / 'Documents' / 'FeedLab PRO' / 'openEMS' / 'job_vecchio' / 'palace_run.py'
           assert 'FeedLab PRO' in job.read_text() and 'mm-FeedLab' not in job.read_text(), job.read_text()
           print('cartelle copiate:', new, job.parent)
