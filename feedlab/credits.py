@@ -21,15 +21,10 @@ CONTRIBUTORS: list[tuple[str, str]] = [
     ("Luis CT1DMK", "feedback e prove di FeedLab (0.4.32)"),
     ("Barry VE4MA", "feedback sulla 0.4.34: sezione a quarto della tromba diagonale, nota OE2IGL sulle parabole "
                     "prime focus, flangia WR-22 rotonda nel modello 3D (0.4.35)"),
-    ("Prof. Dr.-Ing. Rainer Kronberger, DF5MO (TH Köln)",
+    ("Rainer DF5MO",
      "collaudo dell'export per CST e FEKO e della piastrina λ/4"),
     ("Zdenek OK1DFC", "feedback sulle meccaniche dei feed"),
 ]
-
-# the road after 1.0 (Ivan, 2026-12-09): the free programs stay free, new development goes to FeedLab PRO
-FUTURE_TEXT = ("**Dalla versione 1.0** mm-FeedLab e cm-FeedLab resteranno gratuiti e liberi (GPL-3.0). "
-               "Lo sviluppo continuerà in **FeedLab PRO**, la versione a pagamento con il solutore in frequenza "
-               "F-Solver (Palace) accanto a openEMS.")
 
 # bands of mm-FeedLab with their IEEE Std 521-2019 letter designation (Ivan, 2026-12-05):
 # (amateur band, centre frequency GHz, IEEE letter, IEEE range of that letter)
@@ -136,7 +131,6 @@ def render(st, header: bool = True) -> None:
         st.header("ℹ️ Credits")
     st.markdown(f"**mm-FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde**  \n"
                 f"Versione **{__version__}**")
-    st.info(FUTURE_TEXT, icon="🚀")
     from feedlab_core import i18n as _i18n
     st.subheader("Bande di lavoro (IEEE Std 521-2019)")
     st.markdown(ieee_bands_md(_i18n.tr))
