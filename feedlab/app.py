@@ -78,6 +78,9 @@ if "lang" not in S:
     S.lang = i18n.default_lang()
 i18n.set_lang(S.lang)
 st.set_page_config(page_title="mm-FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde", page_icon=str(Path(feedlab.__file__).with_name("icon.png")) if Path(feedlab.__file__).with_name("icon.png").exists() else "📡", layout="wide")
+from feedlab_core import view3d as _view3d     # every 3D: free rotation, the wheel scrolls the page (core #31)
+_view3d.patch_streamlit()
+_components.html(_view3d.wheel_html(), height=0)
 from feedlab import beta as _beta
 _bst = _beta.status()
 if _bst["expiry"]:                                 # 30-day test builds only (off since 0.4.15)
@@ -1366,6 +1369,7 @@ def _apply_project(p: dict):
     S["overrides_f"] = f                 # the project's dimensions belong to its frequency (see the band change)
     S.pop("band_last", None)             # an opened project brings its own band: not a refused change
     S["proj_loaded"] = {"name": i.get("feed_name") or i["feed_kind"], "f": f, "by": _author.project_designer(p)}
+    S["dish_from_project"] = True        # the wizard shows this dish until another one is chosen there
     S.pop("band_reset", None)
     S["material_sel"] = i.get("material") or DEFAULT_MATERIAL
     if i.get("wr_wg"):
@@ -1469,6 +1473,13 @@ with tabs[0]:
                                    "molto illuminata, più spillover")
     if dish is not None:
         S.dish = dish                            # the dish chosen here drives every other tab
+        S.pop("dish_from_project", None)
+    elif S.get("dish_from_project") and S.get("dish") is not None:
+        dish = S.dish                            # dish of the opened project (example): the wizard says the same as the sidebar
+        with c1:
+            st.success(_T("📂 Parabola in uso: {k} · D {D} cm · f/D {fd:.3f} (dal progetto aperto). "
+                          "Sceglila qui sopra per cambiarla.",
+                          k="offset" if dish.kind == "offset" else "prime focus", D=_cm_txt(dish.D_mm), fd=dish.fD))
     with c3:
         st.subheader("Parabola")
         if dish is None or not S.f_ghz:

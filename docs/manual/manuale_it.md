@@ -55,6 +55,18 @@ mm-FeedLab {VERSION} aggiunge:
 
 | Novità | Dove | Paragrafo |
 |---|---|---|
+| **Nuova finestra di avvio e nuova icona**: all'avvio un feed corrugato a 47 GHz in rame; icona color rame, distinta da quella di cm-FeedLab | avvio del programma | §4.1 |
+| **3D più comodi**: tutte le viste 3D ruotano liberamente in ogni direzione (anche oltre i poli); la rotella del mouse scorre sempre la pagina e non ingrandisce più; zoom e spostamento coi pulsanti della barra del grafico | 🧊 Modello 3D, 🌐 Lobo 3D, 🔩 Montaggio, 🔲 Piastrina WR | §12 |
+| **Parabola custom in cm**: diametro, assi, profondità e focale si inseriscono in centimetri (passo 0.1 cm = 1 mm); il programma continua a lavorare in mm | 🧭 Procedura guidata | §7.2 |
+| **Parabola del progetto aperto**: dopo aver aperto un esempio o un progetto la procedura guidata mostra la parabola in uso «dal progetto aperto», come la barra laterale | 🧭 Procedura guidata | §7.3 |
+| **openEMS al lavoro**: mentre una simulazione gira o aspetta in coda il menu Banda è bloccato; barra con **⏹️ Ferma** (con conferma) in ② e ③; i binding Python di openEMS si rimettono a posto da soli dopo un aggiornamento | 🖥️ Full-wave openEMS | §16.4 |
+| **Campi numerici**: un numero scritto a metà non viene più applicato | tutti i campi numerici | §5.4 |
+| **Crediti**: Zdenek OK1DFC per le meccaniche dei feed; il futuro dopo la 1.0 (mm-FeedLab e cm-FeedLab restano gratuiti e liberi, lo sviluppo continua in FeedLab PRO) | ℹ️ Credits | §19 |
+
+#### Novità della 0.7
+
+| Novità | Dove | Paragrafo |
+|---|---|---|
 | **🖨️ Anello porta LNB**: anello apribile stampato in 3D (due metà con viti) che si chiude attorno al collo del feed, così il feed si fissa nel porta LNB della parabola come un normale LNB; imposti diametro esterno e altezza e scarichi STEP e STL; spiega anche quale materiale usare (PETG consigliato). Solo feed tondi a 10 e 24 GHz | 🖨️ Anello porta LNB | §13.7 |
 
 #### Novità della 0.6
@@ -332,7 +344,7 @@ Questo capitolo elenca **ogni funzione** di mm-FeedLab, scheda per scheda. Ogni 
 
 **Avviso SmartScreen.** Finché l'installer non è firmato digitalmente, Windows **SmartScreen** può dire "Windows ha protetto il PC": clicca **Ulteriori informazioni → Esegui comunque**. La firma è predisposta: quando arriverà il certificato (SignPath Foundation), `mm-FeedLab-Setup-x.y.exe` uscirà firmato con editore verificato e l'avviso sparirà. Lo zip portable e l'AppImage non sono firmati.
 
-mm-FeedLab si apre nella sua finestra (Microsoft Edge WebView2, compreso in Windows 10 e 11). Senza WebView2 si apre nel browser predefinito.
+mm-FeedLab si apre nella sua finestra (Microsoft Edge WebView2, compreso in Windows 10 e 11). Senza WebView2 si apre nel browser predefinito. Mentre il programma parte, la **finestra di avvio** mostra un feed corrugato a 47 GHz in rame e la barra «avvio in corso…».
 
 **Aggiornare.** Installare una versione nuova sopra quella vecchia aggiorna l'installazione esistente: stessa cartella, stesse voci nel menu Start. Le impostazioni, i progetti e le simulazioni openEMS restano (§4.6). Se mm-FeedLab è già installato, l'installer lo dice e chiede se sovrascriverlo: vengono sostituiti solo i file del programma, la cartella **output** con i tuoi progetti resta com'è.
 
@@ -360,7 +372,7 @@ Il motore di calcolo è nel sottomodulo `core/` (FeedLab-core): se hai clonato s
 
 ### 4.4 Versioni
 
-**mm-FeedLab 0.7** è la quarta versione di mm-FeedLab (dopo la 0.4, la 0.5 e la 0.6). Non scade e non ha limiti d'uso, è software libero con licenza GPL v3. Il numero di versione è in testa alla barra laterale e nella scheda ℹ️ Credits; citalo quando segnali un problema.
+**mm-FeedLab 0.9** è la quinta versione di mm-FeedLab (dopo la 0.4, la 0.5, la 0.6 e la 0.7). Non scade e non ha limiti d'uso, è software libero con licenza GPL v3. Il numero di versione è in testa alla barra laterale e nella scheda ℹ️ Credits; citalo quando segnali un problema.
 
 ### 4.5 Nuove versioni
 
@@ -542,7 +554,11 @@ Sotto il modello trovi la **fonte** di ogni dato e una tabella: tipo (offset o p
 
 Le offset vengono trattate come una **apertura circolare equivalente** con il loro f/D equivalente visto dal feed.
 
+Le dimensioni della parabola (diametro, assi, profondità, focale, distanza asse → bordo) si inseriscono in **cm**, con passo 0.1 cm (1 mm); anche **Ho misurato la mia parabola** usa i cm. È l'unica eccezione ai mm: il programma lavora sempre in mm e i progetti salvati non cambiano.
+
 ### 7.3 Riepilogo della parabola
+
+Dopo aver aperto un **progetto** o un **📘 esempio**, sotto la scelta della parabola compare **📂 Parabola in uso: … (dal progetto aperto)**: è la parabola del progetto, la stessa della barra laterale. Se ne scegli un'altra qui, la sostituisce.
 
 La colonna di destra mostra **f/D** (equivalente per le offset), **angolo di apertura** visto dal fuoco, **diametro in λ**, **HPBW** del fascio, **guadagno al 60 %** di efficienza e la **perdita di Ruze** per la **Precisione superficie RMS (mm)** che inserisci (0.2 mm di serie).
 
@@ -885,7 +901,7 @@ Lo scan non fa una simulazione feed + parabola: misura la superficie e ne calcol
 
 ![Lobo di irradiazione 3D del feed]({IMG}/s19_lobe3d.jpg)
 
-Il **lobo di irradiazione 3D** del feed, normalizzato, colorato in dB. Il cursore **Dinamica (dB)** (da −60 a −15, predefinito −35) sceglie il livello più basso mostrato: con −20 vedi la forma del lobo principale, con −50 anche i lobi laterali e posteriori. Assi: x = piano E, y = piano H, z = verso il riflettore. Puoi ruotare, ingrandire e salvare l'immagine con il mouse (icona della fotocamera in alto a destra del grafico). Serve aver aperto prima la scheda Simulazione & S11.
+Il **lobo di irradiazione 3D** del feed, normalizzato, colorato in dB. Il cursore **Dinamica (dB)** (da −60 a −15, predefinito −35) sceglie il livello più basso mostrato: con −20 vedi la forma del lobo principale, con −50 anche i lobi laterali e posteriori. Assi: x = piano E, y = piano H, z = verso il riflettore. Lo ruoti trascinando col mouse, in ogni direzione; ingrandisci e salvi l'immagine coi pulsanti della barra del grafico (icona della fotocamera per salvare). La rotella scorre la pagina. Serve aver aperto prima la scheda Simulazione & S11.
 
 **Viste 3D.** Tutte le viste 3D di mm-FeedLab usano una **proiezione ortografica**: niente effetto prospettico, le parti rotonde restano rotonde e le proporzioni sono quelle vere. All'apertura il pezzo intero occupa il 90% del riquadro.
 
@@ -962,7 +978,7 @@ Sotto, la **piastrina** e il **feed con la base forata** in 3D **si aggiornano a
 - "la svasatura del feed sovrasta le viti: serve una chiave a brugola a L";
 - "base quadrata allargata per tenere fori e lamature all'interno".
 
-**Fori al passaggio del cursore.** Passando il cursore su un foro della piastrina o del feed compare un riquadro con il tipo di foro (**Foro della flangia della guida**, **Foro di fissaggio piastrina → feed**, **Foro del pin di allineamento**), il diametro, la vite e la lamatura o svasatura, per esempio «Ø 3.2 mm passante · vite M3 · lamatura Ø 6.5 mm, profondità 3.1 mm». I **fori filettati** sono disegnati col filetto vero, colorati come nel dettaglio (arancione = flangia della guida, magenta = piastrina → feed), e il riquadro dice filetto, passo, preforo e profondità: «Filettato M3, passo 0.5 mm» oppure «Filettato 4-40 UNC, passo 40 filetti per pollice (0.635 mm)». Le misure sono in mm; con le viti UNC anche in pollici tra parentesi. La vista del feed mostra il feed intero, girato con la base forata verso l'alto. Sopra questi 3D la **rotella del mouse scorre la pagina** e non zooma: per ingrandire usa **Ctrl + rotella** (⌘ + rotella su Mac); 🏠 nella barra del grafico torna al pezzo intero.
+**Fori al passaggio del cursore.** Passando il cursore su un foro della piastrina o del feed compare un riquadro con il tipo di foro (**Foro della flangia della guida**, **Foro di fissaggio piastrina → feed**, **Foro del pin di allineamento**), il diametro, la vite e la lamatura o svasatura, per esempio «Ø 3.2 mm passante · vite M3 · lamatura Ø 6.5 mm, profondità 3.1 mm». I **fori filettati** sono disegnati col filetto vero, colorati come nel dettaglio (arancione = flangia della guida, magenta = piastrina → feed), e il riquadro dice filetto, passo, preforo e profondità: «Filettato M3, passo 0.5 mm» oppure «Filettato 4-40 UNC, passo 40 filetti per pollice (0.635 mm)». Le misure sono in mm; con le viti UNC anche in pollici tra parentesi. La vista del feed mostra il feed intero, girato con la base forata verso l'alto. Sopra questi 3D la **rotella del mouse scorre la pagina** e non zooma: trascinando, la vista ruota liberamente in ogni direzione, anche oltre i poli; zoom e spostamento si fanno coi pulsanti della barra del grafico; 🏠 torna al pezzo intero.
 
 ### 13.4 🔍 Dettaglio 3D dell'accoppiamento piastrina – feed
 
@@ -987,7 +1003,7 @@ Le viste sono due, affiancate: a sinistra lo **Spaccato**, a destra **Feed + pia
 
 ![Vista da sotto, lato guida: le lamature della piastrina]({IMG}/s46_mount_detail_below.jpg)
 
-La vista **Da sotto (lato guida)** guarda il pacco dal lato della guida WR: si vedono le **lamature** della piastrina e le teste delle viti. La piastrina è montata come nel disegno, con **lamature e apertura λ/4 dal lato della guida**; viti e filetti non sfarfallano più quando si ruota la vista, e tutte le viste 3D partono con la camera più lontana (nell'esploso ancora di più), così il pezzo si vede intero. In ogni caso la vista si ruota trascinando col mouse; la rotella scorre la pagina e si ingrandisce con Ctrl + rotella (⌘ + rotella su Mac).
+La vista **Da sotto (lato guida)** guarda il pacco dal lato della guida WR: si vedono le **lamature** della piastrina e le teste delle viti. La piastrina è montata come nel disegno, con **lamature e apertura λ/4 dal lato della guida**; viti e filetti non sfarfallano più quando si ruota la vista, e tutte le viste 3D partono con la camera più lontana (nell'esploso ancora di più), così il pezzo si vede intero. In ogni caso la vista si ruota trascinando col mouse; la rotella scorre la pagina; zoom e spostamento coi pulsanti della barra del grafico.
 
 ![Controllo dei fori: flangia, piastrina e base del feed confrontate foro per foro]({IMG}/s47_mount_holes.jpg)
 
@@ -1281,7 +1297,7 @@ Accanto all'avvio c'è **➕ Aggiungi alla coda**: la variante non parte subito,
 
 ### 16.4 ③ Simulazioni
 
-Elenco delle simulazioni con stato (in coda, in corso, completata, errore, ferma, interrotta), avanzamento e ultime righe del log. Per ognuna: **⏹️ Ferma**, **📂 Apri cartella**, **🗑️ Elimina**, **📊 Vedi i risultati**. **🔄 Aggiorna lo stato** rilegge tutto; una simulazione viene detta "interrotta" solo se il suo log è fermo da almeno 3 minuti.
+Elenco delle simulazioni con stato (in coda, in corso, completata, errore, ferma, interrotta), avanzamento e ultime righe del log. Per ognuna: **⏹️ Ferma** (chiede conferma), **📂 Apri cartella**, **🗑️ Elimina**, **📊 Vedi i risultati**. Mentre una simulazione gira o aspetta in coda, in cima a ② e ③ una barra la mostra con il suo **⏹️ Ferma**, e il menu **Banda** della barra laterale (con «Altra frequenza» e «Riparti dalla procedura guidata») è bloccato: la frequenza non si cambia a metà simulazione; si sblocca da solo quando la simulazione finisce. Dopo un aggiornamento di openEMS i suoi binding Python vengono rimessi a posto da soli, una volta per sessione. **🔄 Aggiorna lo stato** rilegge tutto; una simulazione viene detta "interrotta" solo se il suo log è fermo da almeno 3 minuti.
 
 **Coda di simulazioni.** In **② Nuova analisi** il pulsante **➕ Aggiungi alla coda** non avvia la simulazione: la mette nella coda, con un nome breve (V1, V2…). Cambi feed, quote o impostazioni e aggiungi ancora. In cima a ③ compare **📋 Coda da avviare** con le varianti in ordine: le frecce **↑** e **↓** le spostano, **🗑️** ne toglie una, **🗑️ Svuota la coda** le toglie tutte. Sotto **Quando parte** scegli **Subito** oppure **A un'ora scelta** (proposta 23:00) con l'**Ora di partenza**; mm-FeedLab dice la durata stimata e l'ora in cui la coda finisce. **▶️ Avvia la coda** fa girare le varianti una dopo l'altra in background, mai due openEMS insieme: se c'è già una simulazione in corso, la coda parte quando finisce. Puoi chiudere il programma, ma il PC deve restare acceso. La coda al lavoro mostra «Coda del …» con le varianti completate e **⏹️ Ferma la coda**; con almeno due varianti finite, **📊 Confronta i risultati** apre in ④ Risultati il confronto di tutte, con i nomi brevi e le colonne delle quote che cambiano.
 
@@ -1489,6 +1505,8 @@ mm-FeedLab mostra la riga "Letto come …; angoli fino a …°; fase: sì/no", i
 La scheda riporta autore e versione, la **tabella delle bande con la designazione IEEE** (§1.6), la **licenza** (GNU GPL v3 o successiva: puoi ridistribuire e modificare mm-FeedLab, pubblicando il sorgente con la stessa licenza e citando l'autore), i **contributori e beta tester**, tutte le **fonti tecniche** (W1GHZ, OE2IGL, Balanis, Kildal, Skobelev, Love, HB9PZK, WA6KBL e gli altri), i progetti GitHub di riferimento, le fonti dei **dati delle parabole** commerciali e le **librerie software** con le loro licenze. mm-FeedLab è una reimplementazione indipendente.
 
 Chi prova mm-FeedLab, segnala errori e condivide misure viene citato qui e nel file `CONTRIBUTORS.md` del repository: tra gli altri HB9DRI, Luis CT1DMK, Barry VE4MA, **Zdenek OK1DFC**, per i feedback sulle meccaniche dei feed, e il **Prof. Dr.-Ing. Rainer Kronberger, DF5MO** (TH Köln), per il collaudo dell'export per CST e FEKO e della piastrina λ/4.
+
+In cima alla scheda il riquadro 🚀 dice cosa succede dopo la 1.0: mm-FeedLab e cm-FeedLab resteranno **gratuiti e liberi** (GPL-3.0); lo sviluppo continuerà in **FeedLab PRO**, la versione a pagamento con il solutore in frequenza F-Solver (Palace) accanto a openEMS.
 
 ### 19.1 💙 Sostieni mm-FeedLab
 
@@ -1761,7 +1779,7 @@ La scheda **📈 Simulazione & S11** calcola in pochi secondi (mode matching) S1
 
 ![Efficienza sulla parabola e centro di fase]({IMG}/tut_t12_sim_eff.jpg)
 
-**🌐 Lobo 3D** mostra il lobo del feed e la parabola illuminata; **🧊 Modello 3D** il pezzo vero, già con il corpo pieno (trascina per ruotarlo, Ctrl + rotella per lo zoom).
+**🌐 Lobo 3D** mostra il lobo del feed e la parabola illuminata; **🧊 Modello 3D** il pezzo vero, già con il corpo pieno (trascina per ruotarlo, zoom coi pulsanti della barra del grafico).
 
 ![Lobo 3D del feed]({IMG}/tut_t13_lobe3d.jpg)
 

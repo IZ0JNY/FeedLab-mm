@@ -55,6 +55,18 @@ mm-FeedLab {VERSION} adds:
 
 | New | Where | Section |
 |---|---|---|
+| **New start-up window and new icon**: a copper 47 GHz corrugated feed at start-up; copper-coloured icon, distinct from cm-FeedLab's | program start | §4.1 |
+| **Easier 3D views**: every 3D view rotates freely in every direction (past the poles too); the mouse wheel always scrolls the page and no longer zooms; zoom and pan with the buttons of the chart bar | 🧊 3D model, 🌐 3D pattern, 🔩 Assembly, 🔲 WR plate | §12 |
+| **Custom dish in cm**: diameter, axes, depth and focal length are entered in centimetres (0.1 cm = 1 mm steps); the program still works in mm | 🧭 Guided procedure | §7.2 |
+| **Dish of the open project**: after opening an example or a project, the guided procedure shows the dish in use «from the open project», like the sidebar | 🧭 Guided procedure | §7.3 |
+| **openEMS at work**: while a simulation runs or waits in the queue the Band menu is locked; bar with **⏹️ Stop** (with confirmation) in ② and ③; openEMS' Python bindings are repaired by themselves after an update | 🖥️ Full-wave openEMS | §16.4 |
+| **Number fields**: a half-typed number is no longer applied | every number field | §5.4 |
+| **Credits**: Zdenek OK1DFC for the feed mechanics; the road after 1.0 (mm-FeedLab and cm-FeedLab stay free and open source, development continues in FeedLab PRO) | ℹ️ Credits | §19 |
+
+#### New in 0.7
+
+| New | Where | Section |
+|---|---|---|
 | **🖨️ LNB holder ring**: a 3D-printed ring that opens (two halves with screws) and closes around the neck of the feed, so the feed is clamped in the dish's LNB holder like an ordinary LNB; you set the outer diameter and the height and download STEP and STL; it also explains which material to use (PETG recommended). Round feeds at 10 and 24 GHz only | 🖨️ LNB holder ring | §13.7 |
 
 #### New in 0.6
@@ -332,7 +344,7 @@ This chapter lists **every function** of mm-FeedLab, tab by tab. Each entry poin
 
 **SmartScreen warning.** As long as the installer is not digitally signed, Windows **SmartScreen** may say "Windows protected your PC": click **More info → Run anyway**. Signing is prepared: when the certificate arrives (SignPath Foundation), `mm-FeedLab-Setup-x.y.exe` will be signed with a verified publisher and the warning will go away. The portable zip and the AppImage are not signed.
 
-mm-FeedLab opens in its own window (Microsoft Edge WebView2, included in Windows 10 and 11). Without WebView2 it opens in the default browser.
+mm-FeedLab opens in its own window (Microsoft Edge WebView2, included in Windows 10 and 11). Without WebView2 it opens in the default browser. While the program starts, the **start-up window** shows a copper 47 GHz corrugated feed and the «starting…» bar.
 
 **Updating.** Installing a new version over the old one updates the existing installation: same folder, same Start-menu entries. Settings, projects and openEMS simulations are kept (§4.6). If mm-FeedLab is already installed the installer says so and asks whether to overwrite it: only the program files are replaced, the **output** folder with your projects stays as it is.
 
@@ -360,7 +372,7 @@ The calculation engine is in the `core/` submodule (FeedLab-core): if you cloned
 
 ### 4.4 Versions
 
-**mm-FeedLab 0.7** is the fourth version of mm-FeedLab (after 0.4, 0.5 and 0.6). It does not expire and has no usage limits; it is free software under the GPL v3 licence. The version number is at the top of the sidebar and in the ℹ️ Credits tab; quote it when you report a problem.
+**mm-FeedLab 0.9** is the fifth version of mm-FeedLab (after 0.4, 0.5, 0.6 and 0.7). It does not expire and has no usage limits; it is free software under the GPL v3 licence. The version number is at the top of the sidebar and in the ℹ️ Credits tab; quote it when you report a problem.
 
 ### 4.5 New versions
 
@@ -542,7 +554,11 @@ Below the model you find the **source** of every figure and a table: type (offse
 
 Offset dishes are treated as an **equivalent circular aperture** with the equivalent f/D seen by the feed.
 
+The dish dimensions (diameter, axes, depth, focal length, distance axis → rim) are entered in **cm**, in 0.1 cm (1 mm) steps; **I measured my dish** uses cm too. It is the only exception to mm: the program always works in mm and saved projects do not change.
+
 ### 7.3 Dish summary
+
+After opening a **project** or an **📘 example**, **📂 Dish in use: … (from the open project)** appears under the dish choice: it is the project's dish, the same as in the sidebar. If you choose another one here, it replaces it.
 
 The right-hand column shows the **f/D** (equivalent for offset dishes), the **opening angle** seen from the focus, the **diameter in λ**, the beam **HPBW**, the **gain at 60 %** efficiency and the **Ruze loss** for the **Surface accuracy RMS (mm)** you enter (0.2 mm by default).
 
@@ -885,7 +901,7 @@ The scan does not run a feed + dish simulation: it measures the surface and comp
 
 ![3D radiation pattern of the feed]({IMG}/s19_lobe3d.jpg)
 
-The normalised **3D radiation pattern** of the feed, coloured in dB. The **Dynamic range (dB)** slider (from −60 to −15, default −35) sets the lowest level shown: with −20 you see the shape of the main lobe, with −50 also the side and back lobes. Axes: x = E plane, y = H plane, z = towards the reflector. You can rotate, zoom and save the image with the mouse (camera icon at the top right of the chart). Open the Simulation & S11 tab first.
+The normalised **3D radiation pattern** of the feed, coloured in dB. The **Dynamic range (dB)** slider (from −60 to −15, default −35) sets the lowest level shown: with −20 you see the shape of the main lobe, with −50 also the side and back lobes. Axes: x = E plane, y = H plane, z = towards the reflector. Drag with the mouse to rotate it in every direction; zoom and save the image with the buttons of the chart toolbar (camera icon to save). The wheel scrolls the page. Open the Simulation & S11 tab first.
 
 **3D views.** Every 3D view in mm-FeedLab uses an **orthographic projection**: no perspective effect, round parts stay round and the proportions are the real ones. When it opens, the whole part fills 90% of the frame.
 
@@ -962,7 +978,7 @@ Below, the **plate** and the **feed with the drilled base** in 3D are **updated 
 - "the feed flare overhangs the screws: an L-shaped hex key is needed";
 - "square base widened to keep holes and counterbores inside".
 
-**Holes on hover.** Hovering a hole of the plate or the feed shows a box with the type of hole (**Waveguide flange hole**, **Plate → feed fixing hole**, **Alignment pin hole**), the diameter, the screw and the counterbore or countersink, for example «Ø 3.2 mm through · screw M3 · counterbore Ø 6.5 mm, depth 3.1 mm». **Threaded holes** are drawn with the true thread, coloured as in the detail (orange = waveguide flange, magenta = plate → feed), and the box gives thread, pitch, tap drill and depth: «Threaded M3, pitch 0.5 mm» or «Threaded 4-40 UNC, pitch 40 threads per inch (0.635 mm)». Sizes are in mm; with UNC screws inches too, in brackets. The feed view shows the whole feed, turned with the drilled base up. Over these 3D views the **mouse wheel scrolls the page** and does not zoom: to zoom use **Ctrl + wheel** (⌘ + wheel on a Mac); 🏠 in the chart toolbar goes back to the whole part.
+**Holes on hover.** Hovering a hole of the plate or the feed shows a box with the type of hole (**Waveguide flange hole**, **Plate → feed fixing hole**, **Alignment pin hole**), the diameter, the screw and the counterbore or countersink, for example «Ø 3.2 mm through · screw M3 · counterbore Ø 6.5 mm, depth 3.1 mm». **Threaded holes** are drawn with the true thread, coloured as in the detail (orange = waveguide flange, magenta = plate → feed), and the box gives thread, pitch, tap drill and depth: «Threaded M3, pitch 0.5 mm» or «Threaded 4-40 UNC, pitch 40 threads per inch (0.635 mm)». Sizes are in mm; with UNC screws inches too, in brackets. The feed view shows the whole feed, turned with the drilled base up. Over these 3D views the **mouse wheel scrolls the page** and does not zoom: dragging rotates the view freely in every direction, past the poles too; zoom and pan with the buttons of the chart toolbar; 🏠 goes back to the whole part.
 
 ### 13.4 🔍 3D detail of the plate – feed coupling
 
@@ -987,7 +1003,7 @@ There are two views side by side: the **Cut-away** on the left, **Feed + plate a
 
 ![View from below, waveguide side: the plate counterbores]({IMG}/s46_mount_detail_below.jpg)
 
-The **From below (waveguide side)** view looks at the stack from the WR waveguide side: you see the plate **counterbores** and the screw heads. The plate is mounted as in the drawing, with **counterbores and λ/4 aperture on the waveguide side**; screws and threads no longer flicker when you rotate the view, and every 3D view starts with the camera further away (even more in the exploded view), so you see the whole part. In any case the view rotates by dragging with the mouse; the wheel scrolls the page and you zoom with Ctrl + wheel (⌘ + wheel on a Mac).
+The **From below (waveguide side)** view looks at the stack from the WR waveguide side: you see the plate **counterbores** and the screw heads. The plate is mounted as in the drawing, with **counterbores and λ/4 aperture on the waveguide side**; screws and threads no longer flicker when you rotate the view, and every 3D view starts with the camera further away (even more in the exploded view), so you see the whole part. In any case the view rotates by dragging with the mouse; the wheel scrolls the page; zoom and pan with the buttons of the chart toolbar.
 
 ![Hole check: flange, plate and feed base compared hole by hole]({IMG}/s47_mount_holes.jpg)
 
@@ -1282,7 +1298,7 @@ Next to the start button there is **➕ Add to queue**: the variant does not sta
 
 ### 16.4 ③ Simulations
 
-List of the simulations with their status (queued, running, completed, error, stopped, interrupted), progress and last lines of the log. For each one: **⏹️ Stop**, **📂 Open folder**, **🗑️ Delete**, **📊 View results**. **🔄 Refresh status** reads everything again; a simulation is called "interrupted" only if its log has not moved for at least 3 minutes.
+List of the simulations with their status (queued, running, completed, error, stopped, interrupted), progress and last lines of the log. For each one: **⏹️ Stop** (asks for confirmation), **📂 Open folder**, **🗑️ Delete**, **📊 View results**. While a simulation runs or waits in the queue, a bar at the top of ② and ③ shows it with its own **⏹️ Stop**, and the sidebar **Band** menu (with «Other frequency» and «Start again from the Guided procedure») is locked: the frequency cannot change halfway through a simulation; it unlocks by itself when the simulation ends. After an openEMS update its Python bindings are repaired by themselves, once per session. **🔄 Refresh status** reads everything again; a simulation is called "interrupted" only if its log has not moved for at least 3 minutes.
 
 **Queue of simulations.** In **② New analysis** the **➕ Add to queue** button does not start the simulation: it puts it in the queue, with a short name (V1, V2…). Change feed, dimensions or settings and add again. At the top of ③ appears **📋 Queue to start** with the variants in order: the **↑** and **↓** arrows move them, **🗑️** removes one, **🗑️ Empty the queue** removes them all. Under **When it starts** choose **Now** or **At a chosen time** (23:00 proposed) with the **Start time**; mm-FeedLab gives the estimated duration and the time the queue ends. **▶️ Start the queue** runs the variants one after the other in the background, never two openEMS at once: if a simulation is already running, the queue starts when it ends. You may close the program, but the PC must stay on. A running queue shows «Queue of …» with the completed variants and **⏹️ Stop the queue**; with at least two finished variants, **📊 Compare the results** opens in ④ Results the comparison of all of them, with the short names and the columns of the dimensions that change.
 
@@ -1490,6 +1506,8 @@ mm-FeedLab shows the line "Read as …; angles up to …°; phase: yes/no", the 
 The tab shows author and version, the **table of the bands with the IEEE designation** (§1.6), the **licence** (GNU GPL v3 or later: you may redistribute and modify mm-FeedLab, publishing the source under the same licence and crediting the author), the **contributors and beta testers**, every **technical source** (W1GHZ, OE2IGL, Balanis, Kildal, Skobelev, Love, HB9PZK, WA6KBL and the others), the reference GitHub projects, the sources of the commercial **dish data** and the **software libraries** with their licences. mm-FeedLab is an independent re-implementation.
 
 Whoever tests mm-FeedLab, reports bugs and shares measurements is credited here and in the `CONTRIBUTORS.md` file of the repository: among others HB9DRI, Luis CT1DMK, Barry VE4MA, **Zdenek OK1DFC**, for feedback on the mechanical design of the feeds, and **Prof. Dr.-Ing. Rainer Kronberger, DF5MO** (TH Köln), for testing the export for CST and FEKO and the λ/4 plate.
+
+At the top of the tab the 🚀 box says what happens after 1.0: mm-FeedLab and cm-FeedLab will remain **free and open source** (GPL-3.0); development will continue in **FeedLab PRO**, the paid edition with the F-Solver (Palace) frequency-domain solver alongside openEMS.
 
 ### 19.1 💙 Support mm-FeedLab
 
@@ -1763,7 +1781,7 @@ The **📈 Simulation & S11** tab computes in a few seconds (mode matching) S11,
 
 ![Efficiency on the dish and phase centre]({IMG}/tut_t12_sim_eff.jpg)
 
-**🌐 3D pattern** shows the feed pattern and the illuminated dish; **🧊 3D model** the real part, already with the solid body (drag to rotate, Ctrl + wheel to zoom).
+**🌐 3D pattern** shows the feed pattern and the illuminated dish; **🧊 3D model** the real part, already with the solid body (drag to rotate, zoom with the buttons of the chart toolbar).
 
 ![3D pattern of the feed]({IMG}/tut_t13_lobe3d.jpg)
 
