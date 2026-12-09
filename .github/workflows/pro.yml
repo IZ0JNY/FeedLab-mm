@@ -72,5 +72,4 @@ jobs:
           name: mm-FeedLab-PRO-Windows
           path: |
             dist/mm-FeedLab-PRO-Setup-*.exe
-            dist/mm-FeedLab-PRO-*-portable.zip
           retention-days: 30
