@@ -157,7 +157,14 @@ def migrate(new_name: str) -> list[str]:
         pairs.insert(0, (str(inst[0]), str(inst[1])))
     pairs.append((str(cfg_old), str(cfg_new)))
     mark = cfg_new / MARK
-    if not mark.exists():
+    try:
+        prev = json.loads(mark.read_text(encoding="utf-8")) if mark.exists() else None
+    except Exception:                                    # noqa: BLE001
+        prev = {}
+    # a start before the old folders were there (a test run of the build, or the PRO installed before them) wrote
+    # the mark with nothing to copy: once they appear they are copied (build 0.8 CI: SSH key never copied)
+    redo = prev is not None and not prev.get("had_old", True) and (cfg_old.is_dir() or any(o.is_dir() for o, _ in docs))
+    if prev is None or redo:
         copied = _copy(cfg_old, cfg_new, log)
         for o, n in docs:
             _copy(o, n, log)
@@ -174,12 +181,12 @@ def migrate(new_name: str) -> list[str]:
                 n += rewrite_paths(d, pairs)
         log.append(f"paths fixed in {n} files")
         cfg_new.mkdir(parents=True, exist_ok=True)
+        had_old = cfg_old.is_dir() or any(o.is_dir() for o, _ in docs)
         mark.write_text(json.dumps({"time": time.time(), "from": [str(cfg_old)] + [str(o) for o, _ in docs],
-                                    "log": log}, indent=1), encoding="utf-8")
+                                    "had_old": had_old, "log": log}, indent=1), encoding="utf-8")
         return log
-    try:
-        since = float(json.loads(mark.read_text(encoding="utf-8")).get("time", 0))
-    except Exception:                                    # noqa: BLE001
+    since = float((prev or {}).get("time", 0) or 0)
+    if not since:
         return log
     for o, n in docs:
         sync_running(o / "openEMS", n / "openEMS", since, pairs, log)

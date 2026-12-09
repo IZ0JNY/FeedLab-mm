@@ -75,3 +75,21 @@ def test_copies_into_existing_new_folder(tmp_path, monkeypatch):
     assert mp._copy(old, new, log)
     assert (new / "palace_ssh_key").read_text() == "chiave" and (new / "sub" / "a.txt").exists()
     assert (new / "keep.txt").read_text() == "mine"
+
+
+def test_old_folders_appearing_after_a_first_empty_start_are_copied(tmp_path, monkeypatch):
+    """A start before the old folders existed (a test run of the build) must not stop their copy later (0.8 CI)."""
+    cfg, home, old_cfg, old_docs, jd = _setup(tmp_path, monkeypatch)
+    import shutil
+    hidden = tmp_path / "hidden"
+    shutil.move(str(old_cfg), str(hidden / "cfg"))
+    shutil.move(str(old_docs), str(hidden / "docs"))
+    m.migrate("FeedLab PRO")                                       # nothing to copy yet
+    shutil.move(str(hidden / "cfg"), str(old_cfg))
+    shutil.move(str(hidden / "docs"), str(old_docs))
+    m.migrate("FeedLab PRO")
+    assert (cfg / "FeedLab PRO" / "palace_ssh_key").read_text() == "KEY"
+    assert (home / "Documents" / "FeedLab PRO" / "openEMS" / "job1" / "palace_run.py").exists()
+    (cfg / "FeedLab PRO" / "palace_ssh_key").unlink()             # copied once: not brought back again
+    m.migrate("FeedLab PRO")
+    assert not (cfg / "FeedLab PRO" / "palace_ssh_key").exists()
