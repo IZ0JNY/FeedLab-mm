@@ -7,6 +7,7 @@ The shared texts are in FeedLab-core (feedlab_core.i18n_catalog); these are adde
 """
 
 ENTRIES = [
+    ('λ esatta', 'Exact λ'),
     ('📂 Parabola in uso: {k} · D {D} cm · f/D {fd:.3f} (dal progetto aperto). Sceglila qui sopra per cambiarla.',
      '📂 Dish in use: {k} · D {D} cm · f/D {fd:.3f} (from the open project). Choose another one above to change it.'),
     ('Illuminatori per bande millimetriche · 24–241 GHz', 'Millimetre-wave feeds · 24–241 GHz'),
