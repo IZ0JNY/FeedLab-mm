@@ -5,6 +5,7 @@ background simulations with progress, results (deep analysis, comparisons, repor
 """
 from __future__ import annotations
 
+import dataclasses
 import io
 import json
 import time
@@ -31,6 +32,66 @@ STATE_IT = {"done": "✅ completata", "running": "⏳ in corso", "queued": "🕒
 
 OLD_OPENEMS = ("Questa versione di openEMS è troppo vecchia: manca AddCircWaveGuidePort (porta in guida circolare), "
                "che serve ai feed tondi. Aggiorna openEMS all'ultima versione dalla sezione ① Installazione openEMS.")
+
+DEFAULT_CELLS = 100       # project rule: every openEMS run at 100 cells per λ, 10 GHz included (at 150 the big
+                          # 10 GHz feeds need 30-70 GB of RAM and openEMS stops with "Failed to allocate aligned memory")
+
+
+def default_cells(f0: float) -> int:
+    """Cells per λ proposed for a new run, on every band (the core's suggested_cells asks 150 at 10 GHz)."""
+    return DEFAULT_CELLS
+
+
+def default_convergence_cells(f0: float) -> list[int]:
+    """Mesh convergence around the rule: half, the rule and 1.5 x."""
+    return [50, DEFAULT_CELLS, 150]
+
+
+def _gb(mb: float) -> str:
+    return f"{mb / 1024:.1f}"
+
+
+def _ram_check(plan, est) -> bool:
+    """Compare the RAM the runs need with this PC's RAM before they start. Too much: say it in plain words, list the
+    settings that fit and return False (▶️ Avvia and ➕ Aggiungi alla coda stay off). Only a bit more than the free
+    RAM: a warning to close the other programs."""
+    ram = openems_local.system_ram()
+    i = max(range(len(est)), key=lambda k: est[k]["ram_mb"])
+    need = est[i]["ram_mb"]
+    verdict = openems_local.ram_verdict(need, ram)
+    if verdict == "ok":
+        return True
+    tot, av = ram.get("total_mb") or 0, ram.get("avail_mb") or 0
+    if verdict == "tight":
+        st.warning(i18n.tr("Questa simulazione chiede circa {n} GB di RAM e ora ne sono liberi {a} GB su {t}: chiudi gli "
+                           "altri programmi prima di avviarla.").format(n=_gb(need), a=_gb(av), t=_gb(tot)))
+        return True
+    _, g, cf = plan[i]
+    limit = openems_local.RAM_MAX_SHARE * tot
+    alts = []
+    for cells, sym in ((DEFAULT_CELLS, int(cf.symmetry or 1)), (int(cf.cells_per_lambda), 2),
+                       (DEFAULT_CELLS, 2), (int(cf.cells_per_lambda), 4), (DEFAULT_CELLS, 4)):
+        if (cells, sym) == (int(cf.cells_per_lambda), int(cf.symmetry or 1)) or cells > int(cf.cells_per_lambda) \
+                or sym < int(cf.symmetry or 1):
+            continue
+        r = openems_sim.mesh_estimate(g, dataclasses.replace(cf, cells_per_lambda=cells, symmetry=sym))["ram_mb"]
+        what = " + ".join(x for x in (
+            i18n.tr("{c} celle/λ").format(c=cells) if cells != int(cf.cells_per_lambda) else "",
+            i18n.tr({1: "", 2: "mezzo modello", 4: "quarto di modello"}[sym]) if sym != int(cf.symmetry or 1) else "") if x)
+        if what and what not in [a[0] for a in alts]:
+            alts.append((what, r))
+    fit = [f"**{w}** (≈ {_gb(r)} GB)" for w, r in alts if r <= limit]
+    msg = i18n.tr("**Memoria insufficiente:** questa simulazione chiede circa {n} GB di RAM ({m} milioni di celle) e "
+                  "questo PC ne ha {t} GB. openEMS si fermerebbe subito con «Failed to allocate aligned memory», per "
+                  "questo non parte.").format(n=_gb(need), m=f"{est[i]['cells'] / 1e6:.0f}", t=_gb(tot))
+    if fit:
+        msg += " " + i18n.tr("Per farla stare in questo PC: {opts}.").format(opts=i18n.tr(" oppure ").join(fit[:3]))
+    else:
+        msg += " " + i18n.tr("Non basta nemmeno ridurre le celle per λ o usare il mezzo modello.")
+    msg += " " + i18n.tr("Oppure usa «📦 Solo script» e falla girare su un PC con più RAM.")
+    st.error(msg)
+    return False
+
 
 _fragment = getattr(_st, "fragment", None)
 
@@ -413,10 +474,10 @@ def _new_section(S, geo, dish):
     threads = c[3].number_input("Thread CPU (0 = tutti)", 0, 128, 0, key="oems_thr")
     c = st.columns(4, vertical_alignment="bottom")
     if mode == "Convergenza della mesh":
-        cells_list = c[0].multiselect("Celle per λ", openems_sim.CELL_PRESETS, openems_sim.convergence_cells(f0),
+        cells_list = c[0].multiselect("Celle per λ", openems_sim.CELL_PRESETS, default_convergence_cells(f0),
                                       key=f"oems_cl_{f0:g}")
     else:
-        cells_list = [c[0].select_slider("Celle per λ", openems_sim.CELL_PRESETS, openems_sim.suggested_cells(f0),
+        cells_list = [c[0].select_slider("Celle per λ", openems_sim.CELL_PRESETS, default_cells(f0),
                                          key=f"oems_cells_{f0:g}", help=_cells_help(f0))]
     sphere = c[1].checkbox("Sfera completa a f0", True, help="direttività vera, potenza irradiata, verifica BOR1", key="oems_sph")
     dump = c[2].checkbox("Salva il campo E (ParaView)", False, key="oems_dump")
@@ -509,11 +570,12 @@ def _new_section(S, geo, dish):
     popt = {"body_min": float(_prj.plate_body_min(S, f0))} \
         if mode == "Piastrina ottimizzata con il feed" else None
     project = {"dish": {"kind": dish.kind, "D_mm": dish.D_mm, "fD": dish.fD}, "material": S.get("material")}
+    ram_ok = _ram_check(plan, est)
     c = st.columns([1.15, 1.15, 1.35, 1.6])
     old_oems = bool(env["py"]) and not env["py"].get("circ_port", True)
     if old_oems:
         st.error(OLD_OPENEMS)
-    can_run = bool(env["py"]) and not old_oems
+    can_run = bool(env["py"]) and not old_oems and ram_ok
     if c[0].button("▶️ Avvia in background", type="primary", disabled=not can_run, key="oems_go"):
         jobs = [openems_local.create_job(g, cf, label=lab, study=study, project=project, plate_opt=popt)
                 for lab, g, cf in plan]
@@ -521,7 +583,7 @@ def _new_section(S, geo, dish):
         st.success(f"Avviate {len(jobs)} simulazioni. Seguile in **Simulazioni**.")
     if not can_run and not old_oems:
         c[0].caption("Prima installa openEMS (sezione ①).")
-    if c[1].button("➕ Aggiungi alla coda", key="oems_qadd",
+    if c[1].button("➕ Aggiungi alla coda", key="oems_qadd", disabled=not ram_ok,
                    help="La variante non parte subito: va nella coda di ③ Simulazioni insieme alle altre che "
                         "aggiungi (cambia feed, quote o impostazioni e aggiungi ancora). Poi avvii la coda, subito o "
                         "a un'ora scelta (es. di notte): le varianti girano una dopo l'altra e alla fine i risultati "
@@ -687,8 +749,13 @@ def _jobs_list(jobs):
             if j["has_results"] and c[2].button("📊 Vedi i risultati", key="view" + j["name"]):
                 _st.session_state["oems_view"] = j["dir"]
                 st.rerun()
+        if j.get("failure") == "ram":
+            c[2].markdown(i18n.tr("**Memoria (RAM) esaurita:** la mesh a {c} celle/λ non entra in questo PC. Rifalla "
+                                  "da ② Nuova analisi con meno celle per λ o con il mezzo modello.").format(
+                c=j["cells_per_lambda"]))
         elif j["state"] == "error":
-            c[2].markdown(f"<small>{j['error'][:160]}</small>", unsafe_allow_html=True)
+            c[2].markdown(f"<small>{j['error'][:160] or i18n.tr('openEMS si è fermato: il log è nel menu ⋯')}</small>",
+                          unsafe_allow_html=True)
         if j["state"] in ("running", "queued"):      # in sight, not in the ⋯ menu; asks first (core)
             openems_stop.stop_button(c[3], "stop" + j["name"], lambda d=j["dir"]: openems_local.stop_job(d),
                                      what="one", state=_st.session_state)
@@ -956,7 +1023,7 @@ def render(S, geo, polar_fig):
 
 # ================================================================== 5. space mapping
 def _cells_help(f0):
-    n = openems_sim.suggested_cells(f0)
+    n = default_cells(f0)
     c = 299.792458 / f0 / n
     return i18n.tr("consigliato per questa banda: {n} celle/λ (cella {c:.2f} mm, quote arrotondate al massimo di ±{e:.2f} mm, come la tolleranza di lavorazione); più celle = più precisione, più RAM e tempo").format(n=n, c=c, e=c / 2)
 
@@ -1016,7 +1083,7 @@ def _spacemap_section(S, geo, dish):
         keys = c[1].multiselect("Quote da ottimizzare", [k for k, _, _ in explore.TUNABLE[kind]],
                                 default=[k for k, _, _ in explore.TUNABLE[kind]][:2], key="sm_keys",
                                 format_func=lambda k: dict((a, b) for a, b, _ in explore.TUNABLE[kind])[k])
-        cells = c[2].select_slider("Celle per λ", openems_sim.CELL_PRESETS, openems_sim.suggested_cells(geo.f_ghz),
+        cells = c[2].select_slider("Celle per λ", openems_sim.CELL_PRESETS, default_cells(geo.f_ghz),
                                    key=f"sm_cells_{geo.f_ghz:g}", help=_cells_help(geo.f_ghz))
         max_iter = c[3].slider("Simulazioni openEMS massime", 2, 8, 5, key="sm_max")
         c = st.columns(3, vertical_alignment="bottom")
@@ -1048,7 +1115,7 @@ def _sm_studies(S, env):
         st.info("Nessuno studio di space mapping.")
         return
     for study in studies[:10]:
-        cells = S.get(f"sm_cells_{study.f_ghz:g}", openems_sim.suggested_cells(study.f_ghz))
+        cells = S.get(f"sm_cells_{study.f_ghz:g}", default_cells(study.f_ghz))
         if study.status == "in corso" and study.note == "auto":
             last = study.points[-1]
             if last.job and openems_local.job_state(last.job)["state"] in ("done", "error", "stopped", "interrotto"):

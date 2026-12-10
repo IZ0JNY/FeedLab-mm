@@ -2209,7 +2209,7 @@ def _sim_export_section(geo, fname):
                "contiene le istruzioni (LEGGIMI).")
     c = st.columns(3, vertical_alignment="bottom")
     bw = c[0].slider("Banda ± %", 2, 25, 10, key="simx_bw")
-    cells = c[1].select_slider("Celle per λ", openems_sim.CELL_PRESETS, openems_sim.suggested_cells(S.f_ghz),
+    cells = c[1].select_slider("Celle per λ", openems_sim.CELL_PRESETS, app_openems.default_cells(S.f_ghz),
                                key=f"simx_cells_{S.f_ghz:g}", help=app_openems._cells_help(S.f_ghz))
     nff = c[2].select_slider("Frequenze del lobo", [1, 3, 5, 7], 3, key="simx_nff")
     pl_cfg = app_openems._plate_option(S, S.f_ghz, key="simx_plate")      # openEMS and CST: the same stack
