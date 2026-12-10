@@ -34,6 +34,6 @@ def test_release_only_for_the_app_version():
                                         "|| github.ref == 'refs/heads/main')")
     assert '"$GITHUB_REF_NAME" != "v$app"' in job and "exit 1" in job
     assert 'git/ref/tags/v$app' in job and "go=false" in job                 # main: version already tagged
-    assert job.count("if: steps.gate.outputs.go == 'true'") == 2
+    assert job.count("if: steps.gate.outputs.go == 'true'") == 3   # 2 downloads (Windows, Linux) + publish
     assert job.index("Tag must match the app version") < job.index("gh release create")
     assert "gh release edit" in job                                            # notes of a release made by hand
