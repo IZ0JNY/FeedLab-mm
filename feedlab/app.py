@@ -50,6 +50,9 @@ def _orbit_patch():
     orig = PlotlyMixin.plotly_chart
 
     def plotly_chart(self, figure_or_data=None, *a, **k):
+        # every figure, 2D and polar too: the wheel scrolls the page and never zooms (Ivan 10/12/2026: the θ axis
+        # of «Patterns compared» went to −50…250 while scrolling; Streamlit turns plotly's scrollZoom on)
+        k["config"] = {**(k.get("config") or {}), "scrollZoom": False}
         with contextlib.suppress(Exception):
             if isinstance(figure_or_data, go.Figure) and any(getattr(t, "type", "") in ("mesh3d", "surface", "scatter3d",
                                                                                          "cone", "isosurface")
@@ -805,6 +808,19 @@ def _page_js(flag: str, body: str):
                      "P.document.head.appendChild(s); })();</script>", height=0)
 
 
+_DISH_SLOT = None
+
+
+def _show_dish() -> None:
+    """«Parabola: …» in the sidebar, from the dish chosen now (the sidebar is drawn before tab ①, which sets it)."""
+    S = st.session_state
+    if _DISH_SLOT is None or not S.get("dish"):
+        return
+    d = S.dish
+    _DISH_SLOT.markdown(f"**Parabola:** {'offset' if d.kind == 'offset' else 'prime focus'} · D {d.D_mm:.0f} mm · "
+                        f"f/D{' eq.' if d.kind == 'offset' else ''} {d.fD:.3f} · apertura {d.opening_deg:.1f}°")
+
+
 def _wheel_js():
     """3D views (all of them): the mouse wheel scrolls the page and never zooms the view; zoom, pan and rotation
     from the buttons of the plotly bar (Ivan 9/12/2026; before: Ctrl + wheel zoomed). One listener on the page,
@@ -1242,10 +1258,8 @@ with st.sidebar:
         st.metric("Banda", _bn)
     if S.f_ghz:                      # then the exact λ in mm, as in cm-FeedLab 1.0 (Ivan 10/12)
         st.metric("λ esatta", f"{299.792458 / S.f_ghz:.2f} mm")
-    if S.dish:
-        d = S.dish
-        st.markdown(f"**Parabola:** {'offset' if d.kind == 'offset' else 'prime focus'} · D {d.D_mm:.0f} mm · "
-                    f"f/D{' eq.' if d.kind == 'offset' else ''} {d.fD:.3f} · apertura {d.opening_deg:.1f}°")
+    _DISH_SLOT = st.empty()           # filled again when ① changes the dish (Ivan 10/12/2026: the old dish stayed here)
+    _show_dish()
     if S.feed_kind:
         st.markdown(f"**Feed:** {geometry.feed_name(S.feed_kind)}")
     if S.get("proj_loaded"):                         # where the dimensions come from, always visible
@@ -1452,6 +1466,33 @@ def _autosave_project():
 _autosave_project()
 
 
+def _select_dish(d) -> None:
+    """Puts an opened project's dish in the Guided procedure's fields: the catalog dish (maker and model) when one
+    matches, otherwise «Parabola custom» with the same numbers. Then anyone can change it (Ivan 10/12/2026)."""
+    if d is None:
+        return
+    for lab, dm in dishes.by_label().items():
+        try:
+            w = wizard.dish_from_catalog(dm)
+        except Exception:                          # noqa: BLE001 - a catalog dish without enough data
+            continue
+        if w.kind == d.kind and abs(w.D_mm - d.D_mm) < 0.5 and abs(w.fD - d.fD) < 1e-3:
+            S["dish_src"], S["dish_maker"], S[f"dish_model_{dm.maker}"] = "Catalogo commerciale (datasheet)", dm.maker, lab
+            return
+    S["dish_src"] = "Parabola custom"
+    if d.kind == "offset":                        # the equivalent f/D seen by the feed = the illumination angle
+        S["dish_c_kind"], S["dish_c_mode"] = "Offset (TV/sat)", "Diametro + angolo di illuminazione"
+        S["dish_c_D_ill"], S["dish_c_ang"] = float(round(d.D_mm, 1)), float(round(d.opening_deg, 2))
+    else:
+        S["dish_c_kind"], S["dish_c_pmode"] = "Prime focus", "f/D"
+        S["dish_c_Dp"], S["dish_c_fD"] = float(round(d.D_mm, 1)), float(round(d.fD, 3))
+
+
+def _kv(key: str, value) -> dict:
+    """value= only the first time: afterwards the field keeps what is in the session (an opened project, the user)."""
+    return {} if key in S else {"value": value}
+
+
 def _apply_project(p: dict):
     """Open a project file: restore dish, band, feed, dimensions, material, illumination and mounting."""
     from feedlab_core import project as _project
@@ -1462,6 +1503,7 @@ def _apply_project(p: dict):
                             "(i progetti a 1.3, 2.4, 3.4 e 5.7 GHz si aprono con cm-FeedLab)", f=_f))
     _project.apply(S, p)             # clean session first; also maps a feed type no longer in the list to its base type
     S["dish_proj"] = S.get("dish")   # the project's dish, shown in the Guided procedure until another one is chosen
+    _select_dish(S.get("dish"))      # and selected there too, catalog or custom (Ivan 10/12/2026)
     i = p["inputs"]
     f = float(i["f_ghz"])
     lab = next((k for k, v in BANDS.items() if abs(v - f) < 1e-6), None)
@@ -1526,18 +1568,21 @@ with tabs[0]:
                 else:
                     dish = wizard.dish_from_catalog(dm)
         else:
-            dk = st.radio("Tipo di parabola", ["Offset (TV/sat)", "Prime focus"], horizontal=True)
+            dk = st.radio("Tipo di parabola", ["Offset (TV/sat)", "Prime focus"], horizontal=True, key="dish_c_kind")
             if dk.startswith("Offset"):
                 mode = st.radio("Dati disponibili", ["Diametro + f/D (come nei datasheet)", "Misure del riflettore (assi + profondità)",
-                                                     "Diametro + focale", "Diametro + angolo di illuminazione"])
+                                                     "Diametro + focale", "Diametro + angolo di illuminazione"],
+                                key="dish_c_mode")
                 if mode.startswith("Diametro + f/D"):
                     D = st.number_input("Diametro / larghezza (mm)", 100.0, 12000.0, 800.0)
                     fdo = st.number_input("f/D offset (f / larghezza)", 0.3, 2.0, 0.66, 0.01,
                                           help="convenzione dei costruttori di parabole TV (es. Gibertini 0.66, Triax 0.6)")
                     dish = wizard.dish_from_offset_fD(D, fdo * D, 0.0)
                 elif mode.endswith("illuminazione"):
-                    D = st.number_input("Diametro proiettato (mm)", 100.0, 12000.0, 800.0)
-                    ang = st.number_input("Angolo di illuminazione richiesto (° totali)", 20.0, 170.0, 70.0, 0.5)
+                    D = st.number_input("Diametro proiettato (mm)", 100.0, 12000.0, key="dish_c_D_ill",
+                                        **_kv("dish_c_D_ill", 800.0))
+                    ang = st.number_input("Angolo di illuminazione richiesto (° totali)", 20.0, 170.0, step=0.5,
+                                          key="dish_c_ang", **_kv("dish_c_ang", 70.0))
                     dish = wizard.Dish("offset", D, reflector.fD_from_half_angle(ang / 2), None,
                                        note="parabola custom definita dall'angolo di illuminazione")
                 elif mode.startswith("Misure"):
@@ -1551,10 +1596,10 @@ with tabs[0]:
                     h = st.number_input("Distanza asse → bordo inferiore (mm)", 0.0, 6000.0, 0.0)
                     dish = wizard.dish_from_offset_fD(D, f, h)
             else:
-                D = st.number_input("Diametro (mm)", 100.0, 20000.0, 1200.0)
-                mode = st.radio("Conosco", ["f/D", "Profondità al centro"], horizontal=True)
+                D = st.number_input("Diametro (mm)", 100.0, 20000.0, key="dish_c_Dp", **_kv("dish_c_Dp", 1200.0))
+                mode = st.radio("Conosco", ["f/D", "Profondità al centro"], horizontal=True, key="dish_c_pmode")
                 if mode == "f/D":
-                    fD = st.number_input("f/D", 0.2, 2.0, 0.38, 0.01)
+                    fD = st.number_input("f/D", 0.2, 2.0, step=0.01, key="dish_c_fD", **_kv("dish_c_fD", 0.38))
                     dish = wizard.dish_from_prime(D, fD)
                 else:
                     dp = st.number_input("Profondità (mm)", 1.0, 5000.0, 197.0)
@@ -1581,12 +1626,14 @@ with tabs[0]:
                                    "molto illuminata, più spillover")
     if dish is not None:
         S.dish = dish                            # the dish chosen here drives every other tab
+        _show_dish()
     with c3:
         st.subheader("Parabola")
         if dish is None or not S.f_ghz:
             st.info("Seleziona la frequenza (barra laterale) e la parabola.")
         else:
-            st.write(f"f/D {'equivalente vista dal feed' if dish.kind == 'offset' else ''}: **{dish.fD:.3f}**")
+            st.write(i18n.tr("f/D equivalente vista dal feed" if dish.kind == "offset" else "f/D")
+                     + f": **{dish.fD:.3f}**")
             st.write(f"Angolo di apertura (centro→bordo ×2): **{dish.opening_deg:.1f}°**")
             lam = wavelength_mm(S.f_ghz)
             st.write(f"Diametro: **{dish.D_mm / lam:.0f} λ** — HPBW ≈ **{reflector.hpbw_deg(dish.D_mm, lam, 10):.2f}°** "
@@ -2405,6 +2452,8 @@ with tabs[8], contextlib.suppress(_Skip):
 
 # ---------------------------------------------------------------- 7 openEMS (optional deep analysis)
 with tabs[9], contextlib.suppress(_Skip):
+    if feedlab.EDITION and _missing():          # no feed open: the simulations and their servers all the same (a
+        app_openems.render_jobs_only(S)         # restart with no project must still reconnect them, Ivan 10/12/2026)
     _need()
     _g9 = current_geometry()
     _plate_rf_sync(_g9)
@@ -3797,7 +3846,9 @@ def _compare_section():
     ups = st.file_uploader("File di progetto da confrontare", type=["json"], accept_multiple_files=True, key="cmp_up")
     use_cur = st.checkbox("Includi il progetto aperto", value=True, key="cmp_cur", disabled=bool(_missing()))
     entries, errs = [], []
-    if use_cur and not _missing():
+    # the open project is computed for the comparison only when there is something to compare it with (FeedLab PRO
+    # 0.9.6: it was ~7 s of every project opening, for a table that needs at least two projects)
+    if use_cur and not _missing() and (ups or S.get("cmp_extra")):
         try:
             from feedlab_core import project as _project
             _sig = repr(_project_snapshot())

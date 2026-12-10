@@ -5,6 +5,7 @@ background simulations with progress, results (deep analysis, comparisons, repor
 """
 from __future__ import annotations
 
+import contextlib
 import io
 import json
 import os
@@ -36,7 +37,8 @@ LUDWIG3_HELP = ("**Ludwig-3** è la definizione standard di co-polare e cross-po
 
 STATE_IT = {"done": "✅ completata", "running": "⏳ in corso", "queued": "🕒 in coda", "error": "❌ errore",
             "pending": "📋 coda da avviare",
-            "stopped": "⏹️ fermata", "interrotto": "⚠️ interrotta", "nuovo": "📝 solo script"}
+            "stopped": "⏹️ fermata", "interrotto": "⚠️ interrotta", "nuovo": "📝 solo script",
+            "reconnect": "🔄 sul server, ricollego…"}
 
 OLD_OPENEMS = ("Questa versione di openEMS è troppo vecchia: manca AddCircWaveGuidePort (porta in guida circolare), "
                "che serve ai feed tondi. Aggiorna openEMS all'ultima versione dalla sezione ① Installazione openEMS.")
@@ -414,6 +416,21 @@ def _new_section(S, geo, dish):
                 i18n.tr("**Feed:** {name} a {f:g} GHz · apertura Ø{d:.2f} mm · lunghezza {l:.1f} mm — quote dalla "
                         "scheda *Progetto feed* / *Laboratorio*.").format(name=i18n.tr(geometry.feed_name(geo.kind)),
                                                                         f=f0, d=2 * geo.r_aperture, l=geo.z_aperture))
+    with (st.expander(i18n.tr("⚙️ Opzioni: tipo di analisi, banda, celle per λ, simmetria, piastrina"))
+          if feedlab.EDITION else contextlib.nullcontext()):
+        r = _new_options(S, geo, dish, f0)
+    if r is None:
+        return
+    mode, bw, nff, end_db, threads, cells_list, sphere, dump, pad, user_label, air, grading, sym, pl_cfg, sweep = r
+    if feedlab.EDITION:                            # what goes, in one line, without opening the box
+        st.caption(i18n.tr("{a} · {c} celle/λ · banda ±{b} % · {s}").format(
+            a=i18n.tr(mode), c=", ".join(str(x) for x in cells_list), b=bw,
+            s=i18n.tr({1: "modello intero", 2: "mezzo modello", 4: "quarto di modello"}[sym])))
+    _new_plan(S, geo, dish, env, f0, r)
+
+
+def _new_options(S, geo, dish, f0):
+    """The settings of ② (in a closed box in FeedLab PRO). None when nothing can start."""
     mode = st.radio("Tipo di analisi", ["Singola simulazione", "Convergenza della mesh", "Sweep di un parametro",
                                         "Piastrina ottimizzata con il feed"],
                     horizontal=True, key="oems_mode",
@@ -471,6 +488,11 @@ def _new_section(S, geo, dish):
         hi = c[1].number_input("A", value=round(base * (1 + span / 2), 3), key="oems_hi")
         n = c[2].number_input("Valori", 2, 15, 5, key="oems_n")
         sweep = (key, labels[key], list(np.linspace(lo, hi, int(n))))
+    return mode, bw, nff, end_db, threads, cells_list, sphere, dump, pad, user_label, air, grading, sym, pl_cfg, sweep
+
+
+def _new_plan(S, geo, dish, env, f0, r):
+    mode, bw, nff, end_db, threads, cells_list, sphere, dump, pad, user_label, air, grading, sym, pl_cfg, sweep = r
     f_lo, f_hi = f0 * (1 - bw / 100), f0 * (1 + bw / 100)
     ffs = list(np.linspace(f_lo, f_hi, nff)) if nff > 1 else [f0]
 
@@ -563,7 +585,8 @@ def _new_section(S, geo, dish):
         st.success(i18n.tr("Avviate {n} simulazioni sul server: puoi anche spegnere il PC. Seguile in **Simulazioni**.")
                    .format(n=len(jobs)) if remote else f"Avviate {len(jobs)} simulazioni. Seguile in **Simulazioni**.")
     if not can_run and not old_oems:
-        c[0].caption("Prima installa openEMS (sezione ①).")
+        c[0].caption("Prima installa openEMS (riquadro «Installazione openEMS» qui sotto)." if feedlab.EDITION
+                     else "Prima installa openEMS (sezione ①).")
     if c[1].button(i18n.tr("➕ Metti in lista, la avvii dopo"), key="oems_qadd",
                    help="La variante non parte subito: va nella lista di ③ Simulazioni insieme alle altre che "
                         "aggiungi (cambia feed, quote o impostazioni e aggiungi ancora). Poi avvii la coda, subito o "
@@ -709,23 +732,79 @@ def _queue_section(S):
                                                      "completate della coda"):
             _st.session_state["oems_view_many"] = q["done"]
             st.toast(i18n.tr("Confronto pronto in ④ Risultati."))
+            if feedlab.EDITION:
+                _st.session_state["_open_results"] = True
+                st.rerun()
 
 
 def _jobs_section(S):
     if st.button("🔄 Aggiorna lo stato", key="oems_jobs_refresh"):
         st.rerun()
     _queue_section(S)
+    if feedlab.EDITION:
+        _resume()
+        _orphans_box()
     jobs = [j for j in openems_local.list_jobs() if j["state"] != "pending"]
-    if any(j["state"] in ("running", "queued") for j in jobs):
+    if any(j["state"] in ("running", "queued", "reconnect") for j in jobs):
         _jobs_live(S)
     else:
         _jobs_list(jobs)
 
 
+def _resume():
+    """Jobs on a server whose follower here died (FeedLab closed, updated, PC restarted): followed again. Here too,
+    not only at the top of the tab: the live list runs alone every 3 s (Ivan 10/12/2026: «ho cliccato refresh ma
+    non è cambiato niente»). At most one try every 2 minutes per job (palace_local)."""
+    from feedlab_core import palace_local
+    try:
+        for name in palace_local.resume_interrupted():
+            _st.toast(i18n.tr("Ricollegato alla simulazione sul server ({n})").format(n=name))
+    except Exception:                              # noqa: BLE001 - never blocks the list
+        pass
+
+
+@_auto("10s")
+def _orphans_box():
+    """Simulations on the servers that this PC no longer lists (a line deleted while the server was still working
+    on it): shown here and taken back with one button, results included (Ivan 10/12/2026)."""
+    from feedlab_core import palace_remote, servers
+    found = []
+    for cfg in servers.all_servers():
+        res = servers.bg(("orphans", cfg.get("id") or cfg["host"]), lambda c=cfg: palace_remote.orphans(c),
+                         max_age=60, wait=0, default=[])
+        if isinstance(res, list):
+            found += [(cfg, o) for o in res]
+    if not found:
+        return
+    with st.container(border=True):
+        st.markdown(i18n.tr("🔎 Sui server ci sono **{n}** simulazioni che non sono più in questo elenco (righe "
+                            "eliminate mentre il server ci lavorava ancora). Si possono riprendere, con i loro "
+                            "risultati.").format(n=len(found)))
+        for cfg, o in found:
+            w = o.get("web") or {}
+            st.caption("• " + " · ".join(x for x in (w.get("title") or o["name"], "Palace" if w.get("solver") == "palace"
+                                                     else "openEMS", servers.name(cfg).split(" · ")[0],
+                                                     i18n.tr("finita") if o["done"] else i18n.tr("in corso o in coda")) if x))
+        if st.button(i18n.tr("↩️ Riprendile nell'elenco"), key="oems_adopt", type="primary"):
+            back = []
+            for cfg, o in found:
+                try:
+                    back.append(palace_remote.adopt(cfg, o))
+                except Exception as e:             # noqa: BLE001
+                    st.error(i18n.tr("Non riesco a riprendere {n}: {e}").format(n=o["name"], e=e))
+            servers.bg_forget("orphans")
+            if back:
+                _st.toast(i18n.tr("Riprese {n} simulazioni: i risultati arrivano qui quando il server ha finito.")
+                          .format(n=len(back)))
+                _st.rerun(scope="app")
+
+
 @_auto("3s")
 def _jobs_live(S):
+    if feedlab.EDITION:
+        _resume()
     jobs = [j for j in openems_local.list_jobs() if j["state"] != "pending"]
-    busy = sorted(j["name"] for j in jobs if j["state"] in ("running", "queued"))
+    busy = sorted(j["name"] for j in jobs if j["state"] in ("running", "queued", "reconnect"))
     was = _st.session_state.get("_oems_busy")
     _st.session_state["_oems_busy"] = busy
     if was is not None and was != busy:          # one ended: the whole page (sidebar, results) follows it
@@ -744,6 +823,25 @@ def _job_state(j) -> str:
 
 
 def _job_when(j, stt: str) -> str:
+    """Start and end on every row (Ivan 10/12/2026: «oltre alla data metti l'ora di partenza e quando è finita»),
+    then the rest: «resta 21 min» (running), «S11 … · D …» (done)."""
+    def hm(t):
+        return time.strftime("%H:%M", time.localtime(t))
+    t0 = j.get("started") or j.get("created")
+    rest = _job_when_rest(j, stt)
+    if stt in ("done", "error", "stopped", "interrotto") and t0:
+        t1 = j.get("ended")
+        head = f"{hm(t0)} → {hm(t1)} ({_fmt_time(max(0, t1 - t0))})" if t1 else i18n.tr("partita {h}").format(h=hm(t0))
+    elif stt in ("running", "reconnect") and t0:
+        head = i18n.tr("partita {h}").format(h=hm(t0))
+    elif stt == "queued" and j.get("created"):
+        head = i18n.tr("in coda dalle {h}").format(h=hm(j["created"]))
+    else:
+        head = ""
+    return " · ".join(x for x in (head, rest) if x)
+
+
+def _job_when_rest(j, stt: str) -> str:
     """The one line of times: «resta 21 min · fine 20:06» (running), «parte 21:06 · fine 21:36» (queued)."""
     now = time.time()
     if stt == "running":
@@ -783,26 +881,29 @@ def _jobs_list(jobs):
     openems_local.queue_times(jobs)
     states = {"running": ("🔵", i18n.tr("In corso")), "queued": ("⏳", i18n.tr("In coda")),
               "done": ("✅", i18n.tr("Finita")), "error": ("❌", i18n.tr("Errore")),
-              "stopped": ("⏹️", i18n.tr("Fermata")), "interrotto": ("⚠️", i18n.tr("Interrotta"))}
+              "stopped": ("⏹️", i18n.tr("Fermata")), "interrotto": ("⚠️", i18n.tr("Interrotta")),
+              "reconnect": ("🔄", i18n.tr("Sul server, ricollego…"))}
     def _srv(j):
         return (j.get("server") or "Server").split(" · ")[0] if j.get("where") == "remote" else "PC"
 
     def _day(j):
         return time.strftime("%d/%m/%Y", time.localtime(j["created"]))
-    with st.container(border=True):                # the filters, on top (Ivan 10/12/2026)
+    # the filters, on top (Ivan 10/12/2026); one set per language: the browser sends back the label of the old
+    # language after a switch, which matched no row (check 0.9.6)
+    with st.container(border=True):
         c = st.columns([3.2, 2.2, 3.1, 2.5], vertical_alignment="top")
-        flt = c[0].segmented_control("Stato", list(JOB_FILTERS), default="all", key="oems_jf_state",
+        flt = c[0].segmented_control("Stato", list(JOB_FILTERS), default="all", key="oems_jf_state_" + i18n.get_lang(),
                                      format_func=lambda k: i18n.tr(JOB_FILTERS[k])) or "all"
         sols = ["all", "palace", "openems"]
-        fsol = c[1].segmented_control("Solutore", sols, default="all", key="oems_jf_solver",
+        fsol = c[1].segmented_control("Solutore", sols, default="all", key="oems_jf_solver_" + i18n.get_lang(),
                                       format_func=lambda k: {"all": i18n.tr("Tutti"), "palace": "Palace",
                                                              "openems": "openEMS"}[k]) or "all"
         srvs = ["all"] + sorted({_srv(j) for j in jobs}, key=lambda s: (s != "PC", s))
-        fsrv = c[2].segmented_control("Dove", srvs, default="all", key="oems_jf_where",
+        fsrv = c[2].segmented_control("Dove", srvs, default="all", key="oems_jf_where_" + i18n.get_lang(),
                                       format_func=lambda k: i18n.tr("Tutti") if k == "all" else k) or "all"
         dlist = sorted({time.strftime("%Y-%m-%d", time.localtime(j["created"])) for j in jobs}, reverse=True)
         dnames = {d: time.strftime("%d/%m/%Y", time.strptime(d, "%Y-%m-%d")) for d in dlist}
-        fday = c[3].selectbox("Giorno", ["all"] + [dnames[d] for d in dlist], key="oems_jf_day",
+        fday = c[3].selectbox("Giorno", ["all"] + [dnames[d] for d in dlist], key="oems_jf_day_" + i18n.get_lang(),
                               format_func=lambda k: i18n.tr("Tutti i giorni") if k == "all" else k)
     failed = [j for j in jobs if _job_state(j) in FAILED]
     if failed and st.button(i18n.tr("🧹 Togli le fallite ({n})").format(n=len(failed)), key="oems_jobs_clear"):
@@ -818,7 +919,7 @@ def _jobs_list(jobs):
         if cc[1].button("Annulla", key="oems_jobs_clear_n"):
             _st.session_state["oems_jobs_clear_ask"] = False
             st.rerun()
-    pick = {"all": lambda s: True, "done": lambda s: s == "done", "running": lambda s: s in ("running", "queued"),
+    pick = {"all": lambda s: True, "done": lambda s: s == "done", "running": lambda s: s in ("running", "queued", "reconnect"),
             "failed": lambda s: s in FAILED}[flt]
     shown = [j for j in jobs[:200] if pick(_job_state(j)) and fsol in ("all", j.get("solver") or "openems")
              and fsrv in ("all", _srv(j)) and fday in ("all", _day(j))]
@@ -839,7 +940,7 @@ def _jobs_list(jobs):
 def _job_row(j, states):
     if True:
         stt = _job_state(j)
-        c = st.columns([4, 2.2, 1.6, 3.4, 0.7], vertical_alignment="center")
+        c = st.columns([3.6, 2.0, 1.6, 4.2, 0.6], vertical_alignment="center")
         name = j["label"] if j["label"] and j["label"] not in (j["kind"], geometry.feed_name(j["kind"]),
                                                                i18n.tr(geometry.feed_name(j["kind"]))) else ""
         feed = i18n.tr(geometry.feed_name(j["kind"]))
@@ -867,16 +968,28 @@ def _job_row(j, states):
                 else f"{j['cells_per_lambda']} " + i18n.tr("celle/λ")) + (f" · {j['study']}" if j["study"] else ""))
             if stt == "done" and j["has_results"] and st.button("📊 Vedi i risultati", key="view" + j["name"]):
                 _st.session_state["oems_view"] = j["dir"]
+                _st.session_state["_open_results"] = True    # PRO: ④ opens by itself (computed only while open)
                 st.rerun()
             if stt == "error" and j.get("error"):
                 st.error(j["error"][:400])
-            if stt in ("running", "queued") and st.button("⏹️ Ferma", key="stop" + j["name"]):
+            if stt in ("running", "queued", "reconnect") and st.button("⏹️ Ferma", key="stop" + j["name"]):
                 openems_local.stop_job(j["dir"])
             if st.button("📂 Apri cartella", key="open" + j["name"]):
                 openems_local.open_folder(j["dir"])
-            if stt not in ("running", "queued") and st.button("🗑️ Elimina", key="del" + j["name"]):
-                openems_local.delete_job(j["dir"])
-                st.rerun()
+            if stt not in ("running", "queued", "reconnect") and st.button("🗑️ Elimina", key="del" + j["name"]):
+                _st.session_state["oems_del_ask"] = j["name"]
+            if _st.session_state.get("oems_del_ask") == j["name"]:     # always asked first (Ivan 10/12/2026)
+                st.warning(i18n.tr("Cancello questa simulazione dal PC e da {s}? Non si può recuperare.").format(
+                    s=(j.get("server") or "Server").split(" · ")[0]) if j.get("where") == "remote" else
+                    i18n.tr("Cancello questa simulazione e la sua cartella? Non si può recuperare."))
+                cc = st.columns(2)
+                if cc[0].button(i18n.tr("Sì, cancella"), key="dely" + j["name"], type="primary"):
+                    _st.session_state["oems_del_ask"] = None
+                    openems_local.delete_job(j["dir"])
+                    st.rerun()
+                if cc[1].button(i18n.tr("Annulla"), key="deln" + j["name"]):
+                    _st.session_state["oems_del_ask"] = None
+                    st.rerun()
             st.code(j["log_tail"][-1500:] or i18n.tr("(nessun log)"))
 
 
@@ -919,12 +1032,48 @@ def _chart(fig, title: str | None = None) -> None:
             st.caption(i18n.tr("Curve nascoste dalla scelta in alto."))
         else:
             st.plotly_chart(fig, width="stretch")
+            if feedlab.EDITION:                    # for «Esporta in PDF» (the same curves as on screen)
+                from feedlab_core import fig_pdf
+                fig_pdf.collect(i18n.tr(title or _re.sub(r"<[^>]+>", "", head)), fig)
 
 
 _RES_SOURCES = {"openEMS": "openEMS", "Palace": "Palace", "FeedLab (mode matching)": f"{feedlab.DISPLAY_NAME} (mode matching)"}
 
 
 def _results_section(S, geo, dish, polar_fig):
+    if not feedlab.EDITION:
+        _results_body(S, geo, dish, polar_fig)
+        return
+    from feedlab_core import fig_pdf
+    fig_pdf.start()
+    _results_body(S, geo, dish, polar_fig)
+    if fig_pdf.collected():
+        _pdf_export(S)
+
+
+def _pdf_export(S):
+    """Under the charts: all of them, as on screen, in one colour PDF (Ivan 10/12/2026)."""
+    from feedlab_core import fig_pdf
+    st.divider()
+    c = st.columns([2.2, 1.4, 2.4], vertical_alignment="center")
+    if c[0].button(i18n.tr("📄 Esporta le simulazioni in PDF (a colori)"), key="res_pdf_go", type="primary",
+                   width="stretch"):
+        sel = S.get("oems_sel") or []
+        names = [S.get("_res_opts", {}).get(k, k) for k in sel]
+        with st.spinner(i18n.tr("Preparo il PDF…")):
+            S["res_pdf"] = fig_pdf.pdf_bytes(i18n.tr("Risultati delle simulazioni"),
+                                             [i18n.tr("Simulazioni:")] + ["• " + n for n in names],
+                                             app=feedlab.DISPLAY_NAME)
+            S["res_pdf_sel"] = list(sel)
+    if S.get("res_pdf") and S.get("res_pdf_sel") == list(S.get("oems_sel") or []):   # never the PDF of other ones
+        _pn = _filenames.pick(st, f"{feedlab.FILE_NAME}_" + ("simulations" if i18n.get_lang() == "en" else
+                                                             "simulazioni"), "res_pdf_name")
+        c[1].download_button(i18n.tr("⬇️ Scarica il PDF"), S["res_pdf"], file_name=f"{_pn}.pdf",
+                             mime="application/pdf", key="res_pdf_dl")
+    c[2].caption(i18n.tr("Tutti i grafici qui sopra, con le curve scelte, una pagina per grafico."))
+
+
+def _results_body(S, geo, dish, polar_fig):
     done = [j for j in openems_local.list_jobs() if j["has_results"]]
     up = st.file_uploader("…oppure carica un results.json (da un altro PC)", type="json", key="oems_up")
     if up is not None:
@@ -941,6 +1090,7 @@ def _results_section(S, geo, dish, polar_fig):
             for j in done}
     if S.get("oems_uploaded"):
         opts = {S["oems_uploaded"]: "results.json caricato", **opts}
+    S["_res_opts"] = opts
     if not opts:
         st.info("Nessun risultato ancora. Le simulazioni completate compaiono qui.")
         return
@@ -991,6 +1141,14 @@ def _results_section(S, geo, dish, polar_fig):
     c[0].metric("HPBW della parabola", f"{d0['hpbw_deg']:.3f}°", help="dal lobo full-wave del feed, per integrazione sull'apertura")
     c[1].metric("HPBW piano E / H", f"{d0['hpbw_E_deg']:.3f}° / {d0['hpbw_H_deg']:.3f}°")
     c[2].metric("Primo lobo laterale", f"{d0['sidelobe_db']:.1f} dB")
+    if feedlab.EDITION:
+        from feedlab_core import fig_pdf
+        fig_pdf.note(i18n.tr("S11 a f0") + f": {s['s11_f0_db']:.1f} dB · " + i18n.tr("Efficienza sulla parabola")
+                     + f": {100 * d0['eta_total']:.1f} % · " + i18n.tr("Guadagno") + f": {d0['gain_dbi']:.2f} dBi · "
+                     + f"G/T: {d0['g_over_t_db']:.2f} dB/K · " + i18n.tr("Centro di fase")
+                     + f": {d0['phase_center']['d_mm']:+.2f} mm")
+        fig_pdf.note(i18n.tr("HPBW della parabola") + f": {d0['hpbw_deg']:.3f}° · " + i18n.tr("Primo lobo laterale")
+                     + f": {d0['sidelobe_db']:.1f} dB")
 
     # the other solver on the same feed and frequency (PRO: openEMS and Palace), and FeedLab's mode matching: one
     # curve each, each its own colour (Ivan 9/12/2026: «con Palace un'altra riga, di un altro colore»)
@@ -1014,7 +1172,8 @@ def _results_section(S, geo, dish, polar_fig):
         fig.add_hline(y=lvl, line_dash="dot", line_color="gray")
     fig.update_layout(title="S11", xaxis_title="GHz", yaxis_title="dB", height=560)
     st.pills(i18n.tr("Curve da mostrare in tutti i grafici"), list(_RES_SOURCES), selection_mode="multi",
-             default=list(_RES_SOURCES), key="res_src")      # Ivan 10/12/2026: hide a source in every chart
+             default=list(_RES_SOURCES), key="res_src",      # Ivan 10/12/2026: hide a source in every chart
+             format_func=lambda k: _RES_SOURCES[k])          # the same name as in the legends
     _chart(fig)
     bw = lambda b: "—" if not b else f"{b['f_lo']:.3f}–{b['f_hi']:.3f} GHz ({b['pct']:.1f} %{'+' if b['beyond_sweep'] else ''})"  # noqa: E731
     st.caption(i18n.tr("Banda S11 < −15 dB: {b15} · < −20 dB: {b20} · minimo {m:.1f} dB a {f:.3f} GHz").format(
@@ -1056,7 +1215,7 @@ def _results_section(S, geo, dish, polar_fig):
     for v, nm, col in ((ps.E, "piano E", "#d62728"), (ps.H, "piano H", "#1f77b4")):
         fig.add_trace(go.Scatter(x=ps.theta_deg, y=np.degrees(np.angle(v * np.conj(v[0]))), name=nm, line=dict(color=col)))
     fig.update_layout(title=f"Fase riferita al centro di fase ({dp['phase_center']['d_mm']:+.2f} mm)", xaxis_title="θ °",
-                      yaxis_title="°", xaxis_range=[0, 120], height=560)
+                      yaxis_title="°", xaxis_range=[0, 180], height=560)     # θ 0–180 everywhere (Ivan 10/12)
     with c[0]:
         _chart(_tag(fig))
     cv = dp["curve"]
@@ -1194,6 +1353,11 @@ def _compare_view(results, spec):
               "X-pol dB": round(r["xpol_db"], 1), "G dBi": round(r["gain_dbi"], 2), "G/T": round(r["g_over_t_db"], 2)}
              for i, r in enumerate(rows)]
     st.dataframe(table, hide_index=True, width="stretch")
+    if feedlab.EDITION:
+        from feedlab_core import fig_pdf
+        for row in table:
+            fig_pdf.note(" · ".join(f"{i18n.tr(k)} {v}" for k, v in row.items()     # Palace has no cells/λ
+                                    if v not in (None, "") and not (k == "M celle" and not v)))
     if feedlab.EDITION:                      # PRO: openEMS vs Palace on the same feed (FeedLab-core)
         from feedlab_core import app_palace
         app_palace.render_solver_diff(results, rows)
@@ -1217,32 +1381,29 @@ def _compare_view(results, spec):
 def render(S, geo, polar_fig):
     dish = S.dish or wizard.dish_from_prime(600, 0.6)
     if feedlab.EDITION:                      # mm-FeedLab PRO: T-Solver openEMS or F-Solver Palace (FeedLab-core)
+        # the simple page (Ivan 10/12/2026): solver, mesh, where, «▶ Avvia» on top, then prepare another and start
+        # it again; installation, options and space mapping in closed boxes; simulations and results once, below
         from feedlab_core import app_palace
         app_palace.render_header("Simulazione full-wave")
+        openems_why.render(st)               # one box for both solvers (FeedLab PRO texts)
         if app_palace.choose_solver(S, geo) == "palace":
-            # inside the solver only what sets up and starts a simulation; simulations and results once, below,
-            # for both solvers (Ivan 10/12/2026: «Results nella pagina principale invece che in openEMS e Palace»)
-            t = st.tabs(["① Installazione Palace", "② Nuova analisi"])
-            with t[0]:
+            app_palace.render_new(S, geo)
+            ready = bool(app_palace._find().get("ok"))
+            with st.expander(i18n.tr("🛠️ Installazione Palace"), expanded=not ready):
                 app_palace.render_install(S)
-            with t[1]:
-                app_palace.render_new(S, geo)
-            _common_sections(S, geo, dish, polar_fig)
-            return
+        else:
+            _new_section(S, geo, dish)
+            ready = bool(_env_state(S).get("py")) or _on_server()
+            with st.expander(i18n.tr("🛠️ Installazione openEMS"), expanded=not ready):
+                _install_section(S)
+            with st.expander(i18n.tr("⑤ Space mapping")):
+                _spacemap_section(S, geo, dish)
+        _common_sections(S, geo, dish, polar_fig)
+        return
     else:
         # why openEMS: the shared explanation of FeedLab-core, the same text in mm-FeedLab and FeedLab cm
         openems_why.render_header(st, "Deep analysis full-wave con openEMS (opzionale)")
     openems_why.render(st)
-    if feedlab.EDITION:
-        t = st.tabs(["① Installazione openEMS", "② Nuova analisi", "⑤ Space mapping"])
-        with t[0]:
-            _install_section(S)
-        with t[1]:
-            _new_section(S, geo, dish)
-        with t[2]:
-            _spacemap_section(S, geo, dish)
-        _common_sections(S, geo, dish, polar_fig)
-        return
     t = st.tabs(["① Installazione openEMS", "② Nuova analisi", "③ Simulazioni", "④ Risultati", "⑤ Space mapping"])
     with t[0]:
         _install_section(S)
@@ -1256,16 +1417,42 @@ def render(S, geo, polar_fig):
         _spacemap_section(S, geo, dish)
 
 
+def render_jobs_only(S):
+    """FeedLab PRO with no feed open: the list of simulations (and the reconnection of those on the servers)."""
+    from feedlab_core import palace_local
+    try:
+        for name in palace_local.resume_interrupted():
+            _st.toast(i18n.tr("Palace: ricollegato all'analisi in corso sul server ({n})").format(n=name))
+    except Exception:                              # noqa: BLE001 - never blocks the tab
+        pass
+    st.subheader(i18n.tr("③ Simulazioni"))
+    _jobs_section(S)
+
+
 def _common_sections(S, geo, dish, polar_fig):
     """FeedLab PRO: the simulations of both solvers and their results, once, under the solver's own tabs (Ivan
     10/12/2026, approved on the preview)."""
     st.divider()
     st.subheader(i18n.tr("Simulazioni e risultati · openEMS e Palace"))
-    t = st.tabs(["③ Simulazioni", "④ Risultati"])          # the same numbers the texts point to
+    # ④ is computed only while it is open (FeedLab PRO 0.9.6: the first analysis of the results took ~10 s at every
+    # opening of a project, even with ④ closed); its choices are kept while it is closed. Not in a fragment: a click
+    # on ④ while the page was still being computed got lost there (the tab looked open and stayed empty).
+    if S.pop("_open_results", False):          # «📊 Vedi i risultati» / «📊 Confronta i risultati» in ③
+        S["fw_common_tab"] = i18n.tr("④ Risultati")
+    t = st.tabs(["③ Simulazioni", "④ Risultati"], on_change="rerun", key="fw_common_tab")  # numbers the texts use
     with t[0]:
         _jobs_section(S)
-    with t[1]:
-        _results_section(S, geo, dish, polar_fig)
+    if t[1].open:
+        with t[1]:
+            _results_section(S, geo, dish, polar_fig)
+    else:
+        for k in _RES_KEYS:
+            if k in S:
+                S[k] = S[k]
+
+
+_RES_KEYS = ("oems_sel", "res_src", "oems_fsel", "da_kind", "da_D", "da_fD", "da_el", "da_nf", "da_az", "da_rms",
+             "da_line")
 
 # ================================================================== 5. space mapping
 def _cells_help(f0):
