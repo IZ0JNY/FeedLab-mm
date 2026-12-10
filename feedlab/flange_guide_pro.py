@@ -454,17 +454,15 @@ def render(st, lang: str, current_wr: str | None = None, key: str = "flg", mesh_
     T = TEXTS["it" if lang == "it" else "en"]
     it = lang == "it"
     st.subheader("🔗 " + T["title"])
-    c1, c2, c3 = st.columns([1, 1, 1], vertical_alignment="bottom")
+    c1, c2, _c = st.columns([1, 1, 1], vertical_alignment="bottom")
     wrs = list(GUIDES)
     wr = c1.selectbox(T["pick_wg"], wrs, index=wrs.index(current_wr) if current_wr in wrs else 2,
                       key=f"{key}_wg_{current_wr}",
                       format_func=lambda w: f"{w} · {GUIDES[w].iec} · {GUIDES[w].wg}" + ("  ◀" if w == current_wr else ""))
     names = [n for n, _, _ in GUIDES[wr].flanges]
     fl = c2.selectbox(T["pick_fl"], names, key=f"{key}_fl_{wr}")
-    c3.download_button(T["pdf"], pdf_bytes(wr, fl, lang), file_name=f"flangia_{fl.replace('/', '-')}_{wr}.pdf",
-                       mime="application/pdf", key=f"{key}_pdf", width="stretch")
     if mesh_fig is not None:                         # drawing and 3D side by side
-        mid, c3d = st.columns([3, 2], vertical_alignment="center", gap="large")
+        mid, c3d = st.columns([1.2, 1], vertical_alignment="center", gap="large")   # drawing a bit smaller (Ivan 10/12)
         try:
             v, f = mesh3d(wr, fl)
             c3d.plotly_chart(mesh_fig(v, f, f"{fl} · {wr} (3D)", 430), width="stretch", config={"scrollZoom": False},
@@ -477,6 +475,8 @@ def render(st, lang: str, current_wr: str | None = None, key: str = "flg", mesh_
     else:
         _, mid, _ = st.columns([1, 10, 1])
     mid.image(png_bytes(wr, fl, lang), width="stretch")
+    mid.download_button(T["pdf"], pdf_bytes(wr, fl, lang), file_name=f"flangia_{fl.replace('/', '-')}_{wr}.pdf",
+                        mime="application/pdf", key=f"{key}_pdf")             # under the drawing (Ivan 10/12)
     sb = same_body(wr, fl)
     if sb:
         mid.caption(("🔁 Stesso corpo, stessi fori e spine: " if it else "🔁 Same body, holes and pins: ")

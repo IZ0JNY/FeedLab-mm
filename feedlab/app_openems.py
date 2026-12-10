@@ -888,6 +888,8 @@ def _results_section(S, geo, dish, polar_fig):
         fig.add_trace(go.Scatter(x=other[1].freq_ghz, y=other[1].s11_db, name=SOLV[other[0]][0],
                                  line=dict(color=SOLV[other[0]][1])))
     fm = _fast_cached(*rk)
+    if fm is None and other is not None:           # Palace runs before 0.9.2 kept no profile: the other solver's
+        fm = _fast_cached(*_key(other[1].path))   # run is the same feed (Ivan 10/12)
     mm_name = f"{feedlab.DISPLAY_NAME} (mode matching)"
     if fm:
         fig.add_trace(go.Scatter(x=fm["freq_ghz"], y=fm["s11_db"], name=mm_name,
