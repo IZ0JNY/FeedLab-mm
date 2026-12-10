@@ -343,11 +343,20 @@ jobs:
           else
             echo "go=true" >> "$GITHUB_OUTPUT"
           fi
+      # only the zipped artifacts: the direct .exe (archive: false, name mm-FeedLab-Setup-<v>.exe) cannot be
+      # extracted by download-artifact@v4 and made the v1.0 release fail twice (10/12/2026); the same .exe is
+      # already inside mm-FeedLab-Windows-<v>
       - uses: actions/download-artifact@v4
         if: steps.gate.outputs.go == 'true'
         with:
           path: dist
-          pattern: mm-FeedLab-*
+          pattern: mm-FeedLab-Windows-*
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        if: steps.gate.outputs.go == 'true'
+        with:
+          path: dist
+          pattern: mm-FeedLab-Linux-*
           merge-multiple: true
       - name: Publish (new version) or add what is missing (version already published)
         if: steps.gate.outputs.go == 'true'
