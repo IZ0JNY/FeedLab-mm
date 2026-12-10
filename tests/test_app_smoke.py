@@ -147,11 +147,13 @@ def test_dimension_edit_with_apply_button(isolated):
     at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
     at.run()
     _start(at, feed="iz0jny")
-    at.number_input(key="in_iz0jny_input_length").set_value(10.0).run()
+    # 20 mm: longer than the straight guide the drilled base needs (15.3 mm with the default «plate_screwed»
+    # scheme since 9/12; a shorter value is lengthened on purpose, with the note «guida d'ingresso allungata»)
+    at.number_input(key="in_iz0jny_input_length").set_value(20.0).run()
     next(b for b in at.button if b.label == "Applica modifiche").click().run()
     assert not at.exception, _errors(at)
-    assert at.session_state["overrides"]["iz0jny"]["input_length"] == 10.0
-    assert at.number_input(key="in_iz0jny_input_length").value == 10.0
+    assert at.session_state["overrides"]["iz0jny"]["input_length"] == 20.0
+    assert at.number_input(key="in_iz0jny_input_length").value == 20.0
 
 
 def test_square_flange_feed_counterbore_in_plate_tab(isolated):
@@ -161,9 +163,10 @@ def test_square_flange_feed_counterbore_in_plate_tab(isolated):
     at.run()
     _start(at)
     next(r for r in at.radio if r.label == "Base del feed").set_value("square").run()
-    sch = next(r for r in at.radio if r.key == "mount_scheme_square")
     for scheme in ("feed_side", "guide_side", "plate_screwed"):
-        sch.set_value(scheme).run()
+        # the radio of the latest run: an element kept from an older run carries that run's widgets, whose state
+        # is gone after a scheme change (since 9/12 the square base opens on «plate_screwed»)
+        at.radio(key="mount_scheme_square").set_value(scheme).run()
         assert not at.exception, _errors(at)
         assert not [e.value for e in at.error]
         assert at.session_state["mount_cfg"]["wg"] == "WR-42"

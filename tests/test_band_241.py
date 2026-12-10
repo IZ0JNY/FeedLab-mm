@@ -24,7 +24,9 @@ def test_band_and_guides():
 
 def test_band_selectable_in_app():
     src = (Path(__file__).resolve().parent.parent / "feedlab" / "app.py").read_text(encoding="utf-8")
-    assert "if v <= 140" not in src and "10–241 GHz" in src
+    assert "if v <= 140" not in src and "feedlab.BAND_TEXT" in src     # the band text now lives in feedlab/__init__.py
+    import feedlab
+    assert feedlab.BAND_TEXT.endswith("241 GHz")
 
 
 def test_tolerance_241():

@@ -278,6 +278,8 @@ def current_geometry():
     dish = S.dish or wizard.dish_from_prime(600, 0.6)
     kind = S.feed_kind
     ov = dict(S.overrides.get(kind, {}))
+    _rf = S.get("plate_rf")
+    geometry.GUIDE_DIAMS["plate"] = float(_rf[1]) if _rf else None   # screws placed like the plate's (flanges.mount)
     if kind in geometry.RECT_KINDS:
         return geometry.build_rect_kind(kind, S.f_ghz, _fd_design(), S.get("wr_wg") or wizard._wg_for(S.f_ghz),
                                         wall=S.wall, **ov)
@@ -302,6 +304,8 @@ def _plate_rf_now(geo, wg):
     rf = ("H" if S.get("plate_w_pol") == "Orizzontale" else "V", float(S["plate_w_dcirc"]),
           float(S["plate_w_rr"]), bool(S.get("plate_w_opt", True)))
     S["plate_rf"] = rf
+    # feed and plate place the plate → feed screws around the larger of the two guides (flanges.mount)
+    geometry.GUIDE_DIAMS.update({"feed": dc0, "plate": rf[1]})
     _plate_joint_find(geo, wg, rf)
     return rf
 
@@ -4132,7 +4136,7 @@ with tabs[10]:
                 _diag.log_exc("opening a project file")
                 S["proj_msg"] = ("err", str(e))
         st.button("📂 Apri progetto", key="proj_open", disabled=up is None, on_click=_open_cb)
-        _pm = S.pop("proj_msg", None)
+        _pm = S.get("proj_msg")   # cleared at the end of the run: kept over the extra run of the drilling
         if _pm and _pm[0] == "ok":
             st.success("Progetto aperto.")
         elif _pm and _pm[0] == "retired":
@@ -4170,7 +4174,7 @@ with tabs[10]:
                     _diag.log_exc("opening a project file from the output folder")
                     S["proj_msg_mine"] = ("err", str(e))
             st.button("📂 Apri in mm-FeedLab", key="proj_open_recent", on_click=_open_recent_cb)
-            _pm = S.pop("proj_msg_mine", None)
+            _pm = S.get("proj_msg_mine")   # cleared at the end of the run: kept over the extra run of the drilling
             if _pm and _pm[0] == "ok":
                 st.success("Progetto aperto.")
             elif _pm and _pm[0] == "retired":
@@ -4210,7 +4214,7 @@ with tabs[10]:
                     _diag.log_exc("opening a public project")
                     S["proj_msg_pub"] = ("err", str(e))
             st.button("📂 Apri in mm-FeedLab", key="pub_open", on_click=_pub_open_cb, type="primary")
-            _pm = S.pop("proj_msg_pub", None)
+            _pm = S.get("proj_msg_pub")   # cleared at the end of the run: kept over the extra run of the drilling
             if _pm and _pm[0] == "ok":
                 st.success("Progetto aperto.")
             elif _pm and _pm[0] == "retired":
@@ -4316,3 +4320,6 @@ if S.pop("_mount_changed", False) and not S.get("_mount_rerun"):
     S["_mount_rerun"] = True
     st.rerun()
 S["_mount_rerun"] = False
+# «Progetto aperto.» survives the extra run above (it was popped in the first pass and never seen, check 0.9.7)
+for _k in ("proj_msg", "proj_msg_mine", "proj_msg_pub"):
+    S.pop(_k, None)
