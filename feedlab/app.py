@@ -1218,6 +1218,8 @@ with st.sidebar:
     _bn = next((_band_name(k) for k, v in HAM_BANDS_GHZ.items() if S.f_ghz and abs(v - S.f_ghz) < 1e-6), None)
     if _bn:                          # the rounded ham band name, not the exact λ (Ivan 2026-12-05)
         st.metric("Banda", _bn)
+    if S.f_ghz:                      # then the exact λ in mm, as in cm-FeedLab 1.0 (Ivan 10/12)
+        st.metric("λ esatta", f"{299.792458 / S.f_ghz:.2f} mm")
     if S.dish:
         d = S.dish
         st.markdown(f"**Parabola:** {'offset' if d.kind == 'offset' else 'prime focus'} · D {d.D_mm:.0f} mm · "
