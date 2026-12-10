@@ -36,10 +36,20 @@ except ImportError:                           # source checkout: the core/ submo
     import feedlab_core as _core
 
 _MAN = _Path(__file__).resolve().parent.parent / "docs" / "manual"
+# in the PRO the openEMS tab is «🖥️ Simulazione full-wave» (openEMS and Palace): the texts that point to the old
+# «Full-wave openEMS» tab follow it (Ivan 10/12/2026: no leftovers of mm-FeedLab)
+_FW_TAB = (("scheda 🖥️ Full-wave openEMS", "scheda 🖥️ Simulazione full-wave"),
+           ("scheda **Full-wave openEMS**", "scheda **Simulazione full-wave**"),
+           ("scheda Full-wave openEMS", "scheda Simulazione full-wave"),
+           ("🖥️ Full-wave openEMS tab", "🖥️ Full-wave simulation tab"),
+           ("**Full-wave openEMS** tab", "**Full-wave simulation** tab"),
+           ("Full-wave openEMS tab", "Full-wave simulation tab"),
+           ("tab Full-wave openEMS", "tab Full-wave simulation"),
+           ("Full-wave openEMS", "Full-wave"))
 _MB = "FeedLab_PRO" if EDITION and (_MAN / "FeedLab_PRO_User_Manual_EN.pdf").exists() else NAME   # PRO manual when there
 _core.product.configure(name=DISPLAY_NAME, version=__version__, dirname=DIRNAME, repo=REPO, edition=EDITION,
                         f_min_ghz=F_MIN_GHZ, f_max_ghz=F_MAX_GHZ, low_bands_last_ghz=20.0 if EDITION else 0.0,
-                        rename=((f"{NAME} {EDITION}", DISPLAY_NAME), (NAME, DISPLAY_NAME)) if EDITION else (),
+                        rename=((f"{NAME} {EDITION}", DISPLAY_NAME), (NAME, DISPLAY_NAME)) + _FW_TAB if EDITION else (),
                         manuals={"it": f"{_MB}_Manuale_IT.pdf", "en": f"{_MB}_User_Manual_EN.pdf"})
 if EDITION:                                   # first start of a PRO with its own folders: bring the old ones over
     try:

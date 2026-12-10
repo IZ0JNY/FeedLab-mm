@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import sys
 import time
 import zipfile
@@ -499,8 +500,26 @@ def _new_section(S, geo, dish):
         plan = [(" · ".join(x for x in (ul, lab) if x), g, cf) for lab, g, cf in plan]
     if not plan:
         return
+    where, srv = "pc", None
+    if feedlab.EDITION:                            # PC or server, here (Ivan 10/12/2026: «dove lo metto il server?»)
+        from feedlab_core import app_servers
+        where, srv = app_servers.where_line("openems")
     est = [openems_sim.mesh_estimate(g, cf) for _, g, cf in plan]
     k_time, n_cal = openems_local.time_calibration()
+    on_srv = ""
+    if where == "remote" and srv:                  # the estimate for that server: its own runs, else by its cores
+        from feedlab_core import servers as _servers
+        sname = _servers.name(srv).split(" · ")[0]
+        mine = [j for j in openems_local.list_jobs() if j.get("where") == "remote"
+                and (j.get("server") or "").split(" · ")[0] == sname and (j.get("solver") or "openems") == "openems"]
+        k_srv, n_srv = openems_local.time_calibration(mine)
+        if n_srv:
+            k_time, n_cal = k_srv, n_srv
+        else:
+            cores = _servers.latest(srv, wait=0).get("cores") or 0
+            if cores:
+                k_time *= min(4.0, max(0.25, (os.cpu_count() or 4) / float(cores)))
+        on_srv = sname
     n_runs = openems_local.PLATE_OPT_RUNS if mode == "Piastrina ottimizzata con il feed" else 1
     for e in est:
         e["time_min"] *= k_time * n_runs         # plate + feed: the whole stack ~7 times
@@ -508,7 +527,8 @@ def _new_section(S, geo, dish):
              "Durata stimata": _fmt_time(e["time_min"] * 60)} for (lab, _, _), e in zip(plan, est)]
     st.dataframe(rows, hide_index=True, width="stretch")
     tot = sum(e["time_min"] for e in est) * 60
-    calib = (i18n.tr("stima calibrata su {n} simulazioni già fatte su questo PC (×{k:.2f}), sempre indicativa").format(
+    calib = (i18n.tr("stima per {s}, indicativa").format(s=on_srv) if on_srv else
+             i18n.tr("stima calibrata su {n} simulazioni già fatte su questo PC (×{k:.2f}), sempre indicativa").format(
              n=n_cal, k=k_time) if n_cal else
              i18n.tr("su un PC desktop tipico (stima indicativa: dipende da CPU e memoria; si calibra da sola dopo le prime simulazioni)"))
     st.caption(f"Totale stimato ≈ {_fmt_time(tot)}, {calib}. "
@@ -527,12 +547,15 @@ def _new_section(S, geo, dish):
     old_oems = bool(env["py"]) and not env["py"].get("circ_port", True)
     if old_oems:
         st.error(OLD_OPENEMS)
-    remote = _on_server()
+    remote = where == "remote" and _on_server()
     can_run = remote or (bool(env["py"]) and not old_oems)
-    if remote:                                     # FeedLab PRO 0.9: which server it goes to
-        from feedlab_core import app_servers
-        app_servers.target_line("openems")
-    if c[0].button("▶️ Avvia in background", type="primary", disabled=not can_run, key="oems_go"):
+    if remote:                                     # the buttons say where the work goes (Ivan 10/12/2026)
+        from feedlab_core import servers as _servers
+        on = (i18n.tr("su {s}").format(s=_servers.name(srv).split(" · ")[0]) if srv and _servers.chosen("openems")
+              else i18n.tr("sul primo server libero"))
+    else:
+        on = i18n.tr("sul PC")
+    if c[0].button(i18n.tr("▶️ Avvia {on}").format(on=on), type="primary", disabled=not can_run, key="oems_go"):
         jobs = [openems_local.create_job(g, cf, label=lab, study=study, project=project, plate_opt=popt)
                 for lab, g, cf in plan]
         with st.spinner(i18n.tr("Mando le simulazioni al server...") if remote else "…"):
@@ -541,8 +564,8 @@ def _new_section(S, geo, dish):
                    .format(n=len(jobs)) if remote else f"Avviate {len(jobs)} simulazioni. Seguile in **Simulazioni**.")
     if not can_run and not old_oems:
         c[0].caption("Prima installa openEMS (sezione ①).")
-    if c[1].button("➕ Aggiungi alla coda", key="oems_qadd",
-                   help="La variante non parte subito: va nella coda di ③ Simulazioni insieme alle altre che "
+    if c[1].button(i18n.tr("➕ Metti in lista, la avvii dopo"), key="oems_qadd",
+                   help="La variante non parte subito: va nella lista di ③ Simulazioni insieme alle altre che "
                         "aggiungi (cambia feed, quote o impostazioni e aggiungi ancora). Poi avvii la coda, subito o "
                         "a un'ora scelta (es. di notte): le varianti girano una dopo l'altra e alla fine i risultati "
                         "si confrontano in ④ Risultati."):
@@ -551,8 +574,8 @@ def _new_section(S, geo, dish):
                                          study=study, project=project, plate_opt=popt)
                 for i, (lab, g, cf) in enumerate(plan)]
         n = openems_local.queue_add(jobs)
-        st.success(i18n.tr("Aggiunte {k} varianti alla coda (in tutto {n}). Avviala da **③ Simulazioni**.").format(
-            k=len(jobs), n=n))
+        st.success(i18n.tr("Aggiunte {k} varianti alla lista (in tutto {n}). Le avvii da **③ Simulazioni**: partiranno "
+                           "{on}.").format(k=len(jobs), n=n, on=on))
     if c[2].button("📦 Solo script (per un altro PC)", key="oems_scripts"):
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
@@ -641,21 +664,32 @@ def _queue_section(S):
                    e=time.strftime("%H:%M", time.localtime(start + tot))))
         if busy:
             st.caption("Ci sono simulazioni in corso: la coda parte quando finiscono.")
-        remote = _on_server()
+        qwhere, qsrv = "pc", None
+        if feedlab.EDITION:                        # where the list goes, said here too (Ivan 10/12/2026)
+            from feedlab_core import app_servers
+            qwhere, qsrv = app_servers.where_line("openems", key="oems_where_pick_q")
+        remote = qwhere == "remote" and _on_server()
         if remote:
-            st.caption(i18n.tr("openEMS calcola sui server: ogni simulazione della coda va al primo server libero e "
-                               "parte appena può, anche con il PC spento. I risultati arrivano quando riapri FeedLab PRO."))
-        if c[2].button("▶️ Avvia la coda", type="primary", disabled=not (env["py"] or remote), key="oems_q_go"):
+            from feedlab_core import servers as _servers
+            qon = (i18n.tr("su {s}").format(s=_servers.name(qsrv).split(" · ")[0]) if qsrv and
+                   _servers.chosen("openems") else i18n.tr("sul primo server libero"))
+            st.caption(i18n.tr("Sui server la lista parte appena può, anche con il PC spento. I risultati arrivano "
+                               "quando riapri FeedLab PRO."))
+        else:
+            qon = i18n.tr("sul PC")
+        if c[2].button(i18n.tr("▶️ Avvia la lista {on}").format(on=qon), type="primary",
+                       disabled=not (env["py"] or remote), key="oems_q_go"):
             with st.spinner(i18n.tr("Mando le simulazioni al server...") if remote else "…"):
                 openems_local.queue_start(_py(env), env["inst"], start_at=None if remote else at)
             st.rerun()
         if not (env["py"] or remote):
             c[2].caption("Prima installa openEMS (sezione ①).")
-        if st.button("🗑️ Svuota la coda", key="oems_q_clear"):
+        if st.button("🗑️ Svuota la lista", key="oems_q_clear"):
             openems_local.queue_clear()
             st.rerun()
         st.divider()
-    for q in [q for q in openems_local.queues(10) if q.get("name") == "coda"][:3]:
+    # only queues still going (Ivan 10/12/2026: an old «Coda del 09/12 · 1/1 completate» above today's runs confused)
+    for q in [q for q in openems_local.queues(10) if q.get("name") == "coda" and q["active"]][:3]:
         n, cnt = len(q["jobs"]), q["count"]
         when = time.strftime("%d/%m %H:%M", time.localtime(q.get("start_at") or q.get("created") or 0))
         c = st.columns([6, 3, 3], vertical_alignment="center")
@@ -734,9 +768,15 @@ def _job_when(j, stt: str) -> str:
     return ""
 
 
+JOB_FILTERS = {"all": "Tutte", "done": "Finite", "running": "In corso", "failed": "Fallite"}   # Ivan 10/12/2026
+FAILED = ("error", "interrotto", "stopped")
+
+
 def _jobs_list(jobs):
     """③ Simulazioni, one row per job, same size everywhere (Ivan 9/12/2026: «meno info ma più chiare»): feed and
-    frequency, solver in its colour, PC or Server N, state, one line of times; a thin bar only while it runs."""
+    frequency, solver in its colour, PC or Server N, state, one line of times; a thin bar only while it runs.
+    Ivan 10/12/2026: grouped by day (a title with the date, then that day's list; yesterday first, then today),
+    a filter on top (finished / running / failed) and a button that takes the failed ones away."""
     if not jobs:
         st.info("Nessuna simulazione. Avviane una da **Nuova analisi**.")
         return
@@ -744,7 +784,60 @@ def _jobs_list(jobs):
     states = {"running": ("🔵", i18n.tr("In corso")), "queued": ("⏳", i18n.tr("In coda")),
               "done": ("✅", i18n.tr("Finita")), "error": ("❌", i18n.tr("Errore")),
               "stopped": ("⏹️", i18n.tr("Fermata")), "interrotto": ("⚠️", i18n.tr("Interrotta"))}
-    for j in jobs[:30]:
+    def _srv(j):
+        return (j.get("server") or "Server").split(" · ")[0] if j.get("where") == "remote" else "PC"
+
+    def _day(j):
+        return time.strftime("%d/%m/%Y", time.localtime(j["created"]))
+    with st.container(border=True):                # the filters, on top (Ivan 10/12/2026)
+        c = st.columns([3.2, 2.2, 2.6, 3], vertical_alignment="top")
+        flt = c[0].segmented_control("Stato", list(JOB_FILTERS), default="all", key="oems_jf_state",
+                                     format_func=lambda k: i18n.tr(JOB_FILTERS[k])) or "all"
+        sols = ["all", "palace", "openems"]
+        fsol = c[1].segmented_control("Solutore", sols, default="all", key="oems_jf_solver",
+                                      format_func=lambda k: {"all": i18n.tr("Tutti"), "palace": "Palace",
+                                                             "openems": "openEMS"}[k]) or "all"
+        srvs = ["all"] + sorted({_srv(j) for j in jobs}, key=lambda s: (s != "PC", s))
+        fsrv = c[2].segmented_control("Dove", srvs, default="all", key="oems_jf_where",
+                                      format_func=lambda k: i18n.tr("Tutti") if k == "all" else k) or "all"
+        dlist = sorted({time.strftime("%Y-%m-%d", time.localtime(j["created"])) for j in jobs}, reverse=True)
+        dnames = {d: time.strftime("%d/%m/%Y", time.strptime(d, "%Y-%m-%d")) for d in dlist}
+        fday = c[3].selectbox("Giorno", ["all"] + [dnames[d] for d in dlist], key="oems_jf_day",
+                              format_func=lambda k: i18n.tr("Tutti i giorni") if k == "all" else k)
+    failed = [j for j in jobs if _job_state(j) in FAILED]
+    if failed and st.button(i18n.tr("🧹 Togli le fallite ({n})").format(n=len(failed)), key="oems_jobs_clear"):
+        _st.session_state["oems_jobs_clear_ask"] = True
+    if _st.session_state.get("oems_jobs_clear_ask") and failed:
+        st.warning(i18n.tr("Cancello {n} simulazioni fallite, con le loro cartelle?").format(n=len(failed)))
+        cc = st.columns([1, 1, 4])
+        if cc[0].button("Sì, cancella", key="oems_jobs_clear_y", type="primary"):
+            for j in failed:
+                openems_local.delete_job(j["dir"])
+            _st.session_state["oems_jobs_clear_ask"] = False
+            st.rerun()
+        if cc[1].button("Annulla", key="oems_jobs_clear_n"):
+            _st.session_state["oems_jobs_clear_ask"] = False
+            st.rerun()
+    pick = {"all": lambda s: True, "done": lambda s: s == "done", "running": lambda s: s in ("running", "queued"),
+            "failed": lambda s: s in FAILED}[flt]
+    shown = [j for j in jobs[:200] if pick(_job_state(j)) and fsol in ("all", j.get("solver") or "openems")
+             and fsrv in ("all", _srv(j)) and fday in ("all", _day(j))]
+    if not shown:
+        st.caption(i18n.tr("Nessuna simulazione con questo filtro."))
+    days: dict = {}
+    for j in shown:
+        days.setdefault(time.strftime("%Y-%m-%d", time.localtime(j["created"])), []).append(j)
+    for day in sorted(days):                       # yesterday, then today (Ivan 10/12/2026)
+        _st.markdown("<div style='font-size:1.1rem;font-weight:700;margin:14px 0 2px;border-bottom:1px solid "
+                     "rgba(128,128,128,.35)'>📅 %s</div>" % time.strftime("%d/%m/%Y", time.strptime(day, "%Y-%m-%d")),
+                     unsafe_allow_html=True)
+        for j in sorted(days[day], key=lambda x: x["created"]):
+            _job_row(j, states)
+    st.caption(i18n.tr("Cartella: {p}").format(p=openems_local.work_dir()))
+
+
+def _job_row(j, states):
+    if True:
         stt = _job_state(j)
         c = st.columns([4, 2.2, 1.6, 3.4, 0.7], vertical_alignment="center")
         name = j["label"] if j["label"] and j["label"] not in (j["kind"], geometry.feed_name(j["kind"]),
@@ -756,7 +849,7 @@ def _jobs_list(jobs):
                       + (f" · {name}" if name else "") + "</div>", unsafe_allow_html=True)
         sol = j.get("solver") or "openems"
         col = {"palace": "#ff7f0e"}.get(sol, "#1f77b4")
-        where = ("🗄️ " + (j.get("server") or i18n.tr("Server")).split(" · ")[0]) if j.get("where") == "remote" \
+        where = ("🗄️\u00a0" + (j.get("server") or "Server").split(" · ")[0]) if j.get("where") == "remote" \
             else "💻 " + i18n.tr("PC")
         c[1].markdown(f"<div style='{_ROW_CSS}'><b style='color:{col}'>{'Palace' if sol == 'palace' else 'openEMS'}"
                       f"</b> · {where}</div>", unsafe_allow_html=True)
@@ -783,8 +876,8 @@ def _jobs_list(jobs):
                 openems_local.open_folder(j["dir"])
             if stt not in ("running", "queued") and st.button("🗑️ Elimina", key="del" + j["name"]):
                 openems_local.delete_job(j["dir"])
+                st.rerun()
             st.code(j["log_tail"][-1500:] or i18n.tr("(nessun log)"))
-    st.caption(i18n.tr("Cartella: {p}").format(p=openems_local.work_dir()))
 
 
 # ================================================================== 4. results
@@ -909,9 +1002,9 @@ def _results_section(S, geo, dish, polar_fig):
     fsel = st.select_slider("Frequenza del lobo", freqs, value=min(freqs, key=lambda x: abs(x - r.f0)),
                             format_func=lambda x: f"{x:g} GHz", key="oems_fsel")
     ff = r.ff_at(fsel)
-    c = st.columns(2)
+    c = [st.container(), st.container()]          # one chart per row, full width (Ivan 10/12/2026)
     pp = ff.pattern()
-    c[0].plotly_chart(polar_fig(pp, f"Lobo co-polare {fsel:g} GHz"), width="stretch")
+    c[0].plotly_chart(polar_fig(pp, f"Lobo co-polare {fsel:g} GHz").update_layout(height=600), width="stretch")
     fig = go.Figure()
     ref = max(np.abs(pp.E).max(), np.abs(pp.H).max())
     for ph, col in ((0, "#d62728"), (45, "#2ca02c"), (90, "#1f77b4")):
@@ -919,18 +1012,18 @@ def _results_section(S, geo, dish, polar_fig):
         fig.add_trace(go.Scatter(x=ff.theta, y=20 * np.log10(np.abs(co) / ref + 1e-12), name=f"co φ={ph}°", line=dict(color=col)))
         fig.add_trace(go.Scatter(x=ff.theta, y=20 * np.log10(np.abs(cr) / ref + 1e-12), name=f"cross φ={ph}°",
                                  line=dict(color=col, dash="dot")))
-    fig.update_layout(title="Co/cross-polare (Ludwig-3)", xaxis_title="θ °", yaxis_title="dB", yaxis_range=[-50, 1], height=460)
+    fig.update_layout(title="Co/cross-polare (Ludwig-3)", xaxis_title="θ °", yaxis_title="dB", yaxis_range=[-50, 1], height=520)
     c[1].plotly_chart(fig, width="stretch")
     with c[1].popover("❓ Cos'è il Ludwig-3?"):       # Ivan, 2026-12-09: «mi aspetto che mi spieghi cosa è un Ludwig-3»
         st.markdown(LUDWIG3_HELP)
     dp = _dish_cached(*rk, float(fsel), st_)
     ps = pp.shifted(dp["phase_center"]["d_lambda"])
-    c = st.columns(2)
+    c = [st.container(), st.container()]
     fig = go.Figure()
     for v, nm, col in ((ps.E, "piano E", "#d62728"), (ps.H, "piano H", "#1f77b4")):
         fig.add_trace(go.Scatter(x=ps.theta_deg, y=np.degrees(np.angle(v * np.conj(v[0]))), name=nm, line=dict(color=col)))
     fig.update_layout(title=f"Fase riferita al centro di fase ({dp['phase_center']['d_mm']:+.2f} mm)", xaxis_title="θ °",
-                      yaxis_title="°", xaxis_range=[0, 120], height=340)
+                      yaxis_title="°", xaxis_range=[0, 120], height=460)
     c[0].plotly_chart(fig, width="stretch")
     cv = dp["curve"]
     fig = go.Figure()
@@ -938,7 +1031,7 @@ def _results_section(S, geo, dish, polar_fig):
         fig.add_trace(go.Scatter(x=cv["fD"], y=100 * np.array(cv[k]), name=nm, line=dict(width=3 if k == "total" else 1.5)))
     fig.add_vline(x=spec.fD, line_dash="dash", line_color="gray")
     fig.update_layout(title=f"Efficienza vs f/D (ottimo {dp['best_fD']:.2f})", xaxis_title="f/D", yaxis_title="%",
-                      yaxis_range=[40, 101], height=340)
+                      yaxis_range=[40, 101], height=460)
     c[1].plotly_chart(fig, width="stretch")
     rows = [{"GHz": x["f_ghz"], "−10 dB E °": round(x["bw10_E"], 1), "−10 dB H °": round(x["bw10_H"], 1),
              "X-pol dB": round(x["xpol_peak_db"], 1), "F/B dB": round(x["fb_db"], 1), "D dBi": round(x["D_bor_dbi"], 2),

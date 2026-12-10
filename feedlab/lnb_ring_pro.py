@@ -26,7 +26,7 @@ H_MAX_SUGGEST = 30.0       # mm: an LNB holder collar is about 20–30 mm wide a
 COLLARS = (40.0, 23.0)
 
 
-def seats(geo, lam: float = 0.0) -> list[L.Neck]:
+def seats(geo, lam: float = 0.0, with_neck: bool = False) -> list[L.Neck]:
     """Cylindrical stretches of the feed's outside (constant outer radius), back to front, with their free parts
     (away from the connectors and at least one wavelength behind the mouth). The base plate at z = 0 is left out."""
     zap = float(geo.z_aperture)
@@ -50,7 +50,12 @@ def seats(geo, lam: float = 0.0) -> list[L.Neck]:
         out = out[1:]
     # the steps of a tapered outside (Pickett-Potter) are no seats: stretches under 3 mm only when nothing else is
     longer = [s for s in out if free_len(s) >= 3.0]
-    return longer or out
+    res = longer or out
+    # with_neck: the thin stretch at the back stays in the list even when it is too short, so that the choice
+    # «Sul collo / Sul corpo del feed» is always in sight with the reason next to it (Ivan 10/12/2026)
+    if with_neck and out and out[0] not in res and len(out) > 1 and out[0].d < min(x.d for x in out[1:]):
+        res = [out[0]] + res
+    return res
 
 
 def free_len(nk: L.Neck) -> float:
@@ -173,6 +178,10 @@ TEXTS = {
     "seat_opt": {"it": "Ø {d:.2f} mm, z = {z0:.0f}–{z1:.0f} mm (libero {L:.0f} mm)",
                  "en": "Ø {d:.2f} mm, z = {z0:.0f}–{z1:.0f} mm ({L:.0f} mm free)"},
     "seat_best": {"it": " ✓ consigliato", "en": " ✓ suggested"},
+    "no_neck": {"it": "questo feed non ha un collo cilindrico", "en": "this feed has no cylindrical neck"},
+    "too_short": {"it": "troppo corto: {L:.1f} mm, ne servono {m:.0f}", "en": "too short: {L:.1f} mm, {m:.0f} needed"},
+    "seat_no": {"it": "Qui l'anello non si può montare ({why}). Scegli il tratto ✓ consigliato.",
+                "en": "The ring cannot go here ({why}). Pick the ✓ suggested stretch."},
     "on_neck": {"it": "Sul collo", "en": "On the neck"},
     "on_body": {"it": "Sul corpo del feed", "en": "On the feed body"},
     "no_seat": {"it": "Questo feed non ha un tratto cilindrico dove stringere l'anello.",
@@ -250,20 +259,33 @@ def render(st, geo, f_ghz: float, feed_mesh, workdir: str | Path, file_base: str
     if not L.is_round(geo):
         st.info(L.text("not_round", lang))
         return None
-    ss = seats(geo, lam=299.792458 / float(f_ghz) if f_ghz else 0.0)
+    ss = seats(geo, lam=299.792458 / float(f_ghz) if f_ghz else 0.0, with_neck=True)
     if not ss:
         st.info(text("no_seat", lang))
         return None
     b = best_seat(ss)
-    labels = [seat_name(ss, i, lang) + " · " + text("seat_opt", lang, d=s.d, z0=s.z0, z1=s.z1, L=free_len(s))
-              + (text("seat_best", lang) if i == b else "") for i, s in enumerate(ss)]
+
+    def bad(k):                           # why this seat cannot take the ring ("" = it can)
+        if k < 0:
+            return text("no_neck", lang)
+        if k != b and free_len(ss[k]) < MIN_SEAT:
+            return text("too_short", lang, L=free_len(ss[k]), m=MIN_SEAT)
+        return ""
+
+    labels = {k: seat_name(ss, k, lang) + " · " + text("seat_opt", lang, d=s.d, z0=s.z0, z1=s.z1, L=free_len(s))
+              + (text("seat_best", lang) if k == b else "") + (" · ✗ " + bad(k) if bad(k) else "")
+              for k, s in enumerate(ss)}
+    keys = list(range(len(ss)))
+    if not (len(ss) > 1 and ss[0].d < min(x.d for x in ss[1:])):     # no neck: the choice is still in sight
+        labels[-1] = text("on_neck", lang) + " · ✗ " + bad(-1)
+        keys = [-1] + keys
     sig_geo = "_".join(f"{s.d:.2f}" for s in ss)
-    if len(ss) > 1:                       # Ivan 9/12: the choice neck / feed body must be in plain sight
-        i = st.radio(text("seat", lang), range(len(ss)), index=b, format_func=lambda k: labels[k],
-                     key=f"{key}_seat_{sig_geo}", help=text("seat_help", lang))
-    else:
-        i = 0
-        st.markdown(f"**{text('seat', lang)}:** {labels[0]}")
+    # Ivan 9-10/12: the choice neck / feed body always in plain sight; a seat that cannot take the ring says why
+    i = st.radio(text("seat", lang), keys, index=keys.index(b), format_func=lambda k: labels[k],
+                 key=f"{key}_seat_{sig_geo}", help=text("seat_help", lang))
+    if bad(i):
+        st.warning(text("seat_no", lang, why=bad(i)))
+        return None
     nk = ss[i]
     if free_len(nk) < MIN_SEAT:
         st.warning(text("short_seat", lang, L=free_len(nk)))
