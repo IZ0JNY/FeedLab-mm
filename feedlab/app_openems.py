@@ -790,7 +790,7 @@ def _jobs_list(jobs):
     def _day(j):
         return time.strftime("%d/%m/%Y", time.localtime(j["created"]))
     with st.container(border=True):                # the filters, on top (Ivan 10/12/2026)
-        c = st.columns([3.2, 2.2, 2.6, 3], vertical_alignment="top")
+        c = st.columns([3.2, 2.2, 3.1, 2.5], vertical_alignment="top")
         flt = c[0].segmented_control("Stato", list(JOB_FILTERS), default="all", key="oems_jf_state",
                                      format_func=lambda k: i18n.tr(JOB_FILTERS[k])) or "all"
         sols = ["all", "palace", "openems"]
@@ -827,11 +827,11 @@ def _jobs_list(jobs):
     days: dict = {}
     for j in shown:
         days.setdefault(time.strftime("%Y-%m-%d", time.localtime(j["created"])), []).append(j)
-    for day in sorted(days):                       # yesterday, then today (Ivan 10/12/2026)
+    for day in sorted(days, reverse=True):         # newest on top: today, then yesterday (Ivan 10/12/2026)
         _st.markdown("<div style='font-size:1.1rem;font-weight:700;margin:14px 0 2px;border-bottom:1px solid "
                      "rgba(128,128,128,.35)'>📅 %s</div>" % time.strftime("%d/%m/%Y", time.strptime(day, "%Y-%m-%d")),
                      unsafe_allow_html=True)
-        for j in sorted(days[day], key=lambda x: x["created"]):
+        for j in sorted(days[day], key=lambda x: x["created"], reverse=True):
             _job_row(j, states)
     st.caption(i18n.tr("Cartella: {p}").format(p=openems_local.work_dir()))
 
@@ -901,6 +901,27 @@ def _dish_inputs(S, dish, geo):
             ohm = materials.feed_ohmic_loss_db(geo.staircase(wavelength_mm(f) / 10), f, mat)
     blk = geo.blockage_diameter() if kind == "prime" else 0.0
     return deep_analysis.DishSpec(kind, D, fD, elev, nf, azen, rms, line + ohm, block_diam_mm=blk)
+
+
+def _chart(fig, title: str | None = None) -> None:
+    """A chart of ④ Risultati in its own box with the arrow, open (Ivan 10/12/2026: «le freccette che se non mi
+    interessa la minimizzo»), with only the curves of the sources ticked above it (openEMS, Palace, mode matching)."""
+    hide = [h for h in _RES_SOURCES if h not in (_st.session_state.get("res_src") or list(_RES_SOURCES))]
+    pref = [_RES_SOURCES[h] for h in hide]
+    if pref:
+        fig.data = tuple(t for t in fig.data if not any(str(t.name or "").startswith(x) for x in pref))
+    import re as _re
+    full = str(fig.layout.title.text or "")
+    head, _, rest = full.partition("<br>")
+    fig.update_layout(title_text=rest)            # the title is on the box: in the chart only its second line, if any
+    with st.expander(title or _re.sub(r"<[^>]+>", "", head), expanded=True):
+        if not fig.data:
+            st.caption(i18n.tr("Curve nascoste dalla scelta in alto."))
+        else:
+            st.plotly_chart(fig, width="stretch")
+
+
+_RES_SOURCES = {"openEMS": "openEMS", "Palace": "Palace", "FeedLab (mode matching)": f"{feedlab.DISPLAY_NAME} (mode matching)"}
 
 
 def _results_section(S, geo, dish, polar_fig):
@@ -981,16 +1002,20 @@ def _results_section(S, geo, dish, polar_fig):
         fig.add_trace(go.Scatter(x=other[1].freq_ghz, y=other[1].s11_db, name=SOLV[other[0]][0],
                                  line=dict(color=SOLV[other[0]][1])))
     fm = _fast_cached(*rk)
-    if fm is None and other is not None:           # Palace runs before 0.9.2 kept no profile: the other solver's
-        fm = _fast_cached(*_key(other[1].path))   # run is the same feed (Ivan 10/12)
+    # Palace runs before 0.9.2 kept no profile, and a Palace run at f0 alone has no band: the other solver's run is
+    # the same feed, over the band (Ivan 10/12: the mode matching S11 was missing next to a Palace run)
+    if other is not None and (fm is None or np.ptp(r.freq_ghz) < np.ptp(other[1].freq_ghz)):
+        fm = _fast_cached(*_key(other[1].path)) or fm
     mm_name = f"{feedlab.DISPLAY_NAME} (mode matching)"
     if fm:
         fig.add_trace(go.Scatter(x=fm["freq_ghz"], y=fm["s11_db"], name=mm_name,
                                  line=dict(dash="dash", color="#2ca02c")))
     for lvl in (-15, -20):
         fig.add_hline(y=lvl, line_dash="dot", line_color="gray")
-    fig.update_layout(title="S11", xaxis_title="GHz", yaxis_title="dB", height=320)
-    st.plotly_chart(fig, width="stretch")
+    fig.update_layout(title="S11", xaxis_title="GHz", yaxis_title="dB", height=560)
+    st.pills(i18n.tr("Curve da mostrare in tutti i grafici"), list(_RES_SOURCES), selection_mode="multi",
+             default=list(_RES_SOURCES), key="res_src")      # Ivan 10/12/2026: hide a source in every chart
+    _chart(fig)
     bw = lambda b: "—" if not b else f"{b['f_lo']:.3f}–{b['f_hi']:.3f} GHz ({b['pct']:.1f} %{'+' if b['beyond_sweep'] else ''})"  # noqa: E731
     st.caption(i18n.tr("Banda S11 < −15 dB: {b15} · < −20 dB: {b20} · minimo {m:.1f} dB a {f:.3f} GHz").format(
                b15=bw(s['bw15']), b20=bw(s['bw20']), m=s['s11_min_db'], f=s['f_min_ghz'])
@@ -1004,7 +1029,13 @@ def _results_section(S, geo, dish, polar_fig):
     ff = r.ff_at(fsel)
     c = [st.container(), st.container()]          # one chart per row, full width (Ivan 10/12/2026)
     pp = ff.pattern()
-    c[0].plotly_chart(polar_fig(pp, f"Lobo co-polare {fsel:g} GHz").update_layout(height=600), width="stretch")
+    sol = SOLV[me][0]                              # the solver in every legend (Ivan 10/12/2026)
+
+    def _tag(fig):
+        return fig.for_each_trace(lambda t: t.update(name=f"{sol} · {t.name}") if t.name and t.showlegend is not False
+                                  and not str(t.name).startswith(sol) else None)
+    with c[0]:
+        _chart(_tag(polar_fig(pp, f"Lobo co-polare {fsel:g} GHz").update_layout(height=680)))
     fig = go.Figure()
     ref = max(np.abs(pp.E).max(), np.abs(pp.H).max())
     for ph, col in ((0, "#d62728"), (45, "#2ca02c"), (90, "#1f77b4")):
@@ -1012,8 +1043,10 @@ def _results_section(S, geo, dish, polar_fig):
         fig.add_trace(go.Scatter(x=ff.theta, y=20 * np.log10(np.abs(co) / ref + 1e-12), name=f"co φ={ph}°", line=dict(color=col)))
         fig.add_trace(go.Scatter(x=ff.theta, y=20 * np.log10(np.abs(cr) / ref + 1e-12), name=f"cross φ={ph}°",
                                  line=dict(color=col, dash="dot")))
-    fig.update_layout(title="Co/cross-polare (Ludwig-3)", xaxis_title="θ °", yaxis_title="dB", yaxis_range=[-50, 1], height=520)
-    c[1].plotly_chart(fig, width="stretch")
+    fig.update_layout(title="Co/cross-polare (Ludwig-3)", xaxis_title="θ °", yaxis_title="dB", yaxis_range=[-70, 1],
+                      xaxis_range=[0, 180], height=560)                  # θ 0–180° (Ivan 10/12/2026)
+    with c[1]:
+        _chart(_tag(fig))
     with c[1].popover("❓ Cos'è il Ludwig-3?"):       # Ivan, 2026-12-09: «mi aspetto che mi spieghi cosa è un Ludwig-3»
         st.markdown(LUDWIG3_HELP)
     dp = _dish_cached(*rk, float(fsel), st_)
@@ -1023,16 +1056,18 @@ def _results_section(S, geo, dish, polar_fig):
     for v, nm, col in ((ps.E, "piano E", "#d62728"), (ps.H, "piano H", "#1f77b4")):
         fig.add_trace(go.Scatter(x=ps.theta_deg, y=np.degrees(np.angle(v * np.conj(v[0]))), name=nm, line=dict(color=col)))
     fig.update_layout(title=f"Fase riferita al centro di fase ({dp['phase_center']['d_mm']:+.2f} mm)", xaxis_title="θ °",
-                      yaxis_title="°", xaxis_range=[0, 120], height=460)
-    c[0].plotly_chart(fig, width="stretch")
+                      yaxis_title="°", xaxis_range=[0, 120], height=560)
+    with c[0]:
+        _chart(_tag(fig))
     cv = dp["curve"]
     fig = go.Figure()
     for k, nm in (("total", "totale"), ("spill", "spillover"), ("illum", "illuminazione"), ("phase", "fase"), ("pol", "polarizz.")):
         fig.add_trace(go.Scatter(x=cv["fD"], y=100 * np.array(cv[k]), name=nm, line=dict(width=3 if k == "total" else 1.5)))
     fig.add_vline(x=spec.fD, line_dash="dash", line_color="gray")
     fig.update_layout(title=f"Efficienza vs f/D (ottimo {dp['best_fD']:.2f})", xaxis_title="f/D", yaxis_title="%",
-                      yaxis_range=[40, 101], height=460)
-    c[1].plotly_chart(fig, width="stretch")
+                      yaxis_range=[40, 101], height=560)
+    with c[1]:
+        _chart(_tag(fig))
     rows = [{"GHz": x["f_ghz"], "−10 dB E °": round(x["bw10_E"], 1), "−10 dB H °": round(x["bw10_H"], 1),
              "X-pol dB": round(x["xpol_peak_db"], 1), "F/B dB": round(x["fb_db"], 1), "D dBi": round(x["D_bor_dbi"], 2),
              "C. fase mm": round(x["pc_mm"], 2), "η %": round(100 * x["eta_total"], 1), "taper dB": round(x["edge_taper_db"], 1),
@@ -1143,8 +1178,8 @@ def _pattern_compare(r, me, other, fm, mm_name, SOLV):
             fig.add_trace(go.Scatter(x=p["theta"], y=p[k], name=f"{mm_name} {plane}",
                                      line=dict(color="#2ca02c", dash=dash)))
     fig.update_layout(title=i18n.tr("Diagramma a confronto a {f:g} GHz (piani E e H)").format(f=round(f0, 4)),
-                      xaxis_title="θ °", yaxis_title="dB", xaxis_range=[0, 180], yaxis_range=[-40, 1], height=380)
-    st.plotly_chart(fig, width="stretch")
+                      xaxis_title="θ °", yaxis_title="dB", xaxis_range=[0, 180], yaxis_range=[-50, 1], height=560)
+    _chart(fig)
 
 
 def _compare_view(results, spec):
@@ -1171,8 +1206,8 @@ def _compare_view(results, spec):
     fig = go.Figure()
     for label, r in results:
         fig.add_trace(go.Scatter(x=r.freq_ghz, y=r.s11_db, name=short.get(label, label)))
-    fig.update_layout(title="S11 a confronto", xaxis_title="GHz", yaxis_title="dB", height=360)
-    st.plotly_chart(fig, width="stretch")
+    fig.update_layout(title="S11 a confronto", xaxis_title="GHz", yaxis_title="dB", height=560)
+    _chart(fig)
     best = max(rows, key=lambda r: r["g_over_t_db"])
     st.info(f"G/T migliore: **{short.get(best['label'], best['label'])}** ({best['g_over_t_db']:.2f} dB/K, "
             f"η {100 * best['eta']:.1f} %).")
@@ -1185,20 +1220,29 @@ def render(S, geo, polar_fig):
         from feedlab_core import app_palace
         app_palace.render_header("Simulazione full-wave")
         if app_palace.choose_solver(S, geo) == "palace":
-            t = st.tabs(["① Installazione Palace", "② Nuova analisi", "③ Simulazioni", "④ Risultati"])
+            # inside the solver only what sets up and starts a simulation; simulations and results once, below,
+            # for both solvers (Ivan 10/12/2026: «Results nella pagina principale invece che in openEMS e Palace»)
+            t = st.tabs(["① Installazione Palace", "② Nuova analisi"])
             with t[0]:
                 app_palace.render_install(S)
             with t[1]:
                 app_palace.render_new(S, geo)
-            with t[2]:
-                _jobs_section(S)
-            with t[3]:
-                _results_section(S, geo, dish, polar_fig)
+            _common_sections(S, geo, dish, polar_fig)
             return
     else:
         # why openEMS: the shared explanation of FeedLab-core, the same text in mm-FeedLab and FeedLab cm
         openems_why.render_header(st, "Deep analysis full-wave con openEMS (opzionale)")
     openems_why.render(st)
+    if feedlab.EDITION:
+        t = st.tabs(["① Installazione openEMS", "② Nuova analisi", "⑤ Space mapping"])
+        with t[0]:
+            _install_section(S)
+        with t[1]:
+            _new_section(S, geo, dish)
+        with t[2]:
+            _spacemap_section(S, geo, dish)
+        _common_sections(S, geo, dish, polar_fig)
+        return
     t = st.tabs(["① Installazione openEMS", "② Nuova analisi", "③ Simulazioni", "④ Risultati", "⑤ Space mapping"])
     with t[0]:
         _install_section(S)
@@ -1210,6 +1254,18 @@ def render(S, geo, polar_fig):
         _results_section(S, geo, dish, polar_fig)
     with t[4]:
         _spacemap_section(S, geo, dish)
+
+
+def _common_sections(S, geo, dish, polar_fig):
+    """FeedLab PRO: the simulations of both solvers and their results, once, under the solver's own tabs (Ivan
+    10/12/2026, approved on the preview)."""
+    st.divider()
+    st.subheader(i18n.tr("Simulazioni e risultati · openEMS e Palace"))
+    t = st.tabs(["③ Simulazioni", "④ Risultati"])          # the same numbers the texts point to
+    with t[0]:
+        _jobs_section(S)
+    with t[1]:
+        _results_section(S, geo, dish, polar_fig)
 
 # ================================================================== 5. space mapping
 def _cells_help(f0):
