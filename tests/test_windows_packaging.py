@@ -23,7 +23,9 @@ def test_shortcuts_share_the_app_id():
     assert shortcuts
     for l in shortcuts:
         app = desktop.APPS["feedlab"]
-        assert f'AppUserModelID: "{app["app_id"]}"' in l and app["ico"] in l
+        # the shortcut icon carries the version in its name (Windows icon cache, 1.0)
+        ico = app["ico"].replace(".ico", "-{#MyAppVersion}.ico")
+        assert f'AppUserModelID: "{app["app_id"]}"' in l and ico in l
 
 
 

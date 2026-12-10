@@ -19,7 +19,7 @@ PrivilegesRequiredOverridesAllowed=dialog
 OutputDir=..\dist
 OutputBaseFilename=mm-FeedLab-Setup-{#MyAppVersion}
 SetupIconFile=feedlab.ico
-UninstallDisplayIcon={app}\feedlab.ico
+UninstallDisplayIcon={app}\feedlab-{#MyAppVersion}.ico
 UninstallDisplayName=mm-FeedLab {#MyAppVersion}
 Compression=lzma2/ultra64
 SolidCompression=yes
@@ -61,6 +61,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Root: HKCU; Subkey: "Software\mm-FeedLab"; ValueType: string; ValueName: "Language"; ValueData: "{language}"; Flags: uninsdeletekey
 
 [InstallDelete]
+; shortcut icons of the previous versions (feedlab-<version>.ico)
+Type: files; Name: "{app}\feedlab-*.ico"
 Type: filesandordirs; Name: "{app}\app"
 ; clean upgrade: no packages left over from the previous version
 Type: filesandordirs; Name: "{app}\python"
@@ -72,11 +74,14 @@ Type: files; Name: "{app}\python\FeedLab.exe"
 
 [Files]
 Source: "..\build\FeedLab-mm\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; the shortcut icon under a name that changes with every version: Windows keeps the icon of a path in its cache,
+; so after an update the desktop shortcut still showed the old icon (Ivan, 9/12/2026)
+Source: "..\build\FeedLab-mm\feedlab.ico"; DestDir: "{app}"; DestName: "feedlab-{#MyAppVersion}.ico"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\mm-FeedLab"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m feedlab.desktop"; WorkingDir: "{app}\app"; IconFilename: "{app}\feedlab.ico"; AppUserModelID: "IZ0JNY.FeedLab-mm"; Comment: "{cm:AppComment}"
-Name: "{autoprograms}\mm-FeedLab ({cm:InBrowser})"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m feedlab.desktop --browser"; WorkingDir: "{app}\app"; IconFilename: "{app}\feedlab.ico"; AppUserModelID: "IZ0JNY.FeedLab-mm"
-Name: "{autodesktop}\mm-FeedLab"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m feedlab.desktop"; WorkingDir: "{app}\app"; IconFilename: "{app}\feedlab.ico"; AppUserModelID: "IZ0JNY.FeedLab-mm"; Tasks: desktopicon
+Name: "{autoprograms}\mm-FeedLab"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m feedlab.desktop"; WorkingDir: "{app}\app"; IconFilename: "{app}\feedlab-{#MyAppVersion}.ico"; AppUserModelID: "IZ0JNY.FeedLab-mm"; Comment: "{cm:AppComment}"
+Name: "{autoprograms}\mm-FeedLab ({cm:InBrowser})"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m feedlab.desktop --browser"; WorkingDir: "{app}\app"; IconFilename: "{app}\feedlab-{#MyAppVersion}.ico"; AppUserModelID: "IZ0JNY.FeedLab-mm"
+Name: "{autodesktop}\mm-FeedLab"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m feedlab.desktop"; WorkingDir: "{app}\app"; IconFilename: "{app}\feedlab-{#MyAppVersion}.ico"; AppUserModelID: "IZ0JNY.FeedLab-mm"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\python\pythonw.exe"; Parameters: "-m feedlab.desktop"; WorkingDir: "{app}\app"; Description: "{cm:LaunchProgram,mm-FeedLab}"; Flags: postinstall nowait skipifsilent

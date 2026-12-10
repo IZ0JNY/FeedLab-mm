@@ -795,26 +795,8 @@ def _page_js(flag: str, body: str):
                      "P.document.head.appendChild(s); })();</script>", height=0)
 
 
-def _wheel_js():
-    """3D views (all of them): the mouse wheel scrolls the page, Ctrl + wheel (⌘ + wheel on a Mac) zooms the view
-    (Ivan, 2026-12-03: scrolling the page over a 3D zoomed it into the part). The 🏠 button of the plotly toolbar
-    goes back to the whole part at 90 %. One listener on the page, before plotly sees the event."""
-    _page_js("__flWheel2", r"""  D.addEventListener('wheel', e => {
-    const gd = e.target && e.target.closest && e.target.closest('.js-plotly-plot');
-    const fl = gd && gd._fullLayout, ids = fl && fl._subplots && fl._subplots.gl3d;
-    if (!ids || !ids.length) return;
-    const zoom = e.ctrlKey || e.metaKey;
-    if (gd._context && gd._context._scrollZoom) gd._context._scrollZoom.gl3d = zoom;
-    for (const id of ids) { const sc = fl[id] && fl[id]._scene; if (sc && sc.camera) sc.camera.enableWheel = zoom; }
-    if (zoom) e.preventDefault();            // zoom the view, not the browser page
-    else e.stopImmediatePropagation();       // plotly never sees it: the page scrolls
-  }, {capture: true, passive: false});
-""")
-
-
 def _zoom_hint(where=st):
-    where.caption("Rotella: scorre la pagina · Ctrl + rotella (⌘ + rotella su Mac): zoom · trascina: ruota · "
-                  "🏠 nella barra del grafico: torna al pezzo intero")
+    where.caption(_view3d.HINT.get(i18n.get_lang(), _view3d.HINT["it"]))
 
 def _section_hover_js():
     """Links the dimension fields on the left with the axial section: the mouse over a field lights up its
@@ -1296,8 +1278,7 @@ button[data-baseweb="tab"][aria-selected="true"] {box-shadow:inset 0 -3px 0 curr
 [data-testid="stMain"] [data-testid="stExpander"] details {border:1.5px solid rgba(128,128,128,.75) !important}
 </style>""", unsafe_allow_html=True)
 
-with st.sidebar:
-    _wheel_js()
+_components.html(_view3d.zoom_html(i18n.get_lang()), height=0)   # 🔍+ / 🔍− in every 3D bar, hidden 3D views free WebGL
 
 tabs = st.tabs(["🧭 Procedura guidata", "📐 Progetto feed", "🎛️ Laboratorio", "📈 Simulazione & S11", "🌐 Lobo 3D",
                 "🧊 Modello 3D", "🔩 Montaggio", "🔲 Piastrina WR", "📄 Disegno & STEP",
@@ -2611,7 +2592,7 @@ with tabs[2], contextlib.suppress(_Skip):
 
 
 # ---------------------------------------------------------------- assembly: feed + matching plate → waveguide
-# plotly's own wheel zoom off (see _wheel_js: the wheel scrolls the page, Ctrl + wheel zooms)
+# plotly's own wheel zoom off (core view3d: the wheel scrolls the page, 🔍+ / 🔍− zoom)
 _NO_WHEEL = {"scrollZoom": False}
 
 
@@ -2715,7 +2696,7 @@ def _assembly_detail(plv, gfeed, system=None):
                "dei fori e viti sono disegnate col passo vero: in arancione (viti grigie) quelle che fissano feed e "
                "piastrina alla guida d'onda esterna, in magenta (viti viola) quelle che tengono la piastrina sul feed. "
                "Gli assi tratteggiati attraversano tutti i pezzi, così si vede subito se un foro non coincide. "
-               "Trascina per ruotare; Ctrl + rotella (⌘ + rotella su Mac) per ingrandire.")
+               "Trascina per ruotare; 🔍+ / 🔍− nella barra del grafico per ingrandire.")
     cuts = assembly3d.cut_angles(plv)
     # two rows: with five controls in one row the toggle labels were cut («Screws and …», «See-through p…»)
     c1, c4 = st.columns([1.9, 1.6], vertical_alignment="bottom")
@@ -2729,7 +2710,7 @@ def _assembly_detail(plv, gfeed, system=None):
     explode = c4.slider("Pezzi separati (esploso, mm)", 0.0, 20.0, 0.0, 1.0, key="asm_explode")
     below = st.radio("Punto di vista", [False, True], horizontal=True, key="asm_below",
                      format_func=lambda b: "Da sotto (lato guida: lamature della piastrina)" if b else "Dall'alto",
-                     help="la vista si può sempre ruotare col mouse (trascina) e ingrandire con Ctrl + rotella (⌘ + rotella su Mac)")
+                     help="la vista si può sempre ruotare col mouse (trascina) e ingrandire coi pulsanti 🔍+ / 🔍− della barra del grafico")
     try:
         # cut-away detail and, beside it, the same assembly whole (not cut, light mesh: smooth to rotate), same scale
         kw = dict(screws=screws, guide=guide, explode=explode, feed_color=materials.color(S.get("material", "")),
@@ -3639,7 +3620,7 @@ with tabs[7], contextlib.suppress(_Skip):
                     bv, bf = cad.mesh(_gb)                 # whole feed, base drilled like the plate
                     from feedlab_core import holes3d as _h3
                     # the whole feed, base down, like the mounting tab: smooth metal, edges, holes with their tooltip,
-                    # 90 % of the frame; wheel scrolls the page, Ctrl + wheel zooms (Ivan, 2026-12-04)
+                    # 90 % of the frame; wheel scrolls the page, 🔍+ / 🔍− zoom (Ivan, 9/12/2026)
                     st.plotly_chart(_mesh_fig(bv, bf, i18n.tr("Feed: in basso la base (faccia verso la piastrina, z = 0) "
                                                               "con fori e lamature, in alto l'apertura"), 720,
                                               (1.6, -1.6, 0.6), far=False,

@@ -3,10 +3,14 @@
 **Installazione / Installation:** Windows: `mm-FeedLab-Setup-1.0.exe` (senza diritti di amministratore / no admin rights) oppure / or `mm-FeedLab-1.0-portable.zip`. Linux: `mm-FeedLab-1.0-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
 
 ### 🇮🇹 Novità
-- **Crediti**: Rainer DF5MO per il collaudo dell'export CST/FEKO e della piastrina λ/4.
+- **Zoom nelle viste 3D**: pulsanti 🔍+ / 🔍− nella barra di ogni grafico 3D; la rotella continua a scorrere la pagina. La piastrina in Montaggio non resta più vuota.
+- **Icona sul desktop**: il collegamento mostra l'icona nuova anche dopo un aggiornamento.
+- **Crediti**: Bill KB2SA; nome di Rainer DF5MO abbreviato.
 
 ### 🇬🇧 What's new
-- **Credits**: Rainer DF5MO for testing the CST/FEKO export and the λ/4 plate.
+- **Zoom in the 3D views**: 🔍+ / 🔍− buttons in the bar of every 3D chart; the mouse wheel still scrolls the page. The plate in Assembly no longer stays empty.
+- **Desktop icon**: the shortcut shows the new icon after an update too.
+- **Credits**: Bill KB2SA; Rainer DF5MO's name shortened.
 
 ---
 

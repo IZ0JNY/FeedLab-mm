@@ -55,6 +55,14 @@ mm-FeedLab {VERSION} aggiunge:
 
 | Novità | Dove | Paragrafo |
 |---|---|---|
+| **Zoom nelle viste 3D**: pulsanti **🔍+ / 🔍−** nella barra di ogni grafico 3D, la rotella continua a scorrere la pagina; la piastrina in Montaggio non resta più vuota | 🧊 Modello 3D, 🌐 Lobo 3D, 🔩 Montaggio, 🔲 Piastrina WR | §13.3 |
+| **Icona del collegamento sul desktop**: mostra l'icona nuova anche dopo un aggiornamento | installazione | §4 |
+| **Crediti**: Bill KB2SA; nome di Rainer DF5MO abbreviato | ℹ️ Credits | §19 |
+
+#### Novità della 0.9
+
+| Novità | Dove | Paragrafo |
+|---|---|---|
 | **Nuova finestra di avvio e nuova icona**: all'avvio un feed corrugato a 47 GHz in rame; icona color rame, distinta da quella di cm-FeedLab | avvio del programma | §4.1 |
 | **3D più comodi**: tutte le viste 3D ruotano liberamente in ogni direzione (anche oltre i poli); la rotella del mouse scorre sempre la pagina e non ingrandisce più; zoom e spostamento coi pulsanti della barra del grafico | 🧊 Modello 3D, 🌐 Lobo 3D, 🔩 Montaggio, 🔲 Piastrina WR | §12 |
 | **Parabola custom in cm**: diametro, assi, profondità e focale si inseriscono in centimetri (passo 0.1 cm = 1 mm); il programma continua a lavorare in mm | 🧭 Procedura guidata | §7.2 |
@@ -372,7 +380,7 @@ Il motore di calcolo è nel sottomodulo `core/` (FeedLab-core): se hai clonato s
 
 ### 4.4 Versioni
 
-**mm-FeedLab 0.9** è la quinta versione di mm-FeedLab (dopo la 0.4, la 0.5, la 0.6 e la 0.7). Non scade e non ha limiti d'uso, è software libero con licenza GPL v3. Il numero di versione è in testa alla barra laterale e nella scheda ℹ️ Credits; citalo quando segnali un problema.
+**mm-FeedLab 1.0** è la sesta versione di mm-FeedLab (dopo la 0.4, la 0.5, la 0.6, la 0.7 e la 0.9). Non scade e non ha limiti d'uso, è software libero con licenza GPL v3. Il numero di versione è in testa alla barra laterale e nella scheda ℹ️ Credits; citalo quando segnali un problema.
 
 ### 4.5 Nuove versioni
 
@@ -978,7 +986,7 @@ Sotto, la **piastrina** e il **feed con la base forata** in 3D **si aggiornano a
 - "la svasatura del feed sovrasta le viti: serve una chiave a brugola a L";
 - "base quadrata allargata per tenere fori e lamature all'interno".
 
-**Fori al passaggio del cursore.** Passando il cursore su un foro della piastrina o del feed compare un riquadro con il tipo di foro (**Foro della flangia della guida**, **Foro di fissaggio piastrina → feed**, **Foro del pin di allineamento**), il diametro, la vite e la lamatura o svasatura, per esempio «Ø 3.2 mm passante · vite M3 · lamatura Ø 6.5 mm, profondità 3.1 mm». I **fori filettati** sono disegnati col filetto vero, colorati come nel dettaglio (arancione = flangia della guida, magenta = piastrina → feed), e il riquadro dice filetto, passo, preforo e profondità: «Filettato M3, passo 0.5 mm» oppure «Filettato 4-40 UNC, passo 40 filetti per pollice (0.635 mm)». Le misure sono in mm; con le viti UNC anche in pollici tra parentesi. La vista del feed mostra il feed intero, girato con la base forata verso l'alto. Sopra questi 3D la **rotella del mouse scorre la pagina** e non zooma: trascinando, la vista ruota liberamente in ogni direzione, anche oltre i poli; zoom e spostamento si fanno coi pulsanti della barra del grafico; 🏠 torna al pezzo intero.
+**Fori al passaggio del cursore.** Passando il cursore su un foro della piastrina o del feed compare un riquadro con il tipo di foro (**Foro della flangia della guida**, **Foro di fissaggio piastrina → feed**, **Foro del pin di allineamento**), il diametro, la vite e la lamatura o svasatura, per esempio «Ø 3.2 mm passante · vite M3 · lamatura Ø 6.5 mm, profondità 3.1 mm». I **fori filettati** sono disegnati col filetto vero, colorati come nel dettaglio (arancione = flangia della guida, magenta = piastrina → feed), e il riquadro dice filetto, passo, preforo e profondità: «Filettato M3, passo 0.5 mm» oppure «Filettato 4-40 UNC, passo 40 filetti per pollice (0.635 mm)». Le misure sono in mm; con le viti UNC anche in pollici tra parentesi. La vista del feed mostra il feed intero, girato con la base forata verso l'alto. Sopra questi 3D la **rotella del mouse scorre la pagina** e non zooma: trascinando, la vista ruota liberamente in ogni direzione, anche oltre i poli; lo zoom si fa coi pulsanti 🔍+ / 🔍− della barra del grafico; 🏠 torna al pezzo intero.
 
 ### 13.4 🔍 Dettaglio 3D dell'accoppiamento piastrina – feed
 
@@ -1003,7 +1011,7 @@ Le viste sono due, affiancate: a sinistra lo **Spaccato**, a destra **Feed + pia
 
 ![Vista da sotto, lato guida: le lamature della piastrina]({IMG}/s46_mount_detail_below.jpg)
 
-La vista **Da sotto (lato guida)** guarda il pacco dal lato della guida WR: si vedono le **lamature** della piastrina e le teste delle viti. La piastrina è montata come nel disegno, con **lamature e apertura λ/4 dal lato della guida**; viti e filetti non sfarfallano più quando si ruota la vista, e tutte le viste 3D partono con la camera più lontana (nell'esploso ancora di più), così il pezzo si vede intero. In ogni caso la vista si ruota trascinando col mouse; la rotella scorre la pagina; zoom e spostamento coi pulsanti della barra del grafico.
+La vista **Da sotto (lato guida)** guarda il pacco dal lato della guida WR: si vedono le **lamature** della piastrina e le teste delle viti. La piastrina è montata come nel disegno, con **lamature e apertura λ/4 dal lato della guida**; viti e filetti non sfarfallano più quando si ruota la vista, e tutte le viste 3D partono con la camera più lontana (nell'esploso ancora di più), così il pezzo si vede intero. In ogni caso la vista si ruota trascinando col mouse; la rotella scorre la pagina; zoom coi pulsanti 🔍+ / 🔍− della barra del grafico.
 
 ![Controllo dei fori: flangia, piastrina e base del feed confrontate foro per foro]({IMG}/s47_mount_holes.jpg)
 
@@ -1504,7 +1512,7 @@ mm-FeedLab mostra la riga "Letto come …; angoli fino a …°; fase: sì/no", i
 
 La scheda riporta autore e versione, la **tabella delle bande con la designazione IEEE** (§1.6), la **licenza** (GNU GPL v3 o successiva: puoi ridistribuire e modificare mm-FeedLab, pubblicando il sorgente con la stessa licenza e citando l'autore), i **contributori e beta tester**, tutte le **fonti tecniche** (W1GHZ, OE2IGL, Balanis, Kildal, Skobelev, Love, HB9PZK, WA6KBL e gli altri), i progetti GitHub di riferimento, le fonti dei **dati delle parabole** commerciali e le **librerie software** con le loro licenze. mm-FeedLab è una reimplementazione indipendente.
 
-Chi prova mm-FeedLab, segnala errori e condivide misure viene citato qui e nel file `CONTRIBUTORS.md` del repository: tra gli altri HB9DRI, Luis CT1DMK, Barry VE4MA, **Zdenek OK1DFC**, per i feedback sulle meccaniche dei feed, e **Rainer DF5MO**, per il collaudo dell'export per CST e FEKO e della piastrina λ/4.
+Chi prova mm-FeedLab, segnala errori e condivide misure viene citato qui e nel file `CONTRIBUTORS.md` del repository: tra gli altri HB9DRI, Luis CT1DMK, Barry VE4MA, **Bill KB2SA**, per il modello feed + parabola insieme, il G/T in funzione dell'elevazione, il codice ANTC e le tabelle, **Zdenek OK1DFC**, per i feedback sulle meccaniche dei feed, e **Rainer DF5MO**, per il collaudo dell'export per CST e FEKO e della piastrina λ/4.
 
 ### 19.1 💙 Sostieni mm-FeedLab
 
