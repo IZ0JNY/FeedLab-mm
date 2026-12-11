@@ -891,12 +891,39 @@ def _job_when_rest(j, stt: str) -> str:
 _OOM = __import__("re").compile(r"out of memory|bad_alloc|oom|killed|memoria|cannot allocate|mpi_abort.*memory", 2)
 
 
+_re = __import__("re")
+# the errors the job scripts write in Italian, shown in the language of the app (Ivan 11/12/2026: «Palace è terminato
+# con codice 137» in the English app): (pattern, Italian template of the catalogue)
+_ERR_TR = [
+    (_re.compile(r"Palace è terminato con codice (-?\d+) \(vedi run\.log / palace\.log\)"),
+     "Palace è terminato con codice {0} (vedi run.log / palace.log)"),
+    (_re.compile(r"la maglia di tetraedri non si riesce a fare per questo feed \((.*)\)\. Prova un'altra maglia o usa openEMS\.", 16),
+     "la maglia di tetraedri non si riesce a fare per questo feed ({0}). Prova un'altra maglia o usa openEMS."),
+    (_re.compile(r"openEMS non è installato su (.*)"), "openEMS non è installato su {0}"),
+    (_re.compile(r"Palace non è installato su (.*)"), "Palace non è installato su {0}"),
+    (_re.compile(r"Palace: per ora solo feed a sezione circolare.*"),
+     "Palace: per ora solo feed a sezione circolare (non trombe rettangolari o diagonali)"),
+    (_re.compile(r"Gmsh si è chiuso di colpo \(codice (-?\d+)\)"), "Gmsh si è chiuso di colpo (codice {0})"),
+]
+
+
+def _err_text(err: str) -> str:
+    """An error of a job in the language of the app."""
+    err = " ".join(str(err or "").split())
+    for rx, tpl in _ERR_TR:
+        m = rx.fullmatch(err) or rx.search(err)
+        if m:
+            return i18n.tr(tpl).format(*m.groups())
+    return i18n.tr(err)
+
+
 def _why_failed(j) -> str:
     """Why an error row has no results, in a few words (Ivan 11/12/2026): memory, or the first line of the error."""
     err = " ".join(str(j.get("error") or "").split())
     tail = str(j.get("log_tail") or "")[-3000:]
-    if _OOM.search(err) or _OOM.search(tail):
-        return i18n.tr("errore: memoria finita")
+    if _OOM.search(err) or _OOM.search(tail) or _re.search(r"codice 137\b|code 137\b", err):
+        return i18n.tr("errore: memoria finita")   # 137 = killed by the system, out of memory on a server
+    err = _err_text(err)
     if err:
         return i18n.tr("errore: {e}").format(e=err[:70] + ("…" if len(err) > 70 else ""))
     return i18n.tr("errore: vedi ⋯ per il motivo")
@@ -1025,7 +1052,7 @@ def _job_row(j, states):
                 i18n.tr("maglia {q}").format(q=i18n.tr(j.get("quality") or "Buona")) if sol == "palace"
                 else f"{j['cells_per_lambda']} " + i18n.tr("celle/λ")) + (f" · {j['study']}" if j["study"] else ""))
             if stt == "error" and j.get("error"):
-                st.error(j["error"][:400])
+                st.error(_err_text(j["error"])[:400])
             if stt in ("running", "queued", "reconnect") and st.button("⏹️ Ferma", key="stop" + j["name"]):
                 openems_local.stop_job(j["dir"])
             if st.button("📂 Apri cartella", key="open" + j["name"]):
@@ -1048,8 +1075,8 @@ def _job_row(j, states):
 
 
 # ================================================================== 4. results
-def _dish_inputs(S, dish, geo):
-    with st.expander("Parabola e ricevitore per l'analisi", expanded=False):
+def _dish_inputs(S, dish, geo, expanded: bool = False):
+    with st.expander("Parabola e ricevitore per l'analisi", expanded=expanded):
         c = st.columns(4, vertical_alignment="bottom")
         kind = c[0].selectbox("Tipo", ["offset", "prime"], index=0 if dish.kind == "offset" else 1, key="da_kind")
         D = c[1].number_input("D (mm)", 50.0, 20000.0, float(dish.D_mm), key="da_D")
@@ -1195,11 +1222,12 @@ def _results_body(S, geo, dish, polar_fig):
     # the dish the simulation was made for, kept with it (Ivan 11/12/2026: G/T 35.16 in ④, 39.11 in the report):
     # it wins over the open project; the boxes of «Parabola e ricevitore» start again from it at every other run
     saved = ((S.get("_res_jobs") or {}).get(sel[0]) or {}).get("project", {}).get("dish") or {}
+    no_dish = False
     try:
         dish = wizard.Dish("offset" if saved["kind"] == "offset" else "prime", float(saved["D_mm"]),
                            float(saved["fD"]), float(saved["fD"]) * float(saved["D_mm"]))
     except (KeyError, TypeError, ValueError):
-        pass
+        no_dish = sel[0] in (S.get("_res_jobs") or {})   # a run of this PC without its dish (launched by a script)
     if S.get("_da_for") != sel[0]:
         for k in ("da_kind", "da_D", "da_fD", "da_nf", "da_az"):
             S.pop(k, None)
@@ -1214,7 +1242,22 @@ def _results_body(S, geo, dish, polar_fig):
         if geo is None:
             st.info(i18n.tr("Apri il feed di questa simulazione (o un progetto) per analizzarne i risultati."))
             return
-    spec = _dish_inputs(S, dish, geo)
+    if no_dish:
+        # never a hidden default (Ivan 11/12/2026: «prime focus Ø 100 cm f/D 0.50» gave η 54 % and G/T 26 dB/K on a
+        # feed made for a 2.4 m offset): say it, open the box, and keep the dish with the run once chosen
+        st.warning(i18n.tr("Questa simulazione non ha la parabola salvata: η, guadagno e G/T dipendono dalla parabola "
+                           "scelta qui sotto. Metti la tua parabola e premi «💾 Salva la parabola con la simulazione»."))
+    spec = _dish_inputs(S, dish, geo, expanded=no_dish)
+    if no_dish and st.button(i18n.tr("💾 Salva la parabola con la simulazione"), key="oems_save_dish", type="primary"):
+        jf = Path(sel[0]) / "job.json"
+        meta = openems_local.read_json(jf)
+        meta["project"] = {**(meta.get("project") or {}),
+                           "dish": {"kind": spec.kind, "D_mm": float(spec.D_mm), "fD": float(spec.fD)}}
+        tmp = jf.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(meta, indent=1, default=str), encoding="utf-8")
+        tmp.replace(jf)
+        S["_da_for"] = None                        # the boxes start again from the dish just saved
+        st.rerun()
     try:
         results = [(opts[k], deep_analysis.load(k)) for k in sel]
     except Exception as e:
@@ -1592,11 +1635,13 @@ def _common_sections(S, geo, dish, polar_fig):
     # on ④ while the page was still being computed got lost there (the tab looked open and stayed empty).
     if S.pop("_open_results", False):          # «📊 Vedi i risultati» / «📊 Confronta i risultati» in ③
         S["fw_common_tab"] = i18n.tr("④ Risultati")
-    t = st.tabs(["③ Simulazioni", "④ Risultati"], on_change="rerun", key="fw_common_tab")  # numbers the texts use
-    with t[0]:
+    # ④ Risultati first, open when the page opens (Ivan 11/12/2026: «voglio che si veda per prima la pagina dei
+    # risultati e non le simulazioni»)
+    t = st.tabs(["④ Risultati", "③ Simulazioni"], on_change="rerun", key="fw_common_tab")  # numbers the texts use
+    with t[1]:
         _jobs_section(S)
-    if t[1].open:
-        with t[1]:
+    if t[0].open:
+        with t[0]:
             _results_section(S, geo, dish, polar_fig)
     else:
         for k in _RES_KEYS:
