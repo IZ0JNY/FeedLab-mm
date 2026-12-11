@@ -495,6 +495,45 @@ def test_open_example_from_the_repository(isolated, monkeypatch):
     assert any("Progetto di Ivan IZ0JNY" in c.value for c in at.caption)
 
 
+def test_step_feed_at_47_ghz_after_an_example(isolated, monkeypatch, tmp_path):
+    """FeedLab PRO 0.9.8: open the 47 GHz example, switch to «Feed importato da file STEP» and import a horn
+    (input Ø 5.083 mm, mouth 30.2 mm): the WR-22 plate takes the imported Ø, the assembly says the imported base is
+    not drilled, the cost estimate works (it read gfeed.mount, which an imported feed has not) and nothing fails."""
+    import feedlab
+    import numpy as np
+    from feedlab_core import cad, examples, geometry, step_import
+    monkeypatch.setattr(feedlab, "EDITION", "PRO")
+    monkeypatch.setenv("FEEDLAB_NO_AUTHOR_PROMPT", "1")
+    monkeypatch.setattr(examples, "_get", lambda url, timeout: (ROOT / "esempi" / url.rsplit("/esempi/", 1)[1]).read_bytes())
+    ri, ra = 5.083 / 2, 30.2 / 2
+    prof = [(0.0, ri), (10.0, ri)] + [(10.0 + 45.0 * u, ri + (ra - ri) * (0.6 * u + 0.4 * np.sin(np.pi * u / 2) ** 2))
+                                      for u in np.linspace(0, 1, 41)[1:]]
+    g = geometry._finish("eme_profiled", 47.088, {"Di_input": 2 * ri, "D_aperture": 2 * ra, "wall": 2.0}, prof, 2.0,
+                         flange=False, notes=[])
+    stp = cad.export_step(g, tmp_path / "horn47.step")
+    at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=900)
+    at.run()
+    at.button(key="_ex_btn").click().run()
+    pick = at.radio(key="_ex_pick")
+    pick.set_value(next(i for i, o in enumerate(pick.options) if "47.088" in o)).run()
+    at.button(key="_ex_open").click().run()
+    assert at.session_state["feed_kind"] == "chaparral", _errors(at)
+    next(s for s in at.selectbox if s.label == "Tipo di feed").set_value("step_import").run()
+    assert at.session_state["feed_kind"] == "step_import"
+    sha = step_import.register(stp.read_bytes(), "horn47.step")
+    ov = dict(at.session_state["overrides"])
+    ov["step_import"] = {"step": sha}
+    at.session_state["overrides"] = ov
+    at.run()
+    assert not at.exception, _errors(at)
+    assert not at.error, [e.value for e in at.error]
+    assert abs(at.session_state["plate_w_dcirc"] - 5.083) < 1e-3
+    caps = [c.value for c in at.caption]
+    assert any("Feed importato da file STEP: la base del feed resta quella del file" in c for c in caps)
+    assert not [c for c in caps if "Stima non disponibile" in c], caps
+    assert any("UG-383/U" in m.value for m in at.markdown) or any("UG-383/U" in c for c in caps)
+
+
 def test_pro_edition_has_palace_tab(isolated, monkeypatch):
     """mm-FeedLab PRO (test build, feedlab/EDITION): tab «Simulazione full-wave» with the choice T-Solver openEMS /
     F-Solver Palace (FeedLab-core); with Palace the tabs are those of Palace. The normal build has no choice."""

@@ -9,6 +9,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import sys
 import time
 import zipfile
@@ -604,7 +605,7 @@ def _new_plan(S, geo, dish, env, f0, r):
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
             for i, (lab, g, cf) in enumerate(plan):
                 jd = openems_local.create_job(g, cf, label=lab, study=study, project=project, plate_opt=popt)
-                for f in ("feed.json", "job.json", json.loads((jd / "job.json").read_text())["script"]) + \
+                for f in ("feed.json", "job.json", json.loads((jd / "job.json").read_text(encoding="utf-8"))["script"]) + \
                         (("_sim_template.py",) if popt is not None else ()):
                     z.write(jd / f, f"{jd.name}/{f}")
             z.writestr("LEGGIMI_README.txt",
@@ -782,8 +783,12 @@ def _orphans_box():
                             "risultati.").format(n=len(found)))
         for cfg, o in found:
             w = o.get("web") or {}
+            # when it was launched, from the folder name (20261210-101900_…): two runs of the same feed on the same
+            # server told apart from the line already in the list (Ivan 10/12/2026: «is it a duplicate?»)
+            _m = re.match(r"(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})", o["name"])
+            _when = i18n.tr("lanciata il {d}").format(d=f"{_m[3]}/{_m[2]} {_m[4]}:{_m[5]}") if _m else ""
             st.caption("• " + " · ".join(x for x in (w.get("title") or o["name"], "Palace" if w.get("solver") == "palace"
-                                                     else "openEMS", servers.name(cfg).split(" · ")[0],
+                                                     else "openEMS", servers.name(cfg).split(" · ")[0], _when,
                                                      i18n.tr("finita") if o["done"] else i18n.tr("in corso o in coda")) if x))
         if st.button(i18n.tr("↩️ Riprendile nell'elenco"), key="oems_adopt", type="primary"):
             back = []
@@ -866,7 +871,7 @@ def _job_when_rest(j, stt: str) -> str:
     return ""
 
 
-JOB_FILTERS = {"all": "Tutte", "done": "Finite", "running": "In corso", "failed": "Fallite"}   # Ivan 10/12/2026
+JOB_FILTERS = {"all": "Tutte", "done": "Finite", "running": "In corso", "failed": "Fallite o fermate"}   # Ivan 10/12/2026; stopped ones too (0.9.7)
 FAILED = ("error", "interrotto", "stopped")
 
 
@@ -891,7 +896,7 @@ def _jobs_list(jobs):
     # the filters, on top (Ivan 10/12/2026); one set per language: the browser sends back the label of the old
     # language after a switch, which matched no row (check 0.9.6)
     with st.container(border=True):
-        c = st.columns([3.2, 2.2, 3.1, 2.5], vertical_alignment="top")
+        c = st.columns([4.2, 2.2, 3.1, 1.6], vertical_alignment="top")   # «Fallite o fermate» whole (0.9.8)
         flt = c[0].segmented_control("Stato", list(JOB_FILTERS), default="all", key="oems_jf_state_" + i18n.get_lang(),
                                      format_func=lambda k: i18n.tr(JOB_FILTERS[k])) or "all"
         sols = ["all", "palace", "openems"]
@@ -906,7 +911,7 @@ def _jobs_list(jobs):
         fday = c[3].selectbox("Giorno", ["all"] + [dnames[d] for d in dlist], key="oems_jf_day_" + i18n.get_lang(),
                               format_func=lambda k: i18n.tr("Tutti i giorni") if k == "all" else k)
     failed = [j for j in jobs if _job_state(j) in FAILED]
-    if failed and st.button(i18n.tr("🧹 Togli le fallite ({n})").format(n=len(failed)), key="oems_jobs_clear"):
+    if failed and st.button(i18n.tr("🧹 Togli le fallite e le fermate ({n})").format(n=len(failed)), key="oems_jobs_clear"):
         _st.session_state["oems_jobs_clear_ask"] = True
     if _st.session_state.get("oems_jobs_clear_ask") and failed:
         st.warning(i18n.tr("Cancello {n} simulazioni fallite, con le loro cartelle?").format(n=len(failed)))
@@ -1073,6 +1078,20 @@ def _pdf_export(S):
     c[2].caption(i18n.tr("Tutti i grafici qui sopra, con le curve scelte, una pagina per grafico."))
 
 
+def _job_geometry(j, fD=0.5):
+    """The feed of a finished simulation, rebuilt from its type and band (no feed open in FeedLab)."""
+    if not j or not j.get("kind") or not j.get("f_ghz"):
+        return None
+    try:
+        if j["kind"] in geometry.RECT_KINDS:
+            from feedlab_core import wizard as _wz
+            return geometry.build_rect_kind(j["kind"], float(j["f_ghz"]), fD, _wz._wg_for(float(j["f_ghz"])))
+        return geometry.build(j["kind"], float(j["f_ghz"]), fD=fD)
+    except Exception:                                  # noqa: BLE001
+        _diag.log_exc("feed of a simulation")
+        return None
+
+
 def _results_body(S, geo, dish, polar_fig):
     done = [j for j in openems_local.list_jobs() if j["has_results"]]
     up = st.file_uploader("…oppure carica un results.json (da un altro PC)", type="json", key="oems_up")
@@ -1082,10 +1101,10 @@ def _results_body(S, geo, dish, polar_fig):
         (d / "results.json").write_bytes(up.getvalue())
         S["oems_uploaded"] = str(d)
     opts = {j["dir"]: f"{i18n.tr(geometry.feed_name(j['kind']))} {j['f_ghz']:g} GHz · "
-                      + (f"{j['cells_per_lambda']} celle/λ · " if j["cells_per_lambda"] else
+                      + (f"{j['cells_per_lambda']} " + i18n.tr("celle/λ") + " · " if j["cells_per_lambda"] else
                          "Palace · " + i18n.tr("maglia {q}").format(q=i18n.tr(j.get("quality") or "Buona")) + " · ")
                       + (f"{j['label']} · " if j["label"] and j["label"] not in (
-                          j["kind"], geometry.feed_name(j["kind"]), i18n.tr(geometry.feed_name(j["kind"]))) else "")
+                          j["kind"], geometry.feed_name(j["kind"]), i18n.tr(geometry.feed_name(j["kind"])), "Palace") else "")
                       + f"{i18n.tr(j['study'] or 'singola')} · {time.strftime('%d/%m %H:%M', time.localtime(j['created']))}"
             for j in done}
     if S.get("oems_uploaded"):
@@ -1110,6 +1129,14 @@ def _results_body(S, geo, dish, polar_fig):
                          format_func=lambda k: opts[k], key="oems_sel")
     if not sel:
         return
+    if dish is None:
+        from feedlab_core import wizard as _wz
+        dish = S.get("dish") or _wz.dish_from_prime(1000, 0.5)
+    if geo is None:                              # no feed open: the one of the first simulation chosen
+        geo = _job_geometry(next((j for j in done if j["dir"] == sel[0]), None), float(dish.fD))
+        if geo is None:
+            st.info(i18n.tr("Apri il feed di questa simulazione (o un progetto) per analizzarne i risultati."))
+            return
     spec = _dish_inputs(S, dish, geo)
     try:
         results = [(opts[k], deep_analysis.load(k)) for k in sel]
@@ -1417,16 +1444,17 @@ def render(S, geo, polar_fig):
         _spacemap_section(S, geo, dish)
 
 
-def render_jobs_only(S):
-    """FeedLab PRO with no feed open: the list of simulations (and the reconnection of those on the servers)."""
+def render_jobs_only(S, polar_fig=None):
+    """FeedLab PRO with no feed open: the simulations and their results (the reconnection of those on the servers
+    too). ④ is there also without a feed (Ivan 10/12/2026: «where is the tab?»): the feed of the simulation chosen
+    is rebuilt from its own band and type, the dish is set in ④."""
     from feedlab_core import palace_local
     try:
         for name in palace_local.resume_interrupted():
             _st.toast(i18n.tr("Palace: ricollegato all'analisi in corso sul server ({n})").format(n=name))
     except Exception:                              # noqa: BLE001 - never blocks the tab
         pass
-    st.subheader(i18n.tr("③ Simulazioni"))
-    _jobs_section(S)
+    _common_sections(S, None, None, polar_fig)
 
 
 def _common_sections(S, geo, dish, polar_fig):

@@ -1201,15 +1201,9 @@ with st.sidebar:
     if feedlab.EDITION:                  # FeedLab PRO: 24-241 GHz first, 10.368 GHz (3 cm) at the end (Ivan 9/12/2026)
         _low = [k for k in BANDS if BANDS[k] < 20]
         _bands = [k for k in _bands if k not in _low] + _low
-    # while a full-wave simulation runs the band cannot change (its results belong to the open feed; Ivan 9/12/2026)
-    try:
-        _busy = [j for j in openems_local.list_jobs() if j["state"] in ("running", "queued")]
-    except Exception:                                    # noqa: BLE001
-        _busy = []
-    band = st.selectbox("Banda", _bands, index=None, placeholder="Seleziona frequenza", key="band_sel",
-                        disabled=bool(_busy))
-    if _busy:
-        st.warning(i18n.tr("Simulazione in corso: attendi la fine o fermala (⏹️ Ferma in «Simulazioni»)."))
+    # the band changes freely while simulations run (Ivan 10/12/2026: «launch one, change frequency, launch another»):
+    # every job keeps its own copy of the feed (job.json, scripts, mesh made from the job folder), never S
+    band = st.selectbox("Banda", _bands, index=None, placeholder="Seleziona frequenza", key="band_sel")
     if band is None:
         S.f_ghz = None
     elif band == "Altra frequenza…":
@@ -2457,7 +2451,7 @@ with tabs[8], contextlib.suppress(_Skip):
 # ---------------------------------------------------------------- 7 openEMS (optional deep analysis)
 with tabs[9], contextlib.suppress(_Skip):
     if feedlab.EDITION and _missing():          # no feed open: the simulations and their servers all the same (a
-        app_openems.render_jobs_only(S)         # restart with no project must still reconnect them, Ivan 10/12/2026)
+        app_openems.render_jobs_only(S, polar_fig)   # restart with no project must still reconnect them, Ivan 10/12/2026)
     _need()
     _g9 = current_geometry()
     _plate_rf_sync(_g9)
@@ -2909,7 +2903,11 @@ def _assembly_detail(plv, gfeed, system=None):
         return
     rows, worst, problems = assembly3d.hole_check(plv, gfeed, system)
     if not rows:
-        st.caption("Nessun foro da confrontare: scegli uno schema di montaggio con i fori.")
+        if gfeed.kind == STEP_KIND:              # the imported feed is never drilled: its base is the one of the file
+            st.caption("Feed importato da file STEP: la base del feed resta quella del file, quindi qui non ci sono "
+                       "fori della base da confrontare. I fori della piastrina sono nella scheda 🔲 Piastrina WR.")
+        else:
+            st.caption("Nessun foro da confrontare: scegli uno schema di montaggio con i fori.")
         return
     if problems:
         st.error(_T("Fori da controllare: {p}.", p="; ".join(i18n.tr(p_) for p_ in dict.fromkeys(problems))))
@@ -3050,7 +3048,8 @@ def _quote_section(plv, gfeed):
         try:
             v, f = cad.mesh(gfeed)
             pv, pf = plate.mesh(plv)
-            parts = [costing.part_from_mesh("Feed", v, f, True, gfeed.mount.feed_holes if gfeed.mount else None),
+            _gm = getattr(gfeed, "mount", None)          # an imported STEP feed has no mount (its base is the file's)
+            parts = [costing.part_from_mesh("Feed", v, f, True, _gm.feed_holes if _gm else None),
                      costing.part_from_mesh("Piastrina λ/4", pv, pf, plv.shape == "round",
                                             plv.mount.plate_holes if plv.mount else None)]
             # one piece and ten pieces side by side (Ivan, 2026-12-04: «una fascia di prezzo per 10 pezzi»)

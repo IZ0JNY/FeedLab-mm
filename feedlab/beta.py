@@ -39,7 +39,7 @@ def status(version: str = __version__) -> dict:
         return {"beta": BETA, "expiry": False, "expired": False, "days_left": None}
     now = _now()
     try:
-        data = json.loads(_file().read_text())
+        data = json.loads(_file().read_text(encoding="utf-8"))
     except Exception:
         data = {}
     rec = data.get(version)
@@ -57,7 +57,7 @@ def status(version: str = __version__) -> dict:
         rec["last_seen"] = now.isoformat(timespec="seconds")
     data[version] = rec
     try:
-        _file().write_text(json.dumps(data, indent=1))
+        _file().write_text(json.dumps(data, indent=1), encoding="utf-8")
     except Exception:
         pass
     left = (expires - now).total_seconds() / 86400
