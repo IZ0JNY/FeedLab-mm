@@ -478,11 +478,14 @@ def polar_fig(p: patterns.Pattern, title: str, floor: float = -40, dish_fD: floa
     if sub:
         title = f"{title}<br><sup>{' · '.join(sub)}</sup>"
     fig.update_layout(title=title, height=460, polar=dict(
+        # θ off the axis on both sides, 0°…180°…0° (Ivan 11/12/2026: «−270°» and slanted labels in ④)
         angularaxis=dict(rotation=90, direction="clockwise", tickmode="array",
-                         tickvals=list(range(0, 360, 30))),
-        # dB scale along 135° (between the 120° and 150° labels, where the lobe is weak): not on top of "90°"
-        radialaxis=dict(angle=-45, tickvals=[0, 10, 20, 30, 40], ticktext=[f"{floor}", f"{floor + 10}", f"{floor + 20}",
-                                                                 f"{floor + 30}", "0 dB"])))
+                         tickvals=list(range(0, 360, 30)),
+                         ticktext=[f"{min(a, 360 - a)}°" for a in range(0, 360, 30)]),
+        # dB scale along 135° (between the 120° and 150° labels, where the lobe is weak): not on top of "90°";
+        # its labels level, not slanted along the axis
+        radialaxis=dict(angle=-45, tickangle=0, tickfont=dict(size=10), tickvals=[0, 10, 20, 30, 40],
+                        ticktext=[f"{floor}", f"{floor + 10}", f"{floor + 20}", f"{floor + 30}", "0 dB"])))
     return fig
 
 
@@ -1260,6 +1263,8 @@ with st.sidebar:
     _show_dish()
     if S.feed_kind:
         st.markdown(f"**Feed:** {geometry.feed_name(S.feed_kind)}")
+    if S.get("proj_loaded") and S["proj_loaded"].get("kind", S.feed_kind) != S.feed_kind:
+        S.pop("proj_loaded", None)                   # another feed type chosen: its dimensions are no longer the project's
     if S.get("proj_loaded"):                         # where the dimensions come from, always visible
         st.info(_T("📂 Quote dal progetto aperto ({name}, {f:g} GHz). Cambiando banda il feed viene riprogettato "
                    "per la nuova frequenza.", name=S["proj_loaded"]["name"], f=S["proj_loaded"]["f"]))
@@ -1405,6 +1410,11 @@ button[data-baseweb="tab"][aria-selected="true"] {box-shadow:inset 0 -3px 0 curr
 [data-testid="stMain"] [data-testid="stExpander"] summary p {font-weight:700; text-decoration:underline;
   text-underline-offset:3px; font-size:1.02rem}
 [data-testid="stMain"] [data-testid="stExpander"] details {border:1.5px solid rgba(128,128,128,.75) !important}
+/* drop-down lists always above the page and opaque, also while the page is being recomputed (Ivan 11/12/2026:
+   «Simulations to analyse» open and the boxes below drawn through it) */
+div[data-baseweb="popover"] {z-index:100000 !important; opacity:1 !important}
+div[data-baseweb="popover"] ul[role="listbox"], div[data-baseweb="popover"] [data-testid="stSelectboxVirtualDropdown"]
+  {background-color:var(--st-color-background, #ffffff) !important; opacity:1 !important}
 </style>""", unsafe_allow_html=True)
 
 with st.sidebar:
@@ -1417,14 +1427,9 @@ tabs = st.tabs(["🧭 Procedura guidata", "📐 Progetto feed", "🎛️ Laborat
                 *(["🔗 Flange – Guide d'onda", "🗄️ Server"] if feedlab.EDITION else []),  # FeedLab PRO only (Ivan 9/12/2026)
                 "ℹ️ Credits"], key="main_tabs")
 # «🖨️ Anello porta LNB» only for the round feeds at 10 and 24 GHz (Ivan 7/12/2026: from 47 GHz up it is not
-# needed): above 30 GHz its tab button is hidden and its panel draws nothing.
+# needed): above 30 GHz the tab stays (a tab that vanished looked like a bug, Ivan 11/12/2026) and says why.
 LNB_RING_TAB = 12
 _LNB_RING_HERE = not S.get("f_ghz") or S.f_ghz < 30.0
-if not _LNB_RING_HERE:
-    st.markdown(f"""<style>
-.st-key-main_tabs [role="tablist"]:not(.st-key-main_tabs [role="tabpanel"] [role="tablist"]) > [role="tab"]:nth-of-type({LNB_RING_TAB + 1}) {{
-  display: none;
-}}</style>""", unsafe_allow_html=True)
 
 
 def _project_snapshot():
@@ -1510,7 +1515,8 @@ def _apply_project(p: dict):
         S["f_other"] = f
     S["overrides_f"] = f                 # the project's dimensions belong to its frequency (see the band change)
     S.pop("band_last", None)             # an opened project brings its own band: not a refused change
-    S["proj_loaded"] = {"name": i.get("feed_name") or i["feed_kind"], "f": f, "by": _author.project_designer(p)}
+    S["proj_loaded"] = {"name": i.get("feed_name") or i["feed_kind"], "f": f, "by": _author.project_designer(p),
+                        "kind": S.get("feed_kind")}
     S.pop("band_reset", None)
     S["material_sel"] = i.get("material") or DEFAULT_MATERIAL
     if i.get("wr_wg"):
@@ -1628,7 +1634,10 @@ with tabs[0]:
     with c3:
         st.subheader("Parabola")
         if dish is None or not S.f_ghz:
-            st.info("Seleziona la frequenza (barra laterale) e la parabola.")
+            # only what is still missing (Ivan 11/12/2026: «Select the frequency» with the frequency chosen)
+            st.info("Seleziona la frequenza (barra laterale) e la parabola." if not S.f_ghz and dish is None else
+                    "Seleziona la frequenza nella barra laterale." if not S.f_ghz else
+                    "Scegli la parabola qui a sinistra (catalogo o parabola custom).")
         else:
             st.write(i18n.tr("f/D equivalente vista dal feed" if dish.kind == "offset" else "f/D")
                      + f": **{dish.fD:.3f}**")
@@ -1939,6 +1948,31 @@ with tabs[1], contextlib.suppress(_Skip):
             _fresh_inputs()
             st.rerun()
     with c2:
+        def _feed_notes():
+            # inside the drawing's sticky box: the text never slides under it (Ivan 11/12/2026: «optimised for
+            # EME…» crossed by the box's bottom line)
+            _ii = S.get("ill_info")
+            if _ii:
+                st.caption(_T("Progettato per f/D {fd:.3f}: taper al bordo {t:.1f} dB sulla parabola (f/D {f0:.3f}) — "
+                              "si cambia con l'illuminazione nella Procedura guidata.", fd=_ii[0], t=_ii[1], f0=_ii[2]))
+            if S.overrides.get(S.feed_kind):
+                _openems_hint(_big_changes(S.overrides[S.feed_kind], _start_values(S.feed_kind)))
+            lam = geo.lam
+            st.write(f"Lunghezza totale **{geo.length:.2f} mm** ({geo.length / lam:.2f} λ) · "
+                     f"Ø ingombro **{geo.blockage_diameter():.2f} mm** ({geo.blockage_diameter() / lam:.2f} λ) · "
+                     f"tolleranza consigliata **±{drawing.tolerance_mm(S.f_ghz)} mm**")
+            for n in getattr(geo, "notes", []) or []:
+                if str(n).startswith("ATTENZIONE"):      # out of the validated range: a yellow box, not a footnote
+                    st.warning("⚠️ " + i18n.tr(n))
+                else:
+                    st.caption("• " + n)
+            if S.feed_kind in ("w2imu_oe2igl", "axial_corrugated") and S.dish and S.dish.kind == "offset":
+                st.caption("• " + i18n.tr("parabola offset: l'angolo di apertura viene dalla geometria offset (f/D equivalente "
+                                          "visto dal feed), non dall'F/D del datasheet, che usa un'altra convenzione "
+                                          "(OE2IGL, CT1DMK)"))
+            if getattr(geo, "design", None) is not None:
+                with st.expander("Dati della regola di progetto"):
+                    st.text(str(geo.design))
         fig = section_fig(geo)
         if fig:
             # the drawing stays in view while the fields on the left are scrolled (to see what each one changes)
@@ -1953,28 +1987,9 @@ with tabs[1], contextlib.suppress(_Skip):
                 st.caption("Passa il mouse su una quota a sinistra o sul disegno: la parte corrispondente si colora "
                            "e compare il nome della quota.")
                 _section_hover_js()
-        _ii = S.get("ill_info")
-        if _ii:
-            st.caption(_T("Progettato per f/D {fd:.3f}: taper al bordo {t:.1f} dB sulla parabola (f/D {f0:.3f}) — "
-                          "si cambia con l'illuminazione nella Procedura guidata.", fd=_ii[0], t=_ii[1], f0=_ii[2]))
-        if S.overrides.get(S.feed_kind):
-            _openems_hint(_big_changes(S.overrides[S.feed_kind], _start_values(S.feed_kind)))
-        lam = geo.lam
-        st.write(f"Lunghezza totale **{geo.length:.2f} mm** ({geo.length / lam:.2f} λ) · "
-                 f"Ø ingombro **{geo.blockage_diameter():.2f} mm** ({geo.blockage_diameter() / lam:.2f} λ) · "
-                 f"tolleranza consigliata **±{drawing.tolerance_mm(S.f_ghz)} mm**")
-        for n in getattr(geo, "notes", []) or []:
-            if str(n).startswith("ATTENZIONE"):      # out of the validated range: a yellow box, not a footnote
-                st.warning("⚠️ " + i18n.tr(n))
-            else:
-                st.caption("• " + n)
-        if S.feed_kind in ("w2imu_oe2igl", "axial_corrugated") and S.dish and S.dish.kind == "offset":
-            st.caption("• " + i18n.tr("parabola offset: l'angolo di apertura viene dalla geometria offset (f/D equivalente "
-                                      "visto dal feed), non dall'F/D del datasheet, che usa un'altra convenzione "
-                                      "(OE2IGL, CT1DMK)"))
-        if getattr(geo, "design", None) is not None:
-            with st.expander("Dati della regola di progetto"):
-                st.text(str(geo.design))
+                _feed_notes()
+        if not fig:
+            _feed_notes()
 
 # ---------------------------------------------------------------- dish + feed system (real losses, G/T)
 @st.cache_data(show_spinner=False, max_entries=4)
@@ -2127,17 +2142,21 @@ def _system_budget(geo, pat, dish, s11_now):
         c3.number_input("Errore superficie parabola RMS (mm)", 0.0, 5.0, rms, 0.005, format="%.3f", disabled=True,
                         key=f"sys_rms_scan_{rms:g}", help="dallo scan della parabola qui sopra")
     else:
-        rms = c3.number_input("Errore superficie parabola RMS (mm)", 0.0, 5.0, _ds.default_surface_rms_mm(S.f_ghz), 0.005,
-                              format="%.3f", key=f"sys_rms_{S.f_ghz:g}",
+        rms = c3.number_input("Errore superficie parabola RMS (mm)", 0.0, 5.0,
+                              float((S.get("lab_scenario") or {}).get("rms_mm") or _projmod.default_scenario(S.f_ghz)["rms_mm"]), 0.005,
+                              format="%.3f", key=f"sys_rms_{S.f_ghz:g}_{(S.get('lab_scenario') or {}).get('rms_mm')}",
                               help="perdita di Ruze exp(−(4π·rms/λ)²); valore di partenza λ/30: misura la tua parabola")
     s11 = c4.number_input("S11 del feed (dB)", -60.0, -1.0, float(round(max(min(s11_now, -1.0), -60.0), 1))
                           if s11_now is not None else -20.0, 0.5, key=f"sys_s11_{S.f_ghz:g}",
                           help="dalla simulazione rapida qui sopra; metti quello di openEMS o misurato se lo hai")
     c1, c2, c3, c4 = st.columns(4)
-    el = c1.slider("Elevazione (°)", 5, 90, 30, key="sys_el")
-    nf = c2.number_input("NF ricevitore (dB)", 0.2, 15.0, 1.0, 0.1, key="sys_nf")
-    azen = c3.number_input("Attenuazione zenitale atmosfera (dB)", 0.0, 10.0, _ds.default_zenith_atten_db(S.f_ghz), 0.05,
-                           key=f"sys_azen_{S.f_ghz:g}",
+    _sc = {**_projmod.default_scenario(S.f_ghz), **(S.get("lab_scenario") or {})}   # same receiver as the Laboratory
+    el = c1.slider("Elevazione (°)", 5, 90, int(min(max(round(_sc["elev_deg"]), 5), 90)),
+                   key=f"sys_el_{_sc['elev_deg']:g}")
+    nf = c2.number_input("NF ricevitore (dB)", 0.2, 15.0, float(min(max(_sc["nf_db"], 0.2), 15.0)), 0.1,
+                         key=f"sys_nf_{_sc['nf_db']:g}")      # a new box when the Laboratory's NF changes
+    azen = c3.number_input("Attenuazione zenitale atmosfera (dB)", 0.0, 10.0, float(_sc["zenith_db"]), 0.05,
+                           key=f"sys_azen_{S.f_ghz:g}_{_sc['zenith_db']:g}",
                            help="valore indicativo per il livello del mare e 7.5 g/m³ di vapore (ITU-R P.676): "
                                 "cresce molto con l'umidità sopra 100 GHz")
     if cfg == "Cassegrain":
@@ -2256,11 +2275,17 @@ with tabs[3], contextlib.suppress(_Skip):
                                       dish_fD=(S.dish or wizard.dish_from_prime(600, 0.6)).fD), width="stretch")
         with c2:
             e, h = pat.db()
-            fig = go.Figure([go.Scatter(x=pat.theta_deg, y=e, name="E"), go.Scatter(x=pat.theta_deg, y=h, name="H")])
+            # E red and H blue as in the polar pattern beside it (Ivan 11/12/2026: E blue here, red there)
+            fig = go.Figure([go.Scatter(x=pat.theta_deg, y=e, name="E", line=dict(color="#d62728")),
+                             go.Scatter(x=pat.theta_deg, y=h, name="H", line=dict(color="#1f77b4"))])
             ph_e = np.degrees(np.unwrap(np.angle(pat.E)) - np.angle(pat.E[0]))
-            fig.add_trace(go.Scatter(x=pat.theta_deg, y=ph_e, name="fase E (°)", yaxis="y2", line=dict(dash="dot")))
+            fig.add_trace(go.Scatter(x=pat.theta_deg, y=ph_e, name="fase E (°)", yaxis="y2",
+                                     line=dict(dash="dot", color="#ff9896")))
+            _span = float(np.nanmax(ph_e) - np.nanmin(ph_e)) if len(ph_e) else 180.0
+            _dt = next(d for d in (15, 30, 45, 90, 180, 360, 720, 1440) if _span / d <= 8)   # round ticks
             fig.update_layout(height=460, xaxis_title="θ (°)", yaxis_title="dB", yaxis_range=[-40, 1], xaxis_range=[0, 180],
-                              yaxis2=dict(overlaying="y", side="right", title="fase °"), title="Pattern cartesiano")
+                              yaxis2=dict(overlaying="y", side="right", title="fase E (°)", tickmode="linear",
+                                          dtick=_dt, showgrid=False), title="Pattern cartesiano")
             st.plotly_chart(fig, width="stretch")
         dish = S.dish or wizard.dish_from_prime(600, 0.6)
         blk = geo.blockage_diameter() / dish.D_mm if dish.kind == "prime" else 0.0
@@ -2280,7 +2305,7 @@ with tabs[3], contextlib.suppress(_Skip):
         pc, _ = efficiency.phase_center_by_efficiency(pat, dish.fD, span_lambda=1.5, step=0.01, block_diam_ratio=blk)
         lam = wavelength_mm(S.f_ghz)
         m1, m2, m3, m4 = st.columns(4)
-        m1.metric("η sulla tua parabola", f"{100 * here.total:.1f} %")
+        m1.metric("η sulla tua parabola", f"{100 * here.total:.1f} %", help="solo il feed, senza perdite di superficie, metallo e linea")
         m2.metric("Taper al bordo", f"{here.edge_taper_db:.1f} dB")
         m3.metric("f/D ottimo del feed", f"{best.fD:.2f}", f"η {100 * best.total:.1f} %", **_INFO_DELTA)
         m4.metric("Centro di fase", f"{pc * lam:+.2f} mm", "davanti all'apertura" if pc > 0 else "dentro la tromba",
@@ -2294,7 +2319,18 @@ with tabs[3], contextlib.suppress(_Skip):
         # pattern before the phase-centre shift: two different numbers for the same thing, check 1.0.4)
         b3.metric("Primo lobo laterale", f"{beam.first_sidelobe_db:.1f} dB")
         G = reflector.gain_dbi(dish.D_mm, lam, max(here.total, 1e-3))
-        st.write(f"Guadagno teorico con questo feed: **{G:.1f} dBi** (reale ≈ {reflector.gain_dbi(dish.D_mm, lam, max(here.total - 0.13, 0.01)):.1f} dBi, −13 punti)")
+        # one meaning per number (Ivan 11/12/2026: 60.08 in the Laboratory, 60.4 and «real ≈ 59.6, −13 points» here):
+        # here the feed alone on the dish; with the losses of the project's «Use case» it is the Laboratory's number
+        _sc = {**_projmod.default_scenario(S.f_ghz), **(S.get("lab_scenario") or {})}
+        _mat = materials.MATERIALS.get(S.material)
+        _ohm = 0.0 if is_rect or _mat is None else materials.feed_ohmic_loss_db(geo.staircase(lam / 10), S.f_ghz, _mat)
+        _eta_l = here.total * reflector.ruze(_sc["rms_mm"], lam) * 10 ** (-(_sc["line_loss_db"] + _ohm) / 10)
+        st.write(_T("Guadagno con questo feed: **{G:.2f} dBi** con η {e:.1f} % (solo il feed: spillover, illuminazione, "
+                    "fase, cross-pol, blocco). Con le perdite dello «Scenario d'uso» del Laboratorio (RMS {rms:.2f} mm, "
+                    "linea {ll:.2f} dB, metallo {oh:.3f} dB): **{G2:.2f} dBi** con η {e2:.1f} %, come nel Laboratorio (lì il solutore rapido: al più qualche centesimo di dB di differenza). "
+                    "Il riquadro qui sotto aggiunge guida, finitura e disadattamento.",
+                    G=G, e=100 * here.total, rms=_sc["rms_mm"], ll=_sc["line_loss_db"], oh=_ohm,
+                    G2=reflector.gain_dbi(dish.D_mm, lam, max(_eta_l, 1e-6)), e2=100 * _eta_l))
         with st.expander("🛰️ Sistema parabola + feed: perdite reali, efficienza e G/T", expanded=True):
             _system_budget(geo, pat, dish, None if is_rect else float(mm.s11_db[i0]))
 
@@ -2451,7 +2487,12 @@ with tabs[8], contextlib.suppress(_Skip):
 # ---------------------------------------------------------------- 7 openEMS (optional deep analysis)
 with tabs[9], contextlib.suppress(_Skip):
     if feedlab.EDITION and _missing():          # no feed open: the simulations and their servers all the same (a
-        app_openems.render_jobs_only(S, polar_fig)   # restart with no project must still reconnect them, Ivan 10/12/2026)
+        # restart with no project must still reconnect them, Ivan 10/12/2026); what a new run needs is said once, on
+        # top, not in a box under the results (Ivan 11/12/2026: «To start, select…» left at the bottom)
+        st.caption(_T("Per lanciare una nuova simulazione apri un feed: {what}.",
+                      what=", ".join(_T(m) for m in _missing())))
+        app_openems.render_jobs_only(S, polar_fig)
+        raise _Skip
     _need()
     _g9 = current_geometry()
     _plate_rf_sync(_g9)
@@ -2721,6 +2762,11 @@ with tabs[2], contextlib.suppress(_Skip):
         if cur.s11_db is not None:
             met(m[5], "S11", cur.s11_db, base.s11_db, "{:.1f}", "dB", better_up=False)
         met(m[6], "Taper bordo", cur.edge_taper_db, base.edge_taper_db, "{:.1f}", "dB")
+        _loss = reflector.ruze(rms, lam) * 10 ** (-(line + cur.ohmic_db) / 10)
+        st.caption(_T("Efficienza e guadagno includono le perdite qui sopra: superficie (RMS {rms:.2f} mm), linea {ll:.2f} dB "
+                      "e metallo del feed {oh:.3f} dB. Il feed da solo sulla parabola: η {e:.1f} %, {G:.2f} dBi (come in "
+                      "«Simulazione & S11», che usa il solutore fine: al più qualche centesimo di dB di differenza).", rms=rms, ll=line, oh=cur.ohmic_db, e=100 * cur.eta / _loss,
+                      G=reflector.gain_dbi(dish.D_mm, lam, max(cur.eta / _loss, 1e-6))))
         st.caption(f"Spillover {100 * cur.spill:.1f}% · illuminazione {100 * cur.illum:.1f}% · fase {100 * cur.phase:.1f}% · "
                    f"pol {100 * cur.pol:.1f}% · blocking {100 * cur.block:.1f}% · centro di fase {cur.pc_mm:+.2f} mm "
                    f"({'davanti' if cur.pc_mm > 0 else 'dentro'} all'apertura). Valori calcolati: sulla parabola reale "
@@ -4280,6 +4326,9 @@ with tabs[11], contextlib.suppress(_Skip):
 # ---------------------------------------------------------------- adapter ring for the LNB holder (Ivan 7/12/2026)
 with tabs[LNB_RING_TAB], contextlib.suppress(_Skip):
     if not _LNB_RING_HERE:
+        st.info(_T("L'anello porta LNB serve per i feed a 10 e 24 GHz, che si montano nel collare dell'LNB. "
+                   "A {f:g} GHz il feed si monta con la flangia della guida: vedi «🔩 Montaggio» e «🔗 Flange – Guide d'onda».",
+                   f=S.f_ghz))
         raise _Skip
     from feedlab_core import lnb_ring as _lnbr
     _need()

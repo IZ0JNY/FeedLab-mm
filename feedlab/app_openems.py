@@ -62,9 +62,15 @@ def _key(path):
     return str(p), p.stat().st_mtime
 
 
-@_st.cache_data(show_spinner="Analisi dei risultati…", max_entries=64)
-def _analyze_cached(path: str, mtime: float, spec: tuple):
+@_st.cache_data(show_spinner=False, max_entries=64)
+def _analyze_c(path: str, mtime: float, spec: tuple):
     return deep_analysis.analyze(deep_analysis.load(path), deep_analysis.DishSpec(*spec))
+
+
+def _analyze_cached(path: str, mtime: float, spec: tuple):
+    # the spinner text of st.cache_data is fixed when the module loads: never translated (Ivan 11/12/2026)
+    with _st.spinner(i18n.tr("Analisi dei risultati…")):
+        return _analyze_c(path, mtime, spec)
 
 
 @_st.cache_data(show_spinner=False, max_entries=64)
@@ -78,9 +84,14 @@ def _dish_cached(path: str, mtime: float, f_ghz: float, spec: tuple):
     return deep_analysis.dish_performance(r.ff_at(f_ghz).pattern(), f_ghz, deep_analysis.DishSpec(*spec))
 
 
-@_st.cache_data(show_spinner="Confronto delle simulazioni…", max_entries=32)
-def _compare_cached(items: tuple, spec: tuple):
+@_st.cache_data(show_spinner=False, max_entries=32)
+def _compare_c(items: tuple, spec: tuple):
     return deep_analysis.compare([(lab, deep_analysis.load(p)) for lab, p, _ in items], deep_analysis.DishSpec(*spec))
+
+
+def _compare_cached(items: tuple, spec: tuple):
+    with _st.spinner(i18n.tr("Confronto delle simulazioni…")):
+        return _compare_c(items, spec)
 
 
 def _spec_tuple(spec):
@@ -565,7 +576,8 @@ def _new_plan(S, geo, dish, env, f0, r):
     from feedlab_core import project as _prj
     popt = {"body_min": float(_prj.plate_body_min(S, f0))} \
         if mode == "Piastrina ottimizzata con il feed" else None
-    project = {"dish": {"kind": dish.kind, "D_mm": dish.D_mm, "fD": dish.fD}, "material": S.get("material")}
+    project = {"dish": {"kind": dish.kind, "D_mm": dish.D_mm, "fD": dish.fD}, "material": S.get("material"),
+               "scenario": _scenario(S, None)}
     c = st.columns([1.15, 1.15, 1.35, 1.6])
     old_oems = bool(env["py"]) and not env["py"].get("circ_port", True)
     if old_oems:
@@ -787,8 +799,9 @@ def _orphans_box():
     if not found:
         return
     with st.container(border=True):
-        st.markdown(i18n.tr("🔎 Sui server ci sono **{n}** simulazioni che non sono più in questo elenco (righe "
-                            "eliminate mentre il server ci lavorava ancora). Si possono riprendere, con i loro "
+        # not «lines deleted» (Ivan 11/12/2026: he had deleted none, they came from the update)
+        st.markdown(i18n.tr("🔎 Sui server ci sono **{n}** simulazioni che questo PC non segue (lanciate da un altro "
+                            "PC o da uno script, oppure rimaste fuori dall'elenco). Si possono riprendere, con i loro "
                             "risultati.").format(n=len(found)))
         for cfg, o in found:
             w = o.get("web") or {}
@@ -845,7 +858,14 @@ def _job_when(j, stt: str) -> str:
     rest = _job_when_rest(j, stt)
     if stt in ("done", "error", "stopped", "interrotto") and t0:
         t1 = j.get("ended")
-        head = f"{hm(t0)} → {hm(t1)} ({_fmt_time(t1 - t0)})" if t1 and t1 >= t0 else i18n.tr("partita {h}").format(h=hm(t0))
+        if t1 and t1 < t0:                         # followed again after its end (taken back from a server): the
+            tot = (j.get("summary") or {}).get("total_s")     # start is end - its own duration (Ivan 11/12/2026:
+            t0 = t1 - float(tot) if tot else None             # «started 23:35» on a run ended at 22:44)
+        def hm1(t):                                # the end on another day: with its date (23:35 → 12/12 09:04)
+            same = t0 and time.localtime(t)[:3] == time.localtime(t0)[:3]
+            return hm(t) if same else time.strftime("%d/%m %H:%M", time.localtime(t))
+        head = (f"{hm(t0)} → {hm1(t1)} ({_fmt_time(t1 - t0)})" if t1 and t0 else
+                i18n.tr("finita alle {h}").format(h=hm(t1)) if t1 else i18n.tr("partita {h}").format(h=hm(t0)))
     elif stt in ("running", "reconnect") and t0:
         head = i18n.tr("partita {h}").format(h=hm(t0))
     elif stt == "queued" and j.get("created"):
@@ -1075,19 +1095,34 @@ def _job_row(j, states):
 
 
 # ================================================================== 4. results
-def _dish_inputs(S, dish, geo, expanded: bool = False):
+def _scenario(S, saved, f_ghz: float | None = None) -> dict:
+    """Receiver and sky for η/G/T: the one kept with the run, else the project's «Scenario d'uso» of the Laboratory,
+    else the defaults (Ivan 11/12/2026: NF 3 dB here, 1 dB in his project, two G/T for the same feed)."""
+    from feedlab_core import project as _pj
+    f = float(f_ghz or S.get("f_ghz") or 10.0)
+    # the project's scenario only when the project is at this band (its NF is for its band)
+    same_band = S.get("f_ghz") and abs(float(S["f_ghz"]) - f) < 0.01 * f
+    out = {**_pj.default_scenario(f), **((S.get("lab_scenario") or {}) if same_band else {})}
+    out.update({k: v for k, v in (saved or {}).items() if v is not None})
+    return {k: float(v) for k, v in out.items()}
+
+
+def _dish_inputs(S, dish, geo, expanded: bool = False, scen: dict | None = None, kx: str = ""):
+    # kx: the boxes are new widgets whenever the run, the project's dish or its receiver change, so they start again
+    # from those values (deleting the keys is not enough: the browser sends the old values back)
+    sc = scen or _scenario(S, None, geo.f_ghz)
     with st.expander("Parabola e ricevitore per l'analisi", expanded=expanded):
         c = st.columns(4, vertical_alignment="bottom")
-        kind = c[0].selectbox("Tipo", ["offset", "prime"], index=0 if dish.kind == "offset" else 1, key="da_kind")
-        D = c[1].number_input("D (mm)", 50.0, 20000.0, float(dish.D_mm), key="da_D")
-        fD = c[2].number_input("f/D (equivalente per offset)", 0.2, 2.0, float(dish.fD), 0.01, key="da_fD")
-        elev = c[3].slider("Elevazione °", 1, 90, 30, key="da_el")
+        kind = c[0].selectbox("Tipo", ["offset", "prime"], index=0 if dish.kind == "offset" else 1, key="da_kind" + kx)
+        D = c[1].number_input("D (mm)", 50.0, 20000.0, float(dish.D_mm), key="da_D" + kx)
+        fD = c[2].number_input("f/D (equivalente per offset)", 0.2, 2.0, float(dish.fD), 0.01, key="da_fD" + kx)
+        elev = c[3].slider("Elevazione °", 1, 90, int(round(max(sc["elev_deg"], 1))), key="da_el" + kx)
         c = st.columns(4, vertical_alignment="bottom")
         f = geo.f_ghz
-        nf = c[0].number_input("NF LNA (dB)", 0.1, 20.0, 1.0 if f < 30 else 3.0 if f < 80 else 8.0, 0.1, key="da_nf")
-        azen = c[1].number_input("Att. zenitale (dB)", 0.0, 10.0, 0.1 if f < 20 else 0.3 if f < 60 else 1.0, 0.05, key="da_az")
-        rms = c[2].number_input("RMS superficie (mm)", 0.0, 3.0, 0.1, 0.01, key="da_rms")
-        line = c[3].number_input("Perdita linea (dB)", 0.0, 10.0, 0.1, 0.05, key="da_line")
+        nf = c[0].number_input("NF LNA (dB)", 0.1, 20.0, sc["nf_db"], 0.1, key="da_nf" + kx)
+        azen = c[1].number_input("Att. zenitale (dB)", 0.0, 10.0, sc["zenith_db"], 0.05, key="da_az" + kx)
+        rms = c[2].number_input("RMS superficie (mm)", 0.0, 3.0, sc["rms_mm"], 0.01, key="da_rms" + kx)
+        line = c[3].number_input("Perdita linea (dB)", 0.0, 10.0, sc["line_loss_db"], 0.05, key="da_line" + kx)
     ohm = 0.0
     if not isinstance(geo, geometry.RectHornGeometry):
         mat = materials.MATERIALS.get(S.get("material", ""), None)
@@ -1228,17 +1263,18 @@ def _results_body(S, geo, dish, polar_fig):
                            float(saved["fD"]), float(saved["fD"]) * float(saved["D_mm"]))
     except (KeyError, TypeError, ValueError):
         no_dish = sel[0] in (S.get("_res_jobs") or {})   # a run of this PC without its dish (launched by a script)
-    if S.get("_da_for") != sel[0]:
-        for k in ("da_kind", "da_D", "da_fD", "da_nf", "da_az"):
-            S.pop(k, None)
-        S["_da_for"] = sel[0]
-    if geo is None:                              # no feed open: the one of the first simulation chosen, as saved
-        try:                                     # with its results (any feed: free profile, STEP; Ivan 11/12/2026)
-            geo = deep_analysis.saved_feed(deep_analysis.load(sel[0]))
-        except Exception:                        # noqa: BLE001 - unreadable: said below
-            geo = None
-        if geo is None:                          # a run that kept no geometry: rebuilt from its type and band
-            geo = _job_geometry(next((j for j in done if j["dir"] == sel[0]), None), float(dish.fD))
+    # the feed of the first simulation chosen, as saved with its results, also with another feed open in the project
+    # (any feed: free profile, STEP; Ivan 11/12/2026): losses, blockage and the fast-solver curve are of that feed
+    try:
+        own = deep_analysis.saved_feed(deep_analysis.load(sel[0]))
+    except Exception:                            # noqa: BLE001 - unreadable: the open feed, or said below
+        own = None
+    j0 = next((j for j in done if j["dir"] == sel[0]), None)
+    if own is None and j0 is not None and (geo is None or j0.get("kind") != geo.kind
+                                           or abs(float(j0.get("f_ghz") or 0) - float(geo.f_ghz)) > 0.01):
+        own = _job_geometry(j0, float(dish.fD))  # a run that kept no geometry: rebuilt from its type and band
+    geo = own or geo
+    if geo is None:
         if geo is None:
             st.info(i18n.tr("Apri il feed di questa simulazione (o un progetto) per analizzarne i risultati."))
             return
@@ -1247,12 +1283,25 @@ def _results_body(S, geo, dish, polar_fig):
         # feed made for a 2.4 m offset): say it, open the box, and keep the dish with the run once chosen
         st.warning(i18n.tr("Questa simulazione non ha la parabola salvata: η, guadagno e G/T dipendono dalla parabola "
                            "scelta qui sotto. Metti la tua parabola e premi «💾 Salva la parabola con la simulazione»."))
-    spec = _dish_inputs(S, dish, geo, expanded=no_dish)
+    scen = _scenario(S, ((S.get("_res_jobs") or {}).get(sel[0]) or {}).get("project", {}).get("scenario"), geo.f_ghz)
+    # the boxes start again from the run's dish and receiver, or from the project's when a project is opened or its
+    # dish changes (Ivan 11/12/2026: «prime focus Ø 100 cm» kept from before the project was opened)
+    da_for = repr((sel[0], dish.kind, round(float(dish.D_mm), 1), round(float(dish.fD), 4), sorted(scen.items())))
+    import hashlib
+    kx = "_" + hashlib.md5(da_for.encode("utf-8")).hexdigest()[:8]
+    if S.get("_da_for") != da_for:                 # forget the boxes of the other runs and dishes
+        for k in [k for k in S.keys() if str(k).startswith("da_") and not str(k).endswith(kx)]:
+            S.pop(k, None)
+        S["_da_for"] = da_for
+    spec = _dish_inputs(S, dish, geo, expanded=no_dish, scen=scen, kx=kx)
     if no_dish and st.button(i18n.tr("💾 Salva la parabola con la simulazione"), key="oems_save_dish", type="primary"):
         jf = Path(sel[0]) / "job.json"
         meta = openems_local.read_json(jf)
         meta["project"] = {**(meta.get("project") or {}),
-                           "dish": {"kind": spec.kind, "D_mm": float(spec.D_mm), "fD": float(spec.fD)}}
+                           "dish": {"kind": spec.kind, "D_mm": float(spec.D_mm), "fD": float(spec.fD)},
+                           "scenario": {**(meta.get("project") or {}).get("scenario", {}),
+                                        "nf_db": float(spec.nf_db), "elev_deg": float(spec.elev_deg),
+                                        "zenith_db": float(spec.zenith_db), "rms_mm": float(spec.rms_mm)}}
         tmp = jf.with_suffix(".json.tmp")
         tmp.write_text(json.dumps(meta, indent=1, default=str), encoding="utf-8")
         tmp.replace(jf)
@@ -1278,9 +1327,15 @@ def _results_body(S, geo, dish, polar_fig):
     d0 = a["f0_detail"]
     c = st.columns(3)
     c[0].metric("S11 a f0", f"{s['s11_f0_db']:.1f} dB", help=f"VSWR {s['vswr_f0']:.2f}")
-    c[1].metric("Efficienza sulla parabola", f"{100 * d0['eta_total']:.1f} %")
+    c[1].metric("Efficienza sulla parabola", f"{100 * d0['eta_total']:.1f} %",
+                help=i18n.tr("Con superficie (RMS) e perdite, come nel Laboratorio. Il feed da solo, senza perdite: "
+                             "{e:.1f} % (come in «Simulazione & S11»).").format(e=100 * d0["eff"]["total"]))
     sph = a.get("sphere") or {}
-    c[2].metric("Direttività del feed", f"{sph.get('D_dbi', a['per_freq'][0]['D_bor_dbi']):.2f} dBi")
+    # which directivity it is, said (Ivan 11/12/2026: 10.99 here, 10.6 in the table below)
+    c[2].metric("Direttività del feed", f"{sph.get('D_dbi', a['per_freq'][0]['D_bor_dbi']):.2f} dBi",
+                help=i18n.tr("Dalla sfera completa a f0, con tutta la potenza irradiata. Nella tabella sotto, «D dBi "
+                             "(piani E/H)» è stimata dai soli piani E e H a ogni frequenza: con un feed non perfettamente "
+                             "simmetrico le due differiscono di qualche decimo di dB.") if sph else None)
     c = st.columns(3)
     c[0].metric("Guadagno", f"{d0['gain_dbi']:.2f} dBi")
     c[1].metric("G/T", f"{d0['g_over_t_db']:.2f} dB/K")
@@ -1362,9 +1417,15 @@ def _results_body(S, geo, dish, polar_fig):
     c = [st.container(), st.container()]
     fig = go.Figure()
     for v, nm, col in ((ps.E, "piano E", "#d62728"), (ps.H, "piano H", "#1f77b4")):
-        fig.add_trace(go.Scatter(x=ps.theta_deg, y=np.degrees(np.angle(v * np.conj(v[0]))), name=nm, line=dict(color=col)))
+        ph = np.degrees(np.angle(v * np.conj(v[0])))
+        x = np.asarray(ps.theta_deg, dtype=float)
+        # a break where the phase wraps at ±180°: no vertical lines across the chart
+        jump = np.where(np.abs(np.diff(ph)) > 180)[0] + 1
+        ph, x = np.insert(ph, jump, np.nan), np.insert(x, jump, np.nan)
+        fig.add_trace(go.Scatter(x=x, y=ph, name=nm, line=dict(color=col), connectgaps=False))
     fig.update_layout(title=f"Fase riferita al centro di fase ({dp['phase_center']['d_mm']:+.2f} mm)", xaxis_title="θ °",
-                      yaxis_title="°", xaxis_range=[0, 180], height=560)     # θ 0–180 everywhere (Ivan 10/12)
+                      yaxis_title=i18n.tr("fase (°)"), yaxis_dtick=45, yaxis_range=[-185, 185], xaxis_range=[0, 180],
+                      xaxis_dtick=20, height=560)
     with c[0]:
         _chart(_tag(fig))
     cv = dp["curve"]
@@ -1377,7 +1438,7 @@ def _results_body(S, geo, dish, polar_fig):
     with c[1]:
         _chart(_tag(fig))
     rows = [{"GHz": x["f_ghz"], "−10 dB E °": round(x["bw10_E"], 1), "−10 dB H °": round(x["bw10_H"], 1),
-             "X-pol dB": round(x["xpol_peak_db"], 1), "F/B dB": round(x["fb_db"], 1), "D dBi": round(x["D_bor_dbi"], 2),
+             "X-pol dB": round(x["xpol_peak_db"], 1), "F/B dB": round(x["fb_db"], 1), i18n.tr("D dBi (piani E/H)"): round(x["D_bor_dbi"], 2),
              "C. fase mm": round(x["pc_mm"], 2), "η %": round(100 * x["eta_total"], 1), "taper dB": round(x["edge_taper_db"], 1),
              "G dBi": round(x["gain_dbi"], 2), "G/T dB/K": round(x["g_over_t_db"], 2)} for x in a["per_freq"]]
     st.dataframe(rows, hide_index=True, width="stretch")
@@ -1388,6 +1449,14 @@ def _results_body(S, geo, dish, polar_fig):
                f"{a['pc_spread_mm']:.2f} mm" + (f" · P irr./P acc. {sph['rad_eff']:.3f} · scostamento BOR1 {sph['bor_dev_db']:.2f} dB"
                                                 if sph else "") + f" · mesh {(r.mesh.get('cells') or 0) / 1e6:.2f} M celle, "
                f"{_fmt_time(r.timing.get('total_s'))}")
+    if sph and abs(float(sph.get("rad_eff") or 1) - 1) > 0.01:
+        # a metal feed radiates all it accepts: more (or much less) is the error of the simulation, said (Ivan
+        # 11/12/2026: «P irr./P acc. 1.021» with no word)
+        st.warning(i18n.tr("Potenza irradiata / accettata = {x:.3f}: per un feed di metallo deve essere 1. Lo "
+                           "scostamento di {p:.1f} % è l'errore numerico di questa simulazione (maglia, sfera "
+                           "del campo lontano): direttività e guadagno sono incerti di circa {d:.2f} dB.").format(
+                     x=float(sph["rad_eff"]), p=100 * abs(float(sph["rad_eff"]) - 1),
+                     d=abs(10 * np.log10(float(sph["rad_eff"])))))
 
     _dd = f"{feedlab.FILE_NAME}_deep_{r.meta.get('kind')}"
     _dn = _filenames.pick(st, _dd, "oems_deep")
@@ -1461,10 +1530,30 @@ def _other_solver(r, me: str, done_jobs: list):
         if abs(float(j.get("f_ghz") or 0) - float(r.f0)) > 1e-3:
             continue
         try:
-            return want, deep_analysis.load(j["dir"])
+            R = deep_analysis.load(j["dir"])
         except Exception:                          # noqa: BLE001
             continue
+        free = kind in ("eme_profiled", "step_import")
+        no_geo = not (getattr(r, "geometry", None) or {}).get("r_input") or not (R.geometry or {}).get("r_input")
+        # the same feed, not another of its type (Ivan 11/12/2026: a Palace curve of another free-profile feed on the
+        # B); old runs without their geometry: only a catalogue feed, by type and frequency as before
+        if _same_feed(r, R) or (no_geo and not free and kind):
+            return want, R
     return None
+
+
+def _same_feed(a, b) -> bool:
+    """Two runs of the same feed: their saved geometry (radii, aperture, length) agrees within 0.01 mm. A run with no
+    saved geometry is never matched."""
+    ga, gb = getattr(a, "geometry", None) or {}, getattr(b, "geometry", None) or {}
+    keys = ("r_input", "r_aperture", "z_aperture", "outer_radius")
+    try:
+        if not all(ga.get(k) is not None and gb.get(k) is not None for k in keys[:3]):
+            return False
+        return all(abs(float(ga[k]) - float(gb[k])) < 0.01 for k in keys if ga.get(k) is not None
+                   and gb.get(k) is not None)
+    except (TypeError, ValueError):
+        return False
 
 
 def _pattern_compare(r, me, other, fm, mm_name, SOLV):
@@ -1490,6 +1579,12 @@ def _pattern_compare(r, me, other, fm, mm_name, SOLV):
     _chart(fig)
 
 
+def _wb_col(r) -> str:
+    """«S11 peggiore 47.000–47.200 GHz»: the band of the worst S11 in the column name (Ivan 11/12/2026)."""
+    wb = r.get("work_band")
+    return i18n.tr("S11 peggiore {a:.3f}–{b:.3f} GHz").format(a=wb[0], b=wb[1]) if wb else i18n.tr("S11 peggiore dB")
+
+
 def _compare_view(results, spec):
     rows = _compare_cached(tuple((lab, r.path, _key(r.path)[1]) for lab, r in results), _spec_tuple(spec))
     short = dict(zip([lab for lab, _ in results], _short_labels([lab for lab, _ in results])))
@@ -1503,7 +1598,7 @@ def _compare_view(results, spec):
     pcols = _param_columns(results)
     table = [{"Simulazione": lab,
               **{k: v[i] for k, v in pcols.items()},
-              "S11 f0 dB": round(r["s11_f0_db"], 1), "S11 peggiore dB": round(r["s11_max_band_db"], 1),
+              "S11 f0 dB": round(r["s11_f0_db"], 1), _wb_col(r): round(r["s11_max_band_db"], 1),
               "D dBi": round(r["D_dbi"], 2), "η %": round(100 * r["eta"], 1), "G dBi": round(r["gain_dbi"], 2),
               "G/T": round(r["g_over_t_db"], 2), "X-pol dB": round(r["xpol_db"], 1), "C. fase mm": round(r["pc_mm"], 2),
               "M celle": round(r["cells_M"], 2), "min": round(r["time_min"], 1)}
@@ -1644,13 +1739,11 @@ def _common_sections(S, geo, dish, polar_fig):
         with t[0]:
             _results_section(S, geo, dish, polar_fig)
     else:
-        for k in _RES_KEYS:
-            if k in S:
-                S[k] = S[k]
+        for k in [k for k in S.keys() if k in _RES_KEYS or str(k).startswith("da_")]:
+            S[k] = S[k]
 
 
-_RES_KEYS = ("oems_sel", "res_src", "oems_fsel", "da_kind", "da_D", "da_fD", "da_el", "da_nf", "da_az", "da_rms",
-             "da_line")
+_RES_KEYS = ("oems_sel", "res_src", "oems_fsel")        # and the «Parabola e ricevitore» boxes, da_*
 
 # ================================================================== 5. space mapping
 def _cells_help(f0):
