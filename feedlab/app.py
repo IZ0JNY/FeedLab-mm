@@ -1622,14 +1622,25 @@ with tabs[0]:
                             help="automatica: il feed è progettato come oggi per l'obiettivo scelto; taper al bordo: "
                                  "quanto è più debole il segnale sul bordo della parabola rispetto al centro (dB). "
                                  "Più taper = meno spillover e meno rumore dal terreno, ma meno superficie sfruttata")
-        if "ill_taper" not in S:
+        if ill_mode == "auto" and dish is not None:   # the taper the automatic illumination uses, not 10 dB
+            from feedlab_core import illumination as _illum0
+            _pk = "gt" if "G/T" in prio else "rx" if "RX" in prio else "gain"
+            S["ill_taper"] = min(25.0, max(6.0, round(float(_illum0.setting(dish.fD, _pk, None)["edge_db"]), 1)))
+        elif "ill_taper" not in S:
             S["ill_taper"] = 10.0
-        ill_taper = st.slider("Taper al bordo (dB)", 6.0, 25.0, step=0.5, key="ill_taper",
+        ill_taper = st.slider("Taper al bordo (dB)", 6.0, 25.0, step=0.1, key="ill_taper",
                               disabled=ill_mode != "taper", on_change=_sync_taper, args=("ill_taper", "lab_ill_taper"),
                               help="10–12 dB: massimo guadagno (classico); 12–16 dB: più G/T (EME, RX); < 10 dB: parabola "
                                    "molto illuminata, più spillover")
     if dish is not None:
         S.dish = dish                            # the dish chosen here drives every other tab
+        if S.f_ghz:                              # and ④ starts from it for a run of this band without its dish
+            with contextlib.suppress(Exception):
+                from feedlab_core import openems_local as _oel
+                _ld = {"kind": dish.kind, "D_mm": float(dish.D_mm), "fD": float(dish.fD), "f_ghz": float(S.f_ghz)}
+                _lf = _oel.work_dir() / "_last_dish.json"
+                if (_oel.read_json(_lf) or {}) != _ld:
+                    _lf.write_text(json.dumps(_ld), encoding="utf-8")
         _show_dish()
     with c3:
         st.subheader("Parabola")
@@ -1648,7 +1659,16 @@ with tabs[0]:
             st.caption("L'HPBW reale dipende dall'illuminazione del feed: dopo la scelta del feed è calcolato dal suo lobo "
                        "nella scheda Simulazione & S11.")
             st.write(f"Guadagno a 60%: **{reflector.gain_dbi(dish.D_mm, lam, 0.6):.1f} dBi**")
-            rms = st.number_input("Precisione superficie RMS (mm)", 0.0, 5.0, 0.2, 0.01)
+            # the same surface RMS as the Laboratory's «Scenario d'uso» (Ivan 11/12/2026: 0.20 here, 0.10 there)
+            _lab_r = float(S.get("lab_sc_rms", _projmod.default_scenario(S.f_ghz)["rms_mm"]))
+            if "wiz_rms" not in S or S.get("_lab_rms_seen") != _lab_r:   # changed in the Laboratory (or a project)
+                S["wiz_rms"] = _lab_r
+            S["_lab_rms_seen"] = _lab_r
+            rms = st.number_input("Precisione superficie RMS (mm)", 0.0, 3.0, step=0.01, key="wiz_rms")
+            if abs(float(rms) - _lab_r) > 1e-9:          # changed here: the Laboratory takes it (rendered later)
+                S["lab_sc_rms"] = float(rms)
+                S["_lab_rms_seen"] = float(rms)
+                st.rerun()
             st.write(f"Perdita Ruze: **{reflector.ruze_loss_db(rms, lam):.2f} dB**")
             if dish.note:
                 st.info(dish.note)
@@ -2285,7 +2305,9 @@ with tabs[3], contextlib.suppress(_Skip):
             _dt = next(d for d in (15, 30, 45, 90, 180, 360, 720, 1440) if _span / d <= 8)   # round ticks
             fig.update_layout(height=460, xaxis_title="θ (°)", yaxis_title="dB", yaxis_range=[-40, 1], xaxis_range=[0, 180],
                               yaxis2=dict(overlaying="y", side="right", title="fase E (°)", tickmode="linear",
-                                          dtick=_dt, showgrid=False), title="Pattern cartesiano")
+                                          dtick=_dt, showgrid=False), title="Pattern cartesiano",
+                              # legend above the chart: on the right it sat under the phase axis, cut (PC check 11/12)
+                              legend=dict(orientation="h", x=0, y=1.0, yanchor="bottom"))
             st.plotly_chart(fig, width="stretch")
         dish = S.dish or wizard.dish_from_prime(600, 0.6)
         blk = geo.blockage_diameter() / dish.D_mm if dish.kind == "prime" else 0.0
@@ -2670,10 +2692,13 @@ with tabs[2], contextlib.suppress(_Skip):
                         "CAD e importalo di nuovo. Per analizzarlo usa Simulazione & S11 e Full-wave openEMS."))
         raise _Skip
     st.header("Laboratorio: varia le quote e guarda cosa cambia")
-    if "lab_ill_taper" not in S:
+    if S.get("ill_mode", "auto") == "auto" and S.get("ill_info"):
+        # automatic illumination: the slider shows the taper actually used, not a stale 10 dB (Ivan 11/12/2026)
+        S["lab_ill_taper"] = min(25.0, max(6.0, round(float(S["ill_info"][1]), 1)))
+    elif "lab_ill_taper" not in S:
         S["lab_ill_taper"] = float(S.get("ill_taper", 10.0))
     _lt1, _lt2 = st.columns([2, 3])
-    _lt1.slider("Taper al bordo (dB) — come nella Procedura guidata", 6.0, 25.0, step=0.5, key="lab_ill_taper",
+    _lt1.slider("Taper al bordo (dB) — come nella Procedura guidata", 6.0, 25.0, step=0.1, key="lab_ill_taper",
                 on_change=_sync_taper, args=("lab_ill_taper", "ill_taper"),
                 help="lo stesso cursore della Procedura guidata: spostandolo il feed viene riprogettato per il nuovo "
                      "taper e tutte le simulazioni si aggiornano (l'illuminazione passa a 'Taper al bordo scelto da me')")
@@ -2698,7 +2723,8 @@ with tabs[2], contextlib.suppress(_Skip):
                                    key="lab_sc_nf")
             line = c[3].number_input("Perdita linea (dB)", 0.0, 10.0, 0.1, 0.05, key="lab_sc_line",
                                      help="perdita della linea feed → LNA (RX) o PA → feed (TX)")
-            rms = c[4].number_input("RMS superficie (mm)", 0.0, 3.0, 0.1, 0.01, key="lab_sc_rms")
+            rms = c[4].number_input("RMS superficie (mm)", 0.0, 3.0, step=0.01, key="lab_sc_rms",
+                                    **({} if "lab_sc_rms" in S else {"value": 0.1}))
             azen = c[5].number_input("Att. zenitale (dB)", 0.0, 10.0, 0.1 if S.f_ghz < 20 else 0.3 if S.f_ghz < 60 else 1.0 if S.f_ghz < 200 else 2.0, 0.05,
                                      key="lab_sc_azen")
         sc = explore.Scenario(dish.kind, dish.D_mm, dish.fD, max(elev, 1), noise.receiver_temp(nf), azen, 290.0, rms, line,

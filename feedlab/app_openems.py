@@ -1263,6 +1263,27 @@ def _results_body(S, geo, dish, polar_fig):
                            float(saved["fD"]), float(saved["fD"]) * float(saved["D_mm"]))
     except (KeyError, TypeError, ValueError):
         no_dish = sel[0] in (S.get("_res_jobs") or {})   # a run of this PC without its dish (launched by a script)
+    if no_dish and not S.get("dish"):
+        # no project open either: the dish last used in ④ for this band, else the newest dish saved with a run of
+        # the same band, never «prime focus Ø 100 cm» (Ivan 11/12/2026, PC check of the 1.0)
+        f_run = float(next((j.get("f_ghz") for j in done if j["dir"] == sel[0]), 0) or 0)
+        def _band_ok(f):
+            return f_run > 0 and abs(float(f or 0) - f_run) <= 0.01 * f_run
+        cand = None
+        last = openems_local.read_json(openems_local.work_dir() / "_last_dish.json") or {}
+        if _band_ok(last.get("f_ghz")):
+            cand = last
+        else:
+            for j in sorted(done, key=lambda j: -float(j.get("created") or 0)):
+                dd = (j.get("project") or {}).get("dish")
+                if dd and _band_ok(j.get("f_ghz")):
+                    cand = dd
+                    break
+        try:
+            dish = wizard.Dish("offset" if cand["kind"] == "offset" else "prime", float(cand["D_mm"]),
+                               float(cand["fD"]), float(cand["fD"]) * float(cand["D_mm"]))
+        except (KeyError, TypeError, ValueError):
+            pass
     # the feed of the first simulation chosen, as saved with its results, also with another feed open in the project
     # (any feed: free profile, STEP; Ivan 11/12/2026): losses, blockage and the fast-solver curve are of that feed
     try:
@@ -1294,6 +1315,13 @@ def _results_body(S, geo, dish, polar_fig):
             S.pop(k, None)
         S["_da_for"] = da_for
     spec = _dish_inputs(S, dish, geo, expanded=no_dish, scen=scen, kx=kx)
+    if no_dish and (spec.kind, round(float(spec.D_mm), 1), round(float(spec.fD), 4)) != (
+            dish.kind, round(float(dish.D_mm), 1), round(float(dish.fD), 4)):   # typed here: remembered for the
+        _ld = {"kind": spec.kind, "D_mm": float(spec.D_mm), "fD": float(spec.fD), "f_ghz": float(geo.f_ghz)}
+        _lf = openems_local.work_dir() / "_last_dish.json"
+        if (openems_local.read_json(_lf) or {}) != _ld:                     # next run without its dish
+            with contextlib.suppress(OSError):
+                _lf.write_text(json.dumps(_ld), encoding="utf-8")
     if no_dish and st.button(i18n.tr("💾 Salva la parabola con la simulazione"), key="oems_save_dish", type="primary"):
         jf = Path(sel[0]) / "job.json"
         meta = openems_local.read_json(jf)
