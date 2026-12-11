@@ -124,3 +124,12 @@ def test_metric_screws_with_4_40_thread_in_the_base_of_a_round_flange():
     items = P.check(plv, g)
     assert [i.key for i in items] == list(P.TITLES)
     assert not [p for i in items for p in i.problems if "non passa" in str(p)]
+
+
+def test_drawing_note_names_the_thread_of_the_base():
+    """The feed drawing said «flangia forata per WR-22 UG-383/U: M2.5» with 4-40 UNC chosen for the base."""
+    for th in ("M2.5", "M2", "4-40 UNC"):
+        plv, g = _build("pickett_potter", 47.088, "WR-22", "round_guide_side", "metric", thread=th)
+        assert f"flangia forata per WR-22 UG-383/U: {th}, 4 fori spina" in g.notes
+    plv, g = _build("w2imu", 24.048, "WR-42", "guide_side", "metric", thread="4-40 UNC")
+    assert any(n.startswith("flangia forata per WR-42") and ": 4-40 UNC," in n for n in g.notes)

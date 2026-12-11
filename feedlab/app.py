@@ -3307,8 +3307,7 @@ with tabs[6], contextlib.suppress(_Skip):
         _dmax = flanges.max_hole_dia(wg, dcirc_)
         _dmin = round(flanges.SCREWS[_scr][0] + 0.1, 1)
         k_ = f"{scheme}_{wg}_{system}"                       # every scheme keeps its own advanced settings
-        with a2:
-            _section_card(mounting, scheme, _scr if scheme != "none" else "")
+        _card = a2.empty()          # filled below, once the thread of the base holes is known
         with st.expander("⚙️ Avanzate: fori, filetti, lamature, viti, piastrina", expanded=False), \
                 st.container(key="adv_mount_box"):
             # one long list split in sub-menus (Ivan, 2026-12-04): feed-base holes | waveguide → plate screws |
@@ -3445,6 +3444,11 @@ with tabs[6], contextlib.suppress(_Skip):
                                                placeholder=i18n.tr("automatico (λ/4)"))
         d.update(scheme=scheme, scheme_title=mounting.SCHEMES[scheme][0], system=system, drill=_drill)
         S["mount_ui"] = d
+        # the waveguide screws go into the threaded base: the sketch names that thread (4-40 UNC also with metric
+        # screws on the round MIL flanges, Ivan 2026-12-11), not the metric default
+        with _card.container():
+            _section_card(mounting, scheme, ("" if scheme == "none" else
+                                             d.get("thread") or _scr if d.get("base_holes") == "tap" else _scr))
         # drilling applied at once (feed and plate), so the 3D views below follow every change
         try:
             plv = plate.design_plate(S.f_ghz, wg, dcirc0, pol0, rr0, opt0, holes=system if d["holes"] else None,
