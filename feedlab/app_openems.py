@@ -685,7 +685,7 @@ def _queue_section(S):
                            "dopo l'altra in background: puoi chiudere il programma, ma il PC deve restare acceso.").format(
                    t=_fmt_time(tot), w=time.strftime(i18n.tr("alle %H:%M del %d/%m"), time.localtime(start))
                    if at else i18n.tr("subito"),
-                   e=time.strftime("%H:%M", time.localtime(start + tot))))
+                   e=_clock(start + tot)))
         if busy:
             st.caption("Ci sono simulazioni in corso: la coda parte quando finiscono.")
         qwhere, qsrv = "pc", None
@@ -750,6 +750,15 @@ def _jobs_section(S):
         _jobs_live(S)
     else:
         _jobs_list(jobs)
+
+
+def _clock(t: float, now: float | None = None) -> str:
+    """«15:15» today, «12/12 15:15» on another day (Ivan 11/12/2026: the end of a queue fell on the next day and
+    nothing said so)."""
+    now = time.time() if now is None else now
+    if time.strftime("%Y%m%d", time.localtime(t)) == time.strftime("%Y%m%d", time.localtime(now)):
+        return time.strftime("%H:%M", time.localtime(t))
+    return time.strftime("%d/%m %H:%M", time.localtime(t))
 
 
 def _resume():
@@ -836,7 +845,7 @@ def _job_when(j, stt: str) -> str:
     rest = _job_when_rest(j, stt)
     if stt in ("done", "error", "stopped", "interrotto") and t0:
         t1 = j.get("ended")
-        head = f"{hm(t0)} → {hm(t1)} ({_fmt_time(max(0, t1 - t0))})" if t1 else i18n.tr("partita {h}").format(h=hm(t0))
+        head = f"{hm(t0)} → {hm(t1)} ({_fmt_time(t1 - t0)})" if t1 and t1 >= t0 else i18n.tr("partita {h}").format(h=hm(t0))
     elif stt in ("running", "reconnect") and t0:
         head = i18n.tr("partita {h}").format(h=hm(t0))
     elif stt == "queued" and j.get("created"):
@@ -855,20 +864,42 @@ def _job_when_rest(j, stt: str) -> str:
             return i18n.tr("in calcolo")
         r = "~" if j.get("eta_rough") else ""
         return i18n.tr("resta {t} · fine {h}").format(t=r + _fmt_time(eta),
-                                                      h=r + time.strftime("%H:%M", time.localtime(now + eta)))
+                                                      h=r + _clock(now + eta, now))
     if stt == "queued":
         if j.get("start_in_s") is not None:
             r = "~" if j.get("times_rough") else ""
             return i18n.tr("parte {a} · fine {b}").format(
-                a=r + time.strftime("%H:%M", time.localtime(now + j["start_in_s"])),
-                b=r + time.strftime("%H:%M", time.localtime(now + j["end_in_s"])))
+                a=r + _clock(now + j["start_in_s"], now),
+                b=r + _clock(now + j["end_in_s"], now))
         return i18n.tr("in attesa")
+    if stt == "done" and not j.get("has_results"):
+        return i18n.tr("risultati non ancora sul PC")
     if stt == "done":
         sm = j["summary"]
         return "S11 %.1f dB · D %.1f dBi" % (sm.get("s11_f0_db", float("nan")), sm.get("Dmax_dbi", float("nan")))
     if stt == "error":
-        return i18n.tr("vedi ⋯ per il motivo")
+        return _why_failed(j)
+    if stt == "stopped":
+        return i18n.tr("fermata: nessun risultato")
+    if stt == "interrotto":
+        return i18n.tr("interrotta: nessun risultato")
+    if stt == "reconnect":
+        return i18n.tr("ancora sul server: i risultati arrivano alla fine")
     return ""
+
+
+_OOM = __import__("re").compile(r"out of memory|bad_alloc|oom|killed|memoria|cannot allocate|mpi_abort.*memory", 2)
+
+
+def _why_failed(j) -> str:
+    """Why an error row has no results, in a few words (Ivan 11/12/2026): memory, or the first line of the error."""
+    err = " ".join(str(j.get("error") or "").split())
+    tail = str(j.get("log_tail") or "")[-3000:]
+    if _OOM.search(err) or _OOM.search(tail):
+        return i18n.tr("errore: memoria finita")
+    if err:
+        return i18n.tr("errore: {e}").format(e=err[:70] + ("…" if len(err) > 70 else ""))
+    return i18n.tr("errore: vedi ⋯ per il motivo")
 
 
 JOB_FILTERS = {"all": "Tutte", "done": "Finite", "running": "In corso", "failed": "Fallite o fermate"}   # Ivan 10/12/2026; stopped ones too (0.9.7)
@@ -911,7 +942,20 @@ def _jobs_list(jobs):
         fday = c[3].selectbox("Giorno", ["all"] + [dnames[d] for d in dlist], key="oems_jf_day_" + i18n.get_lang(),
                               format_func=lambda k: i18n.tr("Tutti i giorni") if k == "all" else k)
     failed = [j for j in jobs if _job_state(j) in FAILED]
-    if failed and st.button(i18n.tr("🧹 Togli le fallite e le fermate ({n})").format(n=len(failed)), key="oems_jobs_clear"):
+    # tick the rows, then «Confronta» (Ivan 11/12/2026: in place of the chips of ④ by hand)
+    ticked = [j["dir"] for j in jobs if _st.session_state.get("oems_cmp_" + j["name"])]
+    bc = st.columns([1.7, 1.1, 2.4, 2.8], vertical_alignment="center")
+    if bc[0].button(i18n.tr("📊 Confronta le spuntate ({n})").format(n=len(ticked)), key="oems_cmp_go",
+                    disabled=len(ticked) < 2, type="primary" if len(ticked) >= 2 else "secondary",
+                    help=i18n.tr("Spunta almeno due simulazioni finite nell'elenco")):
+        _st.session_state["oems_view_many"] = ticked
+        _st.session_state["_open_results"] = True
+        _st.rerun(scope="app")
+    if ticked and bc[1].button(i18n.tr("Togli le spunte"), key="oems_cmp_none"):
+        for j in jobs:
+            _st.session_state.pop("oems_cmp_" + j["name"], None)
+        _st.rerun()
+    if failed and bc[2].button(i18n.tr("🧹 Togli le fallite e le fermate ({n})").format(n=len(failed)), key="oems_jobs_clear"):
         _st.session_state["oems_jobs_clear_ask"] = True
     if _st.session_state.get("oems_jobs_clear_ask") and failed:
         st.warning(i18n.tr("Cancello {n} simulazioni fallite, con le loro cartelle?").format(n=len(failed)))
@@ -933,48 +977,53 @@ def _jobs_list(jobs):
     days: dict = {}
     for j in shown:
         days.setdefault(time.strftime("%Y-%m-%d", time.localtime(j["created"])), []).append(j)
+    today = time.strftime("%Y-%m-%d")
     for day in sorted(days, reverse=True):         # newest on top: today, then yesterday (Ivan 10/12/2026)
-        _st.markdown("<div style='font-size:1.1rem;font-weight:700;margin:14px 0 2px;border-bottom:1px solid "
-                     "rgba(128,128,128,.35)'>📅 %s</div>" % time.strftime("%d/%m/%Y", time.strptime(day, "%Y-%m-%d")),
-                     unsafe_allow_html=True)
-        for j in sorted(days[day], key=lambda x: x["created"], reverse=True):
-            _job_row(j, states)
+        # each day in its box with the arrow: today open, the other days closed (Ivan 11/12/2026: «metti le
+        # freccette per minimizzare le simulazioni degli altri giorni»); a day chosen in the filter opens
+        with st.expander("📅 " + time.strftime("%d/%m/%Y", time.strptime(day, "%Y-%m-%d")),
+                         expanded=day == today or fday != "all", key="oems_day_" + day):
+            for j in sorted(days[day], key=lambda x: x["created"], reverse=True):
+                _job_row(j, states)
     st.caption(i18n.tr("Cartella: {p}").format(p=openems_local.work_dir()))
 
 
 def _job_row(j, states):
     if True:
         stt = _job_state(j)
-        c = st.columns([3.6, 2.0, 1.6, 4.2, 0.6], vertical_alignment="center")
-        name = j["label"] if j["label"] and j["label"] not in (j["kind"], geometry.feed_name(j["kind"]),
-                                                               i18n.tr(geometry.feed_name(j["kind"]))) else ""
-        feed = i18n.tr(geometry.feed_name(j["kind"]))
-        if name and name.lower() in feed.lower():          # «W2IMU dual-mode · W2IMU»: the label says it already
-            name = ""
-        c[0].markdown(f"<div style='{_ROW_CSS}'><b>{feed} {j['f_ghz']:g} GHz</b>"
-                      + (f" · {name}" if name else "") + "</div>", unsafe_allow_html=True)
+        ok = stt == "done" and j.get("has_results")
+        # a tick to compare, the name with dish and f/D, «📊 Risultati» on the row; the runs with no results in grey
+        # with the reason (Ivan 11/12/2026: «come visualizzare bene le simulazioni lanciate»)
+        c = st.columns([0.25, 4.1, 1.8, 1.4, 3.3, 1.4, 0.45], vertical_alignment="center")
+        if ok:
+            c[0].checkbox("✓", key="oems_cmp_" + j["name"], label_visibility="collapsed")
+        grey = "" if ok or stt in ("running", "queued", "reconnect") else "color:#9a9a9a;"
+        full = openems_local.run_name(j, solver=False)
+        head_, _, tail_ = full.partition(" · ")
+        c[1].markdown(f"<div style='{_ROW_CSS};{grey}'><b>{head_}</b>" + (f" · {tail_}" if tail_ else "")
+                      + "</div>", unsafe_allow_html=True)
         sol = j.get("solver") or "openems"
         col = {"palace": "#ff7f0e"}.get(sol, "#1f77b4")
         where = ("🗄️\u00a0" + (j.get("server") or "Server").split(" · ")[0]) if j.get("where") == "remote" \
             else "💻 " + i18n.tr("PC")
-        c[1].markdown(f"<div style='{_ROW_CSS}'><b style='color:{col}'>{'Palace' if sol == 'palace' else 'openEMS'}"
+        c[2].markdown(f"<div style='{_ROW_CSS}'><b style='color:{col}'>{'Palace' if sol == 'palace' else 'openEMS'}"
                       f"</b> · {where}</div>", unsafe_allow_html=True)
         ic, lab = states.get(stt, ("", STATE_IT.get(stt, stt)))
-        c[2].markdown(f"<div style='{_ROW_CSS}'>{ic} {lab}</div>", unsafe_allow_html=True)
+        c[3].markdown(f"<div style='{_ROW_CSS};{grey}'>{ic} {lab}</div>", unsafe_allow_html=True)
         bar = ""
         if stt == "running":
             pr = min(1.0, max(0.0, float(j.get("progress") or 0)))
             bar = (f"<div style='background:rgba(128,128,128,.22);border-radius:3px;height:6px;margin-top:3px'>"
                    f"<div style='width:{pr * 100:.0f}%;background:{col};height:6px;border-radius:3px'></div></div>")
-        c[3].markdown(f"<div style='{_ROW_CSS}'>{_job_when(j, stt)}{bar}</div>", unsafe_allow_html=True)
-        with c[4].popover("⋯"):
+        c[4].markdown(f"<div style='{_ROW_CSS};{grey}'>{_job_when(j, stt)}{bar}</div>", unsafe_allow_html=True)
+        if ok and c[5].button("📊 " + i18n.tr("Risultati"), key="res_" + j["name"]):
+            _st.session_state["oems_view"] = j["dir"]
+            _st.session_state["_open_results"] = True
+            _st.rerun(scope="app")
+        with c[6].popover("⋯"):
             st.caption(time.strftime("%d/%m %H:%M", time.localtime(j["created"])) + " · " + (
                 i18n.tr("maglia {q}").format(q=i18n.tr(j.get("quality") or "Buona")) if sol == "palace"
                 else f"{j['cells_per_lambda']} " + i18n.tr("celle/λ")) + (f" · {j['study']}" if j["study"] else ""))
-            if stt == "done" and j["has_results"] and st.button("📊 Vedi i risultati", key="view" + j["name"]):
-                _st.session_state["oems_view"] = j["dir"]
-                _st.session_state["_open_results"] = True    # PRO: ④ opens by itself (computed only while open)
-                st.rerun()
             if stt == "error" and j.get("error"):
                 st.error(j["error"][:400])
             if stt in ("running", "queued", "reconnect") and st.button("⏹️ Ferma", key="stop" + j["name"]):
@@ -1019,6 +1068,16 @@ def _dish_inputs(S, dish, geo):
             ohm = materials.feed_ohmic_loss_db(geo.staircase(wavelength_mm(f) / 10), f, mat)
     blk = geo.blockage_diameter() if kind == "prime" else 0.0
     return deep_analysis.DishSpec(kind, D, fD, elev, nf, azen, rms, line + ohm, block_diam_mm=blk)
+
+
+def _spec_line(spec) -> str:
+    """The dish and receiver behind η, G and G/T (Ivan 11/12/2026: G/T 35.16 here, 39.11 in the report)."""
+    kind = "offset" if spec.kind == "offset" else "prime focus"
+    return i18n.tr("Calcolati con: parabola {k} Ø {D:g} cm f/D {fD:.2f} · NF LNA {nf:.1f} dB · RMS superficie {rms:.2f} mm · "
+                   "perdite {ll:.2f} dB · elevazione {el:.0f}° · att. zenitale {az:.2f} dB. Si cambiano in «Parabola e "
+                   "ricevitore per l'analisi».").format(k=kind, D=round(spec.D_mm / 10, 1), fD=spec.fD, nf=spec.nf_db,
+                                                       rms=spec.rms_mm, ll=spec.line_loss_db, el=spec.elev_deg,
+                                                       az=spec.zenith_db)
 
 
 def _chart(fig, title: str | None = None) -> None:
@@ -1094,19 +1153,20 @@ def _job_geometry(j, fD=0.5):
 
 def _results_body(S, geo, dish, polar_fig):
     done = [j for j in openems_local.list_jobs() if j["has_results"]]
-    up = st.file_uploader("…oppure carica un results.json (da un altro PC)", type="json", key="oems_up")
+    with st.expander(i18n.tr("📤 Carica un results.json da un altro PC")):   # closed: rarely used (0.9.9)
+        up = st.file_uploader("…oppure carica un results.json (da un altro PC)", type="json", key="oems_up",
+                              label_visibility="collapsed")
     if up is not None:
         d = openems_local.work_dir() / "_uploaded" / time.strftime("%Y%m%d-%H%M%S")
         d.mkdir(parents=True, exist_ok=True)
         (d / "results.json").write_bytes(up.getvalue())
         S["oems_uploaded"] = str(d)
-    opts = {j["dir"]: f"{i18n.tr(geometry.feed_name(j['kind']))} {j['f_ghz']:g} GHz · "
-                      + (f"{j['cells_per_lambda']} " + i18n.tr("celle/λ") + " · " if j["cells_per_lambda"] else
-                         "Palace · " + i18n.tr("maglia {q}").format(q=i18n.tr(j.get("quality") or "Buona")) + " · ")
-                      + (f"{j['label']} · " if j["label"] and j["label"] not in (
-                          j["kind"], geometry.feed_name(j["kind"]), i18n.tr(geometry.feed_name(j["kind"])), "Palace") else "")
-                      + f"{i18n.tr(j['study'] or 'singola')} · {time.strftime('%d/%m %H:%M', time.localtime(j['created']))}"
-            for j in done}
+    def _where(j):
+        return (j.get("server") or "Server").split(" · ")[0] if j.get("where") == "remote" else i18n.tr("PC")
+    # the same name as in ③, with the solver, where and when (Ivan 11/12/2026: «più specifici coi nomi»)
+    opts = {j["dir"]: " · ".join((openems_local.run_name(j), _where(j),
+                                  time.strftime('%d/%m %H:%M', time.localtime(j['created'])))) for j in done}
+    S["_res_jobs"] = {j["dir"]: j for j in done}
     if S.get("oems_uploaded"):
         opts = {S["oems_uploaded"]: "results.json caricato", **opts}
     S["_res_opts"] = opts
@@ -1132,8 +1192,25 @@ def _results_body(S, geo, dish, polar_fig):
     if dish is None:
         from feedlab_core import wizard as _wz
         dish = S.get("dish") or _wz.dish_from_prime(1000, 0.5)
-    if geo is None:                              # no feed open: the one of the first simulation chosen
-        geo = _job_geometry(next((j for j in done if j["dir"] == sel[0]), None), float(dish.fD))
+    # the dish the simulation was made for, kept with it (Ivan 11/12/2026: G/T 35.16 in ④, 39.11 in the report):
+    # it wins over the open project; the boxes of «Parabola e ricevitore» start again from it at every other run
+    saved = ((S.get("_res_jobs") or {}).get(sel[0]) or {}).get("project", {}).get("dish") or {}
+    try:
+        dish = wizard.Dish("offset" if saved["kind"] == "offset" else "prime", float(saved["D_mm"]),
+                           float(saved["fD"]), float(saved["fD"]) * float(saved["D_mm"]))
+    except (KeyError, TypeError, ValueError):
+        pass
+    if S.get("_da_for") != sel[0]:
+        for k in ("da_kind", "da_D", "da_fD", "da_nf", "da_az"):
+            S.pop(k, None)
+        S["_da_for"] = sel[0]
+    if geo is None:                              # no feed open: the one of the first simulation chosen, as saved
+        try:                                     # with its results (any feed: free profile, STEP; Ivan 11/12/2026)
+            geo = deep_analysis.saved_feed(deep_analysis.load(sel[0]))
+        except Exception:                        # noqa: BLE001 - unreadable: said below
+            geo = None
+        if geo is None:                          # a run that kept no geometry: rebuilt from its type and band
+            geo = _job_geometry(next((j for j in done if j["dir"] == sel[0]), None), float(dish.fD))
         if geo is None:
             st.info(i18n.tr("Apri il feed di questa simulazione (o un progetto) per analizzarne i risultati."))
             return
@@ -1148,6 +1225,7 @@ def _results_body(S, geo, dish, polar_fig):
         _compare_view(results, spec)
         return
     label, r = results[0]
+    st.markdown(f"#### {label}")                # which run this is, in full (Ivan 11/12/2026)
     rk = _key(r.path)
     st_ = _spec_tuple(spec)
     a = _analyze_cached(*rk, st_)
@@ -1168,6 +1246,7 @@ def _results_body(S, geo, dish, polar_fig):
     c[0].metric("HPBW della parabola", f"{d0['hpbw_deg']:.3f}°", help="dal lobo full-wave del feed, per integrazione sull'apertura")
     c[1].metric("HPBW piano E / H", f"{d0['hpbw_E_deg']:.3f}° / {d0['hpbw_H_deg']:.3f}°")
     c[2].metric("Primo lobo laterale", f"{d0['sidelobe_db']:.1f} dB")
+    st.caption(_spec_line(spec))
     if feedlab.EDITION:
         from feedlab_core import fig_pdf
         fig_pdf.note(i18n.tr("S11 a f0") + f": {s['s11_f0_db']:.1f} dB · " + i18n.tr("Efficienza sulla parabola")
@@ -1371,15 +1450,26 @@ def _pattern_compare(r, me, other, fm, mm_name, SOLV):
 def _compare_view(results, spec):
     rows = _compare_cached(tuple((lab, r.path, _key(r.path)[1]) for lab, r in results), _spec_tuple(spec))
     short = dict(zip([lab for lab, _ in results], _short_labels([lab for lab, _ in results])))
+    SOLV = {"openems": "openEMS", "palace": "Palace"}
+
+    def legend(lab, row):                          # the solver always in the legend (Ivan 11/12/2026)
+        sv = SOLV.get(row.get("solver") or "openems", "openEMS")
+        parts = [p[len(sv):].strip() if p.startswith(sv) else p for p in short.get(lab, lab).split(" · ")]
+        return " · ".join([sv] + [p for p in parts if p])
+    names = [legend(lab, row) for (lab, _), row in zip(results, rows)]
     pcols = _param_columns(results)
-    table = [{"Simulazione": short.get(r["label"], r["label"]),
+    table = [{"Simulazione": lab,
               **{k: v[i] for k, v in pcols.items()},
-              "celle/λ": r["cells_per_lambda"], "M celle": round(r["cells_M"], 2), "min": round(r["time_min"], 1),
               "S11 f0 dB": round(r["s11_f0_db"], 1), "S11 peggiore dB": round(r["s11_max_band_db"], 1),
-              "D dBi": round(r["D_dbi"], 2), "η %": round(100 * r["eta"], 1), "C. fase mm": round(r["pc_mm"], 2),
-              "X-pol dB": round(r["xpol_db"], 1), "G dBi": round(r["gain_dbi"], 2), "G/T": round(r["g_over_t_db"], 2)}
-             for i, r in enumerate(rows)]
+              "D dBi": round(r["D_dbi"], 2), "η %": round(100 * r["eta"], 1), "G dBi": round(r["gain_dbi"], 2),
+              "G/T": round(r["g_over_t_db"], 2), "X-pol dB": round(r["xpol_db"], 1), "C. fase mm": round(r["pc_mm"], 2),
+              "M celle": round(r["cells_M"], 2), "min": round(r["time_min"], 1)}
+             for i, ((lab, _), r) in enumerate(zip(results, rows))]
     st.dataframe(table, hide_index=True, width="stretch")
+    best = max(rows, key=lambda r: r["g_over_t_db"])
+    st.info(f"G/T migliore: **{names[rows.index(best)]}** ({best['g_over_t_db']:.2f} dB/K, "
+            f"η {100 * best['eta']:.1f} %).")
+    st.caption(_spec_line(spec))
     if feedlab.EDITION:
         from feedlab_core import fig_pdf
         for row in table:
@@ -1394,14 +1484,49 @@ def _compare_view(results, spec):
             st.success("Mesh convergente: tra le due mesh più fitte D cambia < 0.1 dB, η < 0.5 %, S11 < 2 dB.")
         elif conv["ok"] is False:
             st.warning("Mesh non ancora convergente: aggiungi una simulazione con più celle per λ.")
+    st.pills(i18n.tr("Curve da mostrare in tutti i grafici"), list(_RES_SOURCES), selection_mode="multi",
+             default=list(_RES_SOURCES), key="res_src", format_func=lambda k: _RES_SOURCES[k])
+    pal = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd", "#8c564b", "#e377c2", "#17becf"]
     fig = go.Figure()
-    for label, r in results:
-        fig.add_trace(go.Scatter(x=r.freq_ghz, y=r.s11_db, name=short.get(label, label)))
+    for k, ((label, r), nm) in enumerate(zip(results, names)):
+        fig.add_trace(go.Scatter(x=r.freq_ghz, y=r.s11_db, name=nm, line=dict(color=pal[k % len(pal)])))
+    for lvl in (-15, -20):
+        fig.add_hline(y=lvl, line_dash="dot", line_color="gray")
     fig.update_layout(title="S11 a confronto", xaxis_title="GHz", yaxis_title="dB", height=560)
     _chart(fig)
-    best = max(rows, key=lambda r: r["g_over_t_db"])
-    st.info(f"G/T migliore: **{short.get(best['label'], best['label'])}** ({best['g_over_t_db']:.2f} dB/K, "
-            f"η {100 * best['eta']:.1f} %).")
+    # the patterns of every run, overlaid (Ivan 11/12/2026: «tutto qui?» with two runs chosen)
+    for title, plane in (("Diagramma piano E a f0", 0.0), ("Diagramma piano H a f0", 90.0)):
+        fig = go.Figure()
+        for k, ((label, r), nm) in enumerate(zip(results, names)):
+            try:
+                ff = r.ff_at(float(r.f0))
+                jj = int(np.argmin(np.abs(np.asarray(ff.phis) - plane)))
+                E = np.abs(ff.Et[:, jj]) ** 2 + np.abs(ff.Ep[:, jj]) ** 2
+            except Exception:                      # noqa: BLE001 - a run with no far field at f0
+                continue
+            fig.add_trace(go.Scatter(x=ff.theta, y=10 * np.log10(E / E.max() + 1e-12), name=nm,
+                                     line=dict(color=pal[k % len(pal)])))
+        fig.update_layout(title=i18n.tr(title), xaxis_title="θ °", yaxis_title="dB", xaxis_range=[0, 180],
+                          yaxis_range=[-50, 1], height=560)
+        _chart(fig)
+    fig = go.Figure()
+    for k, ((label, r), nm) in enumerate(zip(results, names)):
+        try:
+            ff = r.ff_at(float(r.f0))
+            co, cr = ff.ludwig3(45)
+            pp = ff.pattern()
+            ref = max(np.abs(pp.E).max(), np.abs(pp.H).max())
+        except Exception:                          # noqa: BLE001
+            continue
+        col = pal[k % len(pal)]
+        fig.add_trace(go.Scatter(x=ff.theta, y=20 * np.log10(np.abs(co) / ref + 1e-12), name=f"{nm} · co",
+                                 line=dict(color=col)))
+        fig.add_trace(go.Scatter(x=ff.theta, y=20 * np.log10(np.abs(cr) / ref + 1e-12), name=f"{nm} · cross",
+                                 line=dict(color=col, dash="dot")))
+    fig.update_layout(title=i18n.tr("Co/cross-polare (Ludwig-3) φ=45° a f0"), xaxis_title="θ °", yaxis_title="dB",
+                      yaxis_range=[-70, 1], xaxis_range=[0, 180], height=560)
+    _chart(fig)
+    st.caption(i18n.tr("Per lobo 3D, fase e curva di efficienza di una simulazione: premi il suo «📊 Risultati» in ③."))
 
 
 # ================================================================== entry point

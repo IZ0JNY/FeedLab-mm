@@ -10,10 +10,14 @@ import pytest as _pytest
 
 @_pytest.fixture(autouse=True)
 def _clean_mount():
-    """The app (AppTest) fills geometry.MOUNT, a module global: give each test the defaults back."""
+    """The app (AppTest) fills geometry.MOUNT and geometry.BASE (a square WR base made the STEP round trip of a later
+    test non-round), module globals: give each test the defaults back."""
     from feedlab_core import geometry
     saved = _copy.deepcopy(geometry.MOUNT)
+    base = _copy.deepcopy(geometry.BASE)
     yield
     geometry.MOUNT.clear()
     geometry.MOUNT.update(saved)
+    geometry.BASE.clear()
+    geometry.BASE.update(base)
     geometry.GUIDE_DIAMS.update({"feed": None, "plate": None})

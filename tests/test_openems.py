@@ -423,3 +423,28 @@ def test_short_labels_for_comparison():
     conv = ["pp 47 GHz · 20 celle/λ · 20 celle/λ · convergenza · 07/12 10:00",
             "pp 47 GHz · 30 celle/λ · 30 celle/λ · convergenza · 07/12 10:00"]
     assert _short_labels(conv) == ["20 celle/λ", "30 celle/λ"]
+
+
+def test_results_of_a_free_profile_feed_with_no_feed_open(fake_env):
+    """FeedLab PRO 0.9.9 (Ivan 11/12/2026): ④ Risultati analyses a run of a feed that the app cannot rebuild from
+    its type (free profile eme_profiled, STEP import) with the feed saved in its results.json."""
+    from feedlab import app_openems
+    ri, ra = 5.083 / 2, 30.2 / 2
+    prof = [(0.0, ri), (10.0, ri)] + [(10.0 + 45.0 * u, ri + (ra - ri) * (0.6 * u + 0.4 * math.sin(math.pi * u / 2) ** 2))
+                                      for u in np.linspace(0, 1, 21)[1:]]
+    geo = geometry._finish("eme_profiled", 47.088, {"Di_input": 2 * ri, "D_aperture": 2 * ra, "wall": 2.0}, prof, 2.0,
+                           flange=False, notes=[])
+    out = fake_env / "run"
+    p = openems_sim.make_deep_script(geo, out, openems_sim.DeepConfig(cells_per_lambda=15, sphere_step=5))
+    _run_script(p, {"FAKE_PC_MM": "1.0"})
+    r = deep_analysis.load(out)
+    assert app_openems._job_geometry({"kind": "eme_profiled", "f_ghz": 47.088}) is None     # what 0.9.8 tried
+    sf = deep_analysis.saved_feed(r)
+    assert sf is not None and sf.kind == "eme_profiled" and sf.f_ghz == pytest.approx(47.088)
+    assert sf.blockage_diameter() == pytest.approx(geo.blockage_diameter(), rel=1e-6)
+    secs = sf.staircase()
+    assert sum(L for _, L in secs) == pytest.approx(geo.z_aperture, rel=0.02)
+    assert min(r_ for r_, _ in secs) == pytest.approx(ri, rel=0.02) and max(r_ for r_, _ in secs) == pytest.approx(ra, rel=0.02)
+    spec = deep_analysis.DishSpec("prime", 600, 0.7, block_diam_mm=sf.blockage_diameter())
+    a = deep_analysis.analyze(r, spec)
+    assert 0 < a["f0_detail"]["eta_total"] < 1
