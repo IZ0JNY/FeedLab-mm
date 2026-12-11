@@ -115,3 +115,12 @@ def test_thin_plate_gets_m2_phillips_pan_heads():
     assert plv.mount.plate_head == "pan" and plv.mount.plate_screw == "2-56 UNC"
     plv, g = _build("iz0jny", 24.048, "WR-42", "plate_screwed")
     assert plv.mount.plate_head == "allen"                       # IZ0JNY plate: socket heads as before
+
+
+def test_metric_screws_with_4_40_thread_in_the_base_of_a_round_flange():
+    """Ivan 2026-12-11: with metric screws the WR-22/UG-383 base also offers 4-40 UNC (the flange's own screw)."""
+    plv, g = _build("pickett_potter", 47.088, "WR-22", "round_guide_side", "metric", thread="4-40 UNC")
+    assert plv.mount.thread == "4-40 UNC" and g.mount.thread == "4-40 UNC"
+    items = P.check(plv, g)
+    assert [i.key for i in items] == list(P.TITLES)
+    assert not [p for i in items for p in i.problems if "non passa" in str(p)]
