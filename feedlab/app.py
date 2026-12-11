@@ -1073,6 +1073,11 @@ PARAM_NAMES = {
 # ---------------------------------------------------------------- sidebar
 def _set_lang():
     i18n.set_lang(S.lang)
+    # the translated labels make the choice widgets new ones: give them their value again, or the radios
+    # («Catalogo commerciale», «Automatica») show nothing selected after the switch (PC check 11/12/2026)
+    for _k in [k for k in list(S.keys()) if isinstance(S[k], str) and not str(k).startswith("_") and k != "lang"]:
+        with contextlib.suppress(Exception):
+            S[_k] = S[_k]
     try:
         openems_local.save_settings(language=S.lang)
     except Exception:
