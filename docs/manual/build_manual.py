@@ -38,9 +38,9 @@ COVER_TXT = {
                lead="Dalla parabola al pezzo finito: scelta del feed, progetto, simulazione, tolleranze, "
                     "piastrina ottimizzata insieme al feed, montaggio, disegni PDF, STEP, STL, DXF e G-code, verifica full-wave con "
                     "openEMS e confronto con le misure.",
-               hero="W2IMU dual-mode · 122.25 GHz · sezione a quarto dal modello 3D di mm-FeedLab",
+               hero="Corrugato assiale in rame · 47.088 GHz · flangia tonda WR-22 · dal modello 3D di mm-FeedLab",
                plate="Piastrina λ/4 WR-8 del W2IMU, flangia UG-387: quote in mm dal disegno PDF di mm-FeedLab",
-               names=["Axial Corrugated", "VE4MA (choke)", "Chaparral", "Skobelev", "Pickett-Potter"],
+               names=["W2IMU dual-mode", "VE4MA (choke)", "Chaparral", "Skobelev", "Pickett-Potter"],
                version="Versione", author="Software progettato da Ivan De Cesaris, IZ0JNY",
                license="Software libero GNU GPL v3 · github.com/IZ0JNY/FeedLab-mm",
                toc="Indice", page="pag."),
@@ -49,33 +49,33 @@ COVER_TXT = {
                lead="From the dish to the finished part: feed choice, design, simulation, tolerances, matching plate "
                     "optimised together with the feed, assembly, PDF drawings, STEP, STL, DXF and G-code, full-wave "
                     "check with openEMS and comparison with measurements.",
-               hero="W2IMU dual-mode · 122.25 GHz · quarter section from mm-FeedLab's 3D model",
+               hero="Copper axial corrugated feed · 47.088 GHz · round WR-22 flange · from mm-FeedLab's 3D model",
                plate="W2IMU λ/4 WR-8 plate, UG-387 flange: dimensions in mm from mm-FeedLab's PDF drawing",
-               names=["Axial Corrugated", "VE4MA (choke)", "Chaparral", "Skobelev", "Pickett-Potter"],
+               names=["W2IMU dual-mode", "VE4MA (choke)", "Chaparral", "Skobelev", "Pickett-Potter"],
                version="Version", author="Software designed by Ivan De Cesaris, IZ0JNY",
                license="Free software GNU GPL v3 · github.com/IZ0JNY/FeedLab-mm",
                toc="Contents", page="p."),
 }
 
-NAVY, NAVY2, GOLD, MIST, STEEL = "#12324f", "#0a1f33", "#f2a900", "#e8eef4", "#7f95ab"
-SKY = "#5bc0f0"                                   # FeedLab mm badge, as in windows/make_icon.py
+# copper, like the start-up window (feedlab.splash) and the icon of mm-FeedLab 0.9
+NAVY, NAVY2, GOLD, MIST, STEEL = "#3b2016", "#170e0a", "#d97a4a", "#f6e9df", "#c29d89"
+COPPER_LT, COPPER_DK = "#ffd9c2", "#a4502a"
 
-LOGO_SVG = f"""<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-<rect x="4" y="4" width="92" height="92" rx="20" fill="{NAVY}" stroke="{STEEL}" stroke-width="1.2"/>
-<text x="50" y="16" text-anchor="middle" dominant-baseline="central" font-family="DejaVu Sans, sans-serif"
- font-weight="bold" font-size="12.5" fill="{MIST}">FeedLab</text>
-<g transform="translate(12,22) scale(0.74)">
-<path d="M{16 + 1.25 * 0.38 ** 2 * 100:.2f},12 Q-3,50 {16 + 1.25 * 0.38 ** 2 * 100:.2f},88 L{16 + 1.25 * 0.38 ** 2 * 100 + 5:.2f},88
- Q19,50 {16 + 1.25 * 0.38 ** 2 * 100 + 5:.2f},12 Z" fill="{MIST}"/>
-<line x1="37" y1="13" x2="78" y2="50" stroke="{STEEL}" stroke-width="5.3"/>
-<line x1="37" y1="87" x2="78" y2="50" stroke="{STEEL}" stroke-width="5.3"/>
-<polygon points="66,39 66,61 80,54.5 80,45.5" fill="{GOLD}"/>
-<rect x="80" y="47" width="7" height="6" fill="{GOLD}"/>
-</g>
-<rect x="60.2" y="78.5" width="24.4" height="11" rx="3" fill="{SKY}"/>
-<text x="72.4" y="84" text-anchor="middle" dominant-baseline="central" font-family="DejaVu Sans, sans-serif"
- font-weight="bold" font-size="6.4" fill="{NAVY}">mm</text>
-</svg>"""
+
+def _data_uri(path: Path) -> str:
+    import base64
+    return "data:image/png;base64," + base64.b64encode(path.read_bytes()).decode()
+
+
+def _hero_png(tmp: Path) -> Path:
+    """The copper 47 GHz corrugated feed of the start-up window (feedlab.splash_img), as PNG for the cover."""
+    import base64
+    import io
+    from PIL import Image
+    from feedlab.splash_img import IMG
+    out = tmp / "hero_splash.png"
+    Image.open(io.BytesIO(base64.b64decode("".join(IMG) if not isinstance(IMG, str) else IMG))).save(out)
+    return out
 
 
 def _polar_bg() -> str:
@@ -99,60 +99,59 @@ def _polar_bg() -> str:
     return f'<svg class="bg" viewBox="0 0 1120 1000" xmlns="http://www.w3.org/2000/svg">{"".join(parts)}</svg>'
 
 
-def cover_html(lang: str) -> str:
+def cover_html(lang: str, hero: Path) -> str:
     t = COVER_TXT[lang]
     img = (HERE / "img" / "cover").as_uri()
+    logo = _data_uri(ROOT / "feedlab" / "icon.png")
     thumbs = "".join(f'<figure><div class="tb"><img src="{img}/{f}.png"></div><figcaption>{n}</figcaption></figure>'
-                     for f, n in zip(["corrugated", "ve4ma", "chaparral", "skobelev", "pickett"], t["names"]))
+                     for f, n in zip(["hero_w2imu", "ve4ma", "chaparral", "skobelev", "pickett"], t["names"]))
     return f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><style>
 @page {{ size: A4; margin: 0; }}
 * {{ box-sizing: border-box; }}
 html, body {{ margin: 0; padding: 0; }}
 body {{ width: 210mm; height: 297mm; overflow: hidden; font-family: "Segoe UI", "DejaVu Sans", Arial, sans-serif;
-  color: #fff; background: radial-gradient(ellipse at 70% 38%, #1c4a72 0%, {NAVY} 45%, {NAVY2} 100%); position: relative; }}
-.bg {{ position: absolute; left: 0; top: 18mm; width: 210mm; height: 188mm; }}
-.top {{ position: absolute; left: 16mm; right: 16mm; top: 16mm; display: flex; align-items: center; gap: 6mm; }}
-.logo {{ width: 27mm; height: 27mm; flex: none; }}
-.brand {{ font-size: 50pt; font-weight: 700; letter-spacing: -1px; line-height: 1; }}
-.brand span {{ color: {GOLD}; }}
-.kicker {{ font-size: 11pt; color: {MIST}; margin-top: 2mm; letter-spacing: .3px; }}
-.rule {{ position: absolute; left: 16mm; top: 50mm; width: 60mm; height: 1.4mm; background: {GOLD}; border-radius: 1mm; }}
-.title {{ position: absolute; left: 16mm; top: 58mm; width: 88mm; }}
-.title h1 {{ font-size: 34pt; margin: 0; font-weight: 700; line-height: 1.05; }}
-.title .band {{ font-size: 18pt; color: {GOLD}; font-weight: 600; margin-top: 3mm; }}
-.title p {{ font-size: 10.5pt; line-height: 1.5; color: {MIST}; margin-top: 7mm; }}
-.hero {{ position: absolute; right: 12mm; top: 56mm; height: 136mm; width: 98mm; display: flex; justify-content: center; }}
-.hero img {{ height: 100%; filter: drop-shadow(0 6mm 7mm rgba(0,0,0,.55)); }}
-.herocap {{ position: absolute; right: 12mm; top: 194mm; width: 98mm; text-align: center; font-size: 8pt; color: {STEEL}; }}
-.ver {{ position: absolute; left: 16mm; top: 122mm; }}
-.ver .pill {{ display: inline-block; border: 1px solid {GOLD}; color: {GOLD}; padding: 1.6mm 4mm; border-radius: 10mm;
+  color: #fff; background: radial-gradient(ellipse 75% 55% at 50% 47%, #5a2c17 0%, {NAVY} 40%, {NAVY2} 78%, #0b0d12 100%);
+  position: relative; }}
+.bg {{ position: absolute; left: 0; top: 40mm; width: 210mm; height: 188mm; }}
+.top {{ position: absolute; left: 16mm; right: 16mm; top: 15mm; display: flex; align-items: center; gap: 5mm; }}
+.logo {{ width: 24mm; height: 24mm; flex: none; border-radius: 4.5mm; box-shadow: 0 2mm 5mm rgba(0,0,0,.55); }}
+.brand {{ font-size: 46pt; font-weight: 300; letter-spacing: .5px; line-height: 1; color: #f4efe4; }}
+.brand b {{ font-weight: 700; letter-spacing: 1.5px; background: linear-gradient(180deg, {COPPER_LT} 0%, {GOLD} 45%, {COPPER_DK} 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; }}
+.kicker {{ font-size: 10.5pt; color: {STEEL}; margin-top: 2mm; letter-spacing: .3px; }}
+.rule {{ position: absolute; left: 16mm; top: 46mm; width: 178mm; height: .5mm;
+  background: linear-gradient(90deg, {GOLD}, rgba(217,122,74,0)); }}
+.title {{ position: absolute; left: 16mm; top: 52mm; right: 16mm; display: flex; align-items: baseline; gap: 6mm; }}
+.title h1 {{ font-size: 32pt; margin: 0; font-weight: 700; line-height: 1.05; color: #fff; }}
+.title .band {{ font-size: 17pt; color: {GOLD}; font-weight: 600; }}
+.title .pill {{ margin-left: auto; border: 1px solid {GOLD}; color: {COPPER_LT}; padding: 1.4mm 4mm; border-radius: 10mm;
   font-size: 11pt; font-weight: 600; }}
-.plate {{ position: absolute; left: 16mm; top: 134mm; width: 70mm; height: 63mm; background: #fff; border-radius: 2mm;
-  border-top: 1.2mm solid {GOLD}; padding: 2.5mm; transform: rotate(-2deg); box-shadow: 0 3mm 6mm rgba(0,0,0,.5); }}
-.plate img {{ width: 100%; height: 100%; object-fit: contain; }}
-.platecap {{ position: absolute; left: 16mm; top: 199mm; width: 74mm; font-size: 7.5pt; color: {STEEL}; }}
-.strip {{ position: absolute; left: 12mm; right: 12mm; top: 210mm; display: flex; gap: 3.5mm; }}
+.hero {{ position: absolute; left: 14mm; right: 14mm; top: 74mm; height: 112mm; display: flex; justify-content: center; }}
+.hero img {{ height: 100%; filter: drop-shadow(0 5mm 8mm rgba(0,0,0,.55)); }}
+.herocap {{ position: absolute; left: 16mm; right: 16mm; top: 187mm; text-align: center; font-size: 8.5pt; color: {STEEL};
+  letter-spacing: .2px; }}
+.lead {{ position: absolute; left: 24mm; right: 24mm; top: 196mm; text-align: center; font-size: 10.5pt; line-height: 1.5;
+  color: {MIST}; }}
+.strip {{ position: absolute; left: 14mm; right: 14mm; top: 222mm; display: flex; gap: 3mm; }}
 .strip figure {{ margin: 0; flex: 1; }}
-.strip .tb {{ height: 40mm; border-radius: 3mm; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
-  display: flex; align-items: center; justify-content: center; padding: 3mm; }}
+.strip .tb {{ height: 31mm; border-radius: 3mm; background: rgba(255,255,255,.05); border: 1px solid rgba(232,135,90,.28);
+  display: flex; align-items: center; justify-content: center; padding: 2.5mm; }}
 .strip img {{ max-height: 100%; max-width: 100%; filter: drop-shadow(0 2mm 2mm rgba(0,0,0,.45)); }}
-.strip figcaption {{ text-align: center; font-size: 8pt; color: {MIST}; margin-top: 2mm; }}
-.foot {{ position: absolute; left: 0; right: 0; bottom: 0; height: 30mm; background: rgba(0,0,0,.28);
-  border-top: 1.2mm solid {GOLD}; padding: 7mm 16mm 0 16mm; display: flex; justify-content: space-between; }}
+.strip figcaption {{ text-align: center; font-size: 7.8pt; color: {MIST}; margin-top: 1.6mm; }}
+.foot {{ position: absolute; left: 0; right: 0; bottom: 0; height: 26mm; background: rgba(0,0,0,.32);
+  border-top: .8mm solid {GOLD}; padding: 6mm 16mm 0 16mm; display: flex; justify-content: space-between; }}
 .foot .a {{ font-size: 11pt; font-weight: 600; }}
 .foot .b {{ font-size: 8.5pt; color: {STEEL}; margin-top: 1.5mm; }}
 .foot .r {{ text-align: right; }}
 </style></head><body>
 {_polar_bg()}
-<div class="top"><div class="logo">{LOGO_SVG}</div>
-<div><div class="brand">mm-Feed<span>Lab</span></div><div class="kicker">{t['kicker']}</div></div></div>
+<div class="top"><img class="logo" src="{logo}">
+<div><div class="brand"><b>mm</b>-FeedLab</div><div class="kicker">{t['kicker']}</div></div></div>
 <div class="rule"></div>
-<div class="title"><h1>{t['title']}</h1><div class="band">{t['band']}</div><p>{t['lead']}</p></div>
-<div class="ver"><span class="pill">{t['version']} {__version__}</span></div>
-<div class="hero"><img src="{img}/hero_w2imu.png"></div>
+<div class="title"><h1>{t['title']}</h1><div class="band">{t['band']}</div><div class="pill">{t['version']} {__version__}</div></div>
+<div class="hero"><img src="{hero.as_uri()}"></div>
 <div class="herocap">{t['hero']}</div>
-<div class="plate"><img src="{img}/plate_drawing.png"></div>
-<div class="platecap">{t['plate']}</div>
+<div class="lead">{t['lead']}</div>
 <div class="strip">{thumbs}</div>
 <div class="foot"><div><div class="a">{t['author']}</div><div class="b">{t['license']}</div></div>
 <div class="r"><div class="a">{NAME} {__version__}</div><div class="b">© 2026 IZ0JNY</div></div></div>
@@ -179,11 +178,11 @@ tr {{ page-break-inside: avoid; }}
 th, td {{ border: 1px solid #d5dde5; padding: 3.5pt 6pt; vertical-align: top; text-align: left; }}
 th {{ background: {NAVY}; color: #fff; font-weight: 600; }}
 tr:nth-child(even) td {{ background: #f4f7fa; }}
-code {{ font-family: Consolas, "DejaVu Sans Mono", monospace; font-size: 9pt; background: #eef2f6; padding: 0 2pt;
+code {{ font-family: Consolas, "DejaVu Sans Mono", monospace; font-size: 9pt; background: #f5eee9; padding: 0 2pt;
        border-radius: 2pt; }}
-pre {{ background: #eef2f6; padding: 6pt 8pt; border-radius: 3pt; border-left: 3pt solid {STEEL}; }}
+pre {{ background: #f5eee9; padding: 6pt 8pt; border-radius: 3pt; border-left: 3pt solid {STEEL}; }}
 pre code {{ background: none; padding: 0; }}
-blockquote {{ margin: 8pt 0; padding: 6pt 10pt; background: #fff8e6; border-left: 4pt solid {GOLD}; border-radius: 2pt;
+blockquote {{ margin: 8pt 0; padding: 6pt 10pt; background: #fbefe7; border-left: 4pt solid {GOLD}; border-radius: 2pt;
              page-break-inside: avoid; }}
 blockquote p {{ margin: 3pt 0; }}
 hr {{ display: none; }}
@@ -305,7 +304,7 @@ def build(lang: str) -> Path:
     title = f"{NAME} {__version__} — {TITLES[lang]}"
     body, heads = body_html(lang)
     head = f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><style>{CSS}</style></head><body>'
-    (tmp / "cover.html").write_text(cover_html(lang), encoding="utf-8")
+    (tmp / "cover.html").write_text(cover_html(lang, _hero_png(tmp)), encoding="utf-8")
     npm_root = subprocess.run(["npm", "root", "-g"], capture_output=True, text=True).stdout.strip()
     js = tmp / "print.js"
     js.write_text(PRINT_JS)

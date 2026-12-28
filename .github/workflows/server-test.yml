@@ -1,12 +1,9 @@
-name: Prova server Debian/Ubuntu (PRO 0.9)
+name: Prova server Debian/Ubuntu
 
-# FeedLab PRO 0.9 (più server, Ubuntu e Debian): su un Debian 13 e un Ubuntu 24.04 puliti, come root come su un
+# mm-FeedLab (più server, Ubuntu e Debian): su un Debian 13 e un Ubuntu 24.04 puliti, come root come su un
 # server appena preso, gli stessi script con cui FeedLab compila Palace (con OpenMPI) e openEMS sul server, poi una
 # simulazione Palace vera di un feed Dual-Flare 24 GHz e la sonda della scheda «Server» (versioni). Niente artifact.
 on:
-  push:
-    branches: ["claude/project-thread-iruap9"]
-    paths: [".github/workflows/server-test.yml", "core"]
   workflow_dispatch:
 
 jobs:

@@ -2,47 +2,25 @@
 #ifndef MyAppVersion
   #define MyAppVersion "0.0.0"
 #endif
-; edition (build.ps1 -Edition PRO): its own name, folder, AppId and taskbar id, next to mm-FeedLab
-#ifndef MyAppName
-  #define MyAppName "mm-FeedLab"
-#endif
-#ifndef MyAppIdGuid
-  #define MyAppIdGuid "A697F772-0A2E-40A6-958F-D36E34AE8E6D"
-#endif
-#ifndef MyAppDir
-  #define MyAppDir "mm-FeedLab"
-#endif
-#ifndef MyAppUserModelID
-  #define MyAppUserModelID "IZ0JNY.FeedLab-mm"
-#endif
-; icon file in {app} (PRO: feedlab_pro.ico, an own name so that Windows' icon cache does not keep the old one)
-#ifndef MyAppIcon
-  #define MyAppIcon "feedlab.ico"
-#endif
 
 [Setup]
-AppId={{{#MyAppIdGuid}}
-AppName={#MyAppName}
+AppId={{A697F772-0A2E-40A6-958F-D36E34AE8E6D}
+AppName=mm-FeedLab
 AppVersion={#MyAppVersion}
-AppVerName={#MyAppName} {#MyAppVersion}
+AppVerName=mm-FeedLab {#MyAppVersion}
 AppPublisher=IZ0JNY
 AppPublisherURL=https://github.com/IZ0JNY/FeedLab-mm
 AppSupportURL=https://github.com/IZ0JNY/FeedLab-mm/issues
-DefaultDirName={localappdata}\Programs\{#MyAppDir}
-#ifdef MyOldAppName
-; the same AppId as «mm-FeedLab PRO»: it replaces it in the installed programs, but in the new folder
-UsePreviousAppDir=no
-UsePreviousGroup=no
-#endif
-DefaultGroupName={#MyAppName}
+DefaultDirName={localappdata}\Programs\mm-FeedLab
+DefaultGroupName=mm-FeedLab
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 OutputDir=..\dist
-OutputBaseFilename={#MyAppDir}-Setup-{#MyAppVersion}
-SetupIconFile={#MyAppIcon}
-UninstallDisplayIcon={app}\{#MyAppIcon}
-UninstallDisplayName={#MyAppName} {#MyAppVersion}
+OutputBaseFilename=mm-FeedLab-Setup-{#MyAppVersion}
+SetupIconFile=feedlab.ico
+UninstallDisplayIcon={app}\feedlab-{#MyAppVersion}.ico
+UninstallDisplayName=mm-FeedLab {#MyAppVersion}
 Compression=lzma2/ultra64
 SolidCompression=yes
 LZMAUseSeparateProcess=yes
@@ -54,8 +32,8 @@ CloseApplications=yes
 DirExistsWarning=no
 VersionInfoVersion={#MyAppVersion}
 VersionInfoCompany=IZ0JNY
-VersionInfoDescription={#MyAppName} setup - microwave feed design
-VersionInfoProductName={#MyAppName}
+VersionInfoDescription=mm-FeedLab setup - microwave feed design
+VersionInfoProductName=mm-FeedLab
 VersionInfoProductVersion={#MyAppVersion}
 VersionInfoCopyright=(c) Ivan De Cesaris IZ0JNY - GPLv3
 LicenseFile=..\LICENSE
@@ -72,47 +50,41 @@ italian.AppComment=Progettazione di feed/illuminatori a microonde
 english.AppComment=Microwave feed/illuminator design
 italian.InBrowser=nel browser
 english.InBrowser=in the browser
-italian.AlreadyThere={#MyAppName} è già presente nella cartella:%n%n%1%n%nI file del programma verranno sovrascritti con questa versione ({#MyAppVersion}). La cartella output, i progetti, le simulazioni e le impostazioni non vengono toccati.%n%nContinuare?
-english.AlreadyThere={#MyAppName} is already in the folder:%n%n%1%n%nThe program files will be overwritten with this version ({#MyAppVersion}). The output folder, projects, simulations and settings are not touched.%n%nContinue?
+italian.AlreadyThere=mm-FeedLab è già presente nella cartella:%n%n%1%n%nI file del programma verranno sovrascritti con questa versione ({#MyAppVersion}). La cartella output, i progetti, le simulazioni e le impostazioni non vengono toccati.%n%nContinuare?
+english.AlreadyThere=mm-FeedLab is already in the folder:%n%n%1%n%nThe program files will be overwritten with this version ({#MyAppVersion}). The output folder, projects, simulations and settings are not touched.%n%nContinue?
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Registry]
 ; language chosen in the installer = default language of the app (changeable in the app sidebar)
-; (FeedLab PRO: its own key «Software\FeedLab PRO», the name of its folders, feedlab.DIRNAME)
-Root: HKCU; Subkey: "Software\{#MyAppName}"; ValueType: string; ValueName: "Language"; ValueData: "{language}"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\mm-FeedLab"; ValueType: string; ValueName: "Language"; ValueData: "{language}"; Flags: uninsdeletekey
 
 [InstallDelete]
-#ifdef MyOldAppName
-; FeedLab PRO up to 0.7.5 was «mm-FeedLab PRO» in ...\Programs\mm-FeedLab-PRO: its shortcuts and its program files go
-; (its «output» folder stays and is copied into the new one at the first start, feedlab.migrate_pro)
-Type: files; Name: "{autoprograms}\{#MyOldAppName}.lnk"
-Type: files; Name: "{autoprograms}\{#MyOldAppName} (nel browser).lnk"
-Type: files; Name: "{autoprograms}\{#MyOldAppName} (in the browser).lnk"
-Type: files; Name: "{autodesktop}\{#MyOldAppName}.lnk"
-Type: filesandordirs; Name: "{localappdata}\Programs\{#MyOldAppDir}\python"
-Type: filesandordirs; Name: "{localappdata}\Programs\{#MyOldAppDir}\app"
-#endif
+; shortcut icons of the previous versions (feedlab-<version>.ico)
+Type: files; Name: "{app}\feedlab-*.ico"
 Type: filesandordirs; Name: "{app}\app"
 ; clean upgrade: no packages left over from the previous version
 Type: filesandordirs; Name: "{app}\python"
 ; Start-menu entry "in the browser" of a previous install in the other language (recreated below)
-Type: files; Name: "{autoprograms}\{#MyAppName} (nel browser).lnk"
-Type: files; Name: "{autoprograms}\{#MyAppName} (in the browser).lnk"
+Type: files; Name: "{autoprograms}\mm-FeedLab (nel browser).lnk"
+Type: files; Name: "{autoprograms}\mm-FeedLab (in the browser).lnk"
 ; launcher of versions up to 0.4.10 (modified copy of pythonw.exe): no longer used
 Type: files; Name: "{app}\python\FeedLab.exe"
 
 [Files]
 Source: "..\build\FeedLab-mm\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; the shortcut icon under a name that changes with every version: Windows keeps the icon of a path in its cache,
+; so after an update the desktop shortcut still showed the old icon (Ivan, 9/12/2026)
+Source: "..\build\FeedLab-mm\feedlab.ico"; DestDir: "{app}"; DestName: "feedlab-{#MyAppVersion}.ico"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m feedlab.desktop"; WorkingDir: "{app}\app"; IconFilename: "{app}\{#MyAppIcon}"; AppUserModelID: "{#MyAppUserModelID}"; Comment: "{cm:AppComment}"
-Name: "{autoprograms}\{#MyAppName} ({cm:InBrowser})"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m feedlab.desktop --browser"; WorkingDir: "{app}\app"; IconFilename: "{app}\{#MyAppIcon}"; AppUserModelID: "{#MyAppUserModelID}"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m feedlab.desktop"; WorkingDir: "{app}\app"; IconFilename: "{app}\{#MyAppIcon}"; AppUserModelID: "{#MyAppUserModelID}"; Tasks: desktopicon
+Name: "{autoprograms}\mm-FeedLab"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m feedlab.desktop"; WorkingDir: "{app}\app"; IconFilename: "{app}\feedlab-{#MyAppVersion}.ico"; AppUserModelID: "IZ0JNY.FeedLab-mm"; Comment: "{cm:AppComment}"
+Name: "{autoprograms}\mm-FeedLab ({cm:InBrowser})"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m feedlab.desktop --browser"; WorkingDir: "{app}\app"; IconFilename: "{app}\feedlab-{#MyAppVersion}.ico"; AppUserModelID: "IZ0JNY.FeedLab-mm"
+Name: "{autodesktop}\mm-FeedLab"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m feedlab.desktop"; WorkingDir: "{app}\app"; IconFilename: "{app}\feedlab-{#MyAppVersion}.ico"; AppUserModelID: "IZ0JNY.FeedLab-mm"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\python\pythonw.exe"; Parameters: "-m feedlab.desktop"; WorkingDir: "{app}\app"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\python\pythonw.exe"; Parameters: "-m feedlab.desktop"; WorkingDir: "{app}\app"; Description: "{cm:LaunchProgram,mm-FeedLab}"; Flags: postinstall nowait skipifsilent
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\python"
@@ -138,7 +110,7 @@ function PrevDir(var D: String): Boolean;
 var
   K: String;
 begin
-  K := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{{#MyAppIdGuid}}_is1';
+  K := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{A697F772-0A2E-40A6-958F-D36E34AE8E6D}_is1';
   Result := RegQueryStringValue(HKCU, K, 'InstallLocation', D) or RegQueryStringValue(HKLM, K, 'InstallLocation', D);
   if Result then
   begin

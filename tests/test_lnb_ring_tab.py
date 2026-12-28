@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""PRO adapter ring: seat on the right cylindrical stretch, suggested height, standard collars."""
+"""Adapter ring of mm-FeedLab: seat on the right cylindrical stretch, suggested height, standard collars."""
 import pytest
 
-from feedlab import lnb_ring_pro as P
+from feedlab import lnb_ring_tab as P
 from feedlab_core import geometry
 
 
@@ -14,7 +14,7 @@ def test_dual_flare_ring_goes_on_the_body_not_on_the_short_neck():
     h = P.suggested_height(nk)
     assert 10 <= h <= P.free_len(nk)
     r = P.design(nk, 40, h)
-    assert not [w for w in r.warnings if w[0] == "too_tall_pro"] and r.screw
+    assert not [w for w in r.warnings if w[0] == "too_tall_free"] and r.screw
     assert r.z + r.height <= g.z_aperture - 299.792458 / 24.048 + 1e-6      # mouth kept clear
 
 
@@ -31,8 +31,8 @@ def test_too_tall_warns():
     g = geometry.build("w2imu", 24.048, fD=0.6)
     nk = P.seats(g, 12.5)[0]
     r = P.design(nk, 40, P.free_len(nk) + 10)
-    assert r.warnings[0][0] == "too_tall_pro"
-    assert "Make it" in P.text("too_tall_pro", "en", **r.warnings[0][1])
+    assert r.warnings[0][0] == "too_tall_free"
+    assert "Make it" in P.text("too_tall_free", "en", **r.warnings[0][1])
 
 
 def test_screw_choice_suggested_and_wall_warning():

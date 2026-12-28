@@ -55,7 +55,7 @@ def documents_dir() -> Path:
                 docs = Path(v)
         except Exception:
             docs = None
-    from feedlab import DIRNAME as _NAME              # «mm-FeedLab», the PRO «FeedLab PRO»
+    from feedlab import NAME as _NAME
     return (docs or Path.home() / "Documents") / _NAME
 
 
@@ -139,12 +139,7 @@ def candidates() -> list[Path]:
     env = os.environ.get("FEEDLAB_OUTPUT")
     if env:
         return [Path(env)]
-    return [install_dir() / NAME, documents_dir() / NAME, Path.home() / _dirname() / NAME]
-
-
-def _dirname() -> str:
-    from feedlab import DIRNAME
-    return DIRNAME
+    return [install_dir() / NAME, documents_dir() / NAME, Path.home() / "mm-FeedLab" / NAME]
 
 
 def default_dir() -> tuple[Path, bool]:

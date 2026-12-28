@@ -1,18 +1,19 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Ivan De Cesaris, IZ0JNY
-"""FeedLab PRO: from «mm-FeedLab» to «FeedLab PRO» folders (Ivan 9/12/2026: «da oggi in poi è solo FeedLab PRO»).
+r"""From the separate test edition («FeedLab PRO», December 2026) to mm-FeedLab, which now has all its functions
+(Ivan 28/12/2026). Its folders are copied into mm-FeedLab's at the first start:
 
-Up to 0.7.5 the PRO used mm-FeedLab's folders. From 0.8 it has its own:
+    settings     %APPDATA%\FeedLab PRO                   -> %APPDATA%\mm-FeedLab      (servers and their SSH key)
+    documents    Documents\FeedLab PRO (openEMS, output) -> Documents\mm-FeedLab      (simulations, queues)
+    program      %LOCALAPPDATA%\Programs\FeedLab-PRO     -> ...\Programs\mm-FeedLab  (its «output» folder)
 
-    settings     %APPDATA%\\mm-FeedLab                  -> %APPDATA%\\FeedLab PRO     (SSH key of the server, settings)
-    documents    Documents\\mm-FeedLab (openEMS, output) -> Documents\\FeedLab PRO     (simulations, queues)
-    program      %LOCALAPPDATA%\\Programs\\mm-FeedLab-PRO -> ...\\Programs\\FeedLab-PRO (its «output» folder)
-
-At the first start the old folders are COPIED (never moved or deleted: mm-FeedLab and a job still running keep
-working there), then the absolute paths written in the copies (job scripts palace_run.py and remote_follow.py,
-queue_*.json, coda.json, settings.json) are changed to the new folders. At every later start, the jobs that an
-old process (a remote follower that was running during the update) changed in the old folder after the copy are
-brought over again, files newer there than here. Nothing happens when FEEDLAB_CONFIG / FEEDLAB_HOME are set.
+The old folders are COPIED (never moved or deleted: the old program and a job still running keep working there);
+a file mm-FeedLab already has is kept, only settings.json gets the entries it lacks (the list of the servers).
+Then the absolute paths written in the copies (job scripts palace_run.py and remote_follow.py, queue_*.json,
+coda.json, settings.json) are changed to the new folders. At every later start, the jobs that an old process (a
+remote follower that was running during the update) changed in the old folder after the copy are brought over
+again, files newer there than here. Nothing happens for whoever never had that edition, nor when FEEDLAB_CONFIG /
+FEEDLAB_HOME are set.
 """
 from __future__ import annotations
 
@@ -22,9 +23,9 @@ import shutil
 import time
 from pathlib import Path
 
-OLD = "mm-FeedLab"
-OLD_PROGRAM = "mm-FeedLab-PRO"
-MARK = "migrated_from_mm-FeedLab.json"
+OLD = "FeedLab PRO"
+OLD_PROGRAM = "FeedLab-PRO"
+MARK = "migrated_from_FeedLab_PRO.json"
 TEXT_SUFFIXES = {".json", ".py", ".txt", ".log", ".bat", ".cmd", ".sh"}
 MAX_TEXT = 5_000_000
 
@@ -103,13 +104,13 @@ def _copy(old: Path, new: Path, log: list) -> bool:
 
 
 def _install_dirs() -> tuple[Path, Path] | None:
-    """(old, new) program folders on Windows, when the program runs from ...\\FeedLab-PRO."""
+    """(old, new) program folders on Windows, when the program runs from ...\\mm-FeedLab."""
     try:
         from feedlab import outdir
         new = outdir.install_dir()
     except Exception:                                    # noqa: BLE001
         return None
-    if new.name.lower() != "feedlab-pro":
+    if new.name.lower() != "mm-feedlab":
         return None
     return new.parent / OLD_PROGRAM, new
 
@@ -144,6 +145,22 @@ def sync_running(old_work: Path, new_work: Path, since: float, pairs, log: list)
         log.append(f"synced {jd.name}")
 
 
+def _merge_settings(old: Path, new: Path, log: list) -> bool:
+    """Entries of the old settings.json that the new one lacks (servers, notifications): the file itself is there
+    already for whoever used mm-FeedLab before, so _copy leaves it alone."""
+    try:
+        a = json.loads(old.read_text(encoding="utf-8"))
+        b = json.loads(new.read_text(encoding="utf-8")) if new.exists() else {}
+    except Exception:                                    # noqa: BLE001
+        return False
+    add = {k: v for k, v in a.items() if b.get(k) in (None, "", [], {})} if isinstance(a, dict) and isinstance(b, dict) else {}
+    if not add or not new.exists():
+        return False
+    new.write_text(json.dumps({**b, **add}, indent=1, ensure_ascii=False), encoding="utf-8")
+    log.append(f"settings added: {', '.join(sorted(add))}")
+    return True
+
+
 def migrate(new_name: str) -> list[str]:
     """Copy the old folders to the new ones once, fix their paths, bring over late results. Returns a log."""
     log: list[str] = []
@@ -161,11 +178,11 @@ def migrate(new_name: str) -> list[str]:
         prev = json.loads(mark.read_text(encoding="utf-8")) if mark.exists() else None
     except Exception:                                    # noqa: BLE001
         prev = {}
-    # a start before the old folders were there (a test run of the build, or the PRO installed before them) wrote
-    # the mark with nothing to copy: once they appear they are copied (build 0.8 CI: SSH key never copied)
-    redo = prev is not None and not prev.get("had_old", True) and (cfg_old.is_dir() or any(o.is_dir() for o, _ in docs))
-    if prev is None or redo:
-        copied = _copy(cfg_old, cfg_new, log)
+    if not (cfg_old.is_dir() or any(o.is_dir() for o, _ in docs)):
+        return log                                       # never had that edition (nearly everybody): nothing to do
+    if prev is None:
+        copied = _merge_settings(cfg_old / "settings.json", cfg_new / "settings.json", log)
+        copied = _copy(cfg_old, cfg_new, log) or copied
         for o, n in docs:
             _copy(o, n, log)
         if inst and (inst[0] / "output").is_dir():
@@ -177,13 +194,12 @@ def migrate(new_name: str) -> list[str]:
         if copied:
             n += rewrite_paths(cfg_new, pairs)
         for _, d in docs:
-            if d.is_dir():
+            if d.is_dir():                                # only text files that name the old folders change
                 n += rewrite_paths(d, pairs)
         log.append(f"paths fixed in {n} files")
         cfg_new.mkdir(parents=True, exist_ok=True)
-        had_old = cfg_old.is_dir() or any(o.is_dir() for o, _ in docs)
         mark.write_text(json.dumps({"time": time.time(), "from": [str(cfg_old)] + [str(o) for o, _ in docs],
-                                    "had_old": had_old, "log": log}, indent=1), encoding="utf-8")
+                                    "log": log}, indent=1), encoding="utf-8")
         return log
     since = float((prev or {}).get("time", 0) or 0)
     if not since:

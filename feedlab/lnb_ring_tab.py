@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Adapter ring for the LNB holder, mm-FeedLab PRO only (Ivan 9/12/2026).
+"""Adapter ring for the LNB holder, with mm-FeedLab's additions (Ivan 9/12/2026).
 
-The free editions use feedlab_core.lnb_ring as it is. The PRO edition adds, on top of the same ring (same halves,
+cm-FeedLab uses feedlab_core.lnb_ring as it is. mm-FeedLab adds, on top of the same ring (same halves,
 screws, STEP/STL):
 
 - **where the ring goes**: every cylindrical stretch of the feed's outside is a possible seat, not only the thinnest
@@ -145,7 +145,7 @@ def design(nk: L.Neck, d_out: float, height: float, choice: int | None = None) -
     if r.wall < 2.0:
         r.warnings.append(("thin", dict(w=r.wall)))
     if not fits:
-        r.warnings.append(("too_tall_pro", dict(L=free_len(nk), h=height)))
+        r.warnings.append(("too_tall_free", dict(L=free_len(nk), h=height)))
     got = _fit(size, nut, nk.d, r.d_out, height)
     if got:
         r.screw, r.nut = size, nut
@@ -205,7 +205,7 @@ TEXTS = {
                     "en": "Suggested: the free stretch of the feed ({L:.0f} mm), at most {m:.0f} mm (an LNB holder "
                           "collar is about 20–30 mm wide). You can change it."},
     "d_in": {"it": "Diametro interno = feed: **{d:.2f} mm**", "en": "Inner diameter = feed: **{d:.2f} mm**"},
-    "too_tall_pro": {"it": "Il tratto libero è lungo {L:.0f} mm e l'anello è alto {h:.0f} mm: così tocca la tromba, "
+    "too_tall_free": {"it": "Il tratto libero è lungo {L:.0f} mm e l'anello è alto {h:.0f} mm: così tocca la tromba, "
                            "la bocca o un connettore. Abbassalo ad almeno {L:.0f} mm.",
                      "en": "The free stretch is {L:.0f} mm long and the ring is {h:.0f} mm tall: it touches the "
                            "horn, the mouth or a connector. Make it {L:.0f} mm or less."},
@@ -231,7 +231,7 @@ TEXTS = {
 
 
 def _on_feed(s: str) -> str:
-    """The free ring texts say «collo»/«neck»; in the PRO the ring may sit on the body too (Ivan 9/12)."""
+    """The core ring texts say «collo»/«neck»; here the ring may sit on the body too (Ivan 9/12)."""
     for a, b in (("serra il collo", "serra il feed"), ("clamps the ring on the neck", "clamps the ring on the feed"),
                  ("come stanno sul collo", "come stanno sul feed"), ("sit on the neck", "sit on the feed")):
         s = s.replace(a, b)
@@ -253,7 +253,7 @@ def text(key: str, lang: str | None = None, **kw) -> str:
 
 def render(st, geo, f_ghz: float, feed_mesh, workdir: str | Path, file_base: str = "anello_lnb", key: str = "lnbp",
            feed_color: str = "#b5a642", file_name=None, lang=None) -> L.Ring | None:
-    """The «Anello porta LNB» tab of the PRO edition."""
+    """The «Anello porta LNB» tab."""
     st.header(L.text("header", lang))
     st.markdown(text("intro", lang))
     if not L.is_round(geo):

@@ -177,6 +177,37 @@ jobs:
           & "$app\python\python.exe" -m feedlab_core.openems_local status
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
           Get-ChildItem dist | Format-Table Name, Length
+      - name: Palace and the servers in the installed program (Gmsh mesh, SSH, folders of the old test edition)
+        shell: pwsh
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          # folders of the old separate edition: copied into mm-FeedLab's at the next start (feedlab.migrate)
+          $doc = "$env:USERPROFILE\Documents\FeedLab PRO\openEMS\job_vecchio"
+          New-Item -ItemType Directory -Force "$env:APPDATA\FeedLab PRO", $doc | Out-Null
+          Set-Content "$env:APPDATA\FeedLab PRO\palace_ssh_key" "chiave di prova"
+          Set-Content "$doc\palace_run.py" "OUT = r'$env:USERPROFILE\Documents\FeedLab PRO\openEMS'"
+          $app = "$env:LOCALAPPDATA\Programs\mm-FeedLab"
+          Push-Location "$app\app"
+          & "$app\python\python.exe" -c @"
+          import os, pathlib, tempfile
+          import feedlab
+          from feedlab_core import product, geometry, palace_sim, palace_local, palace_remote
+          assert product.NAME == product.DIRNAME == 'mm-FeedLab' and product.FULL_WAVE, (product.NAME, product.DIRNAME)
+          key = pathlib.Path(os.environ['APPDATA']) / 'mm-FeedLab' / 'palace_ssh_key'
+          assert key.read_text().strip() == 'chiave di prova', 'chiave SSH non copiata'
+          key.unlink()                               # a test text, not a key: ensure_key below makes a real one
+          job = pathlib.Path.home() / 'Documents' / 'mm-FeedLab' / 'openEMS' / 'job_vecchio' / 'palace_run.py'
+          assert 'FeedLab PRO' not in job.read_text(), job.read_text()
+          g = geometry.build('w2imu', 24.048, fD=0.4)
+          info = palace_sim.mesh_from_geometry(g, tempfile.mkdtemp(), div_air=4, div_metal=8)
+          print('maglia', info['n_tets'], 'tetraedri')
+          for c in palace_local.checks(): print(c['ok'], c['name'], '-', c['detail'])
+          import paramiko, segno
+          print('SSH', paramiko.__version__, palace_remote.ensure_key()[1].split()[0])
+          "@
+          if ($LASTEXITCODE -ne 0) { throw "Palace o i server non funzionano nel programma installato" }
+          Pop-Location
       - name: Install over an existing mm-FeedLab (prompt screenshot, output kept)
         shell: pwsh
         run: |
@@ -221,6 +252,12 @@ jobs:
             dist/mm-FeedLab-Setup-*.exe
             dist/SHA256SUMS.txt
             dist/screenshot.png
+          retention-days: 30
+      # the installer alone, as a direct .exe (no zip) to download from the run page (Ivan, 9/12/2026)
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/mm-FeedLab-Setup-*.exe
+          archive: false
           retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
@@ -337,11 +374,20 @@ jobs:
           else
             echo "go=true" >> "$GITHUB_OUTPUT"
           fi
+      # only the zipped artifacts: the direct .exe (archive: false, name mm-FeedLab-Setup-<v>.exe) cannot be
+      # extracted by download-artifact@v4 and made the v1.0 release fail twice (10/12/2026); the same .exe is
+      # already inside mm-FeedLab-Windows-<v>
       - uses: actions/download-artifact@v4
         if: steps.gate.outputs.go == 'true'
         with:
           path: dist
-          pattern: mm-FeedLab-*
+          pattern: mm-FeedLab-Windows-*
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        if: steps.gate.outputs.go == 'true'
+        with:
+          path: dist
+          pattern: mm-FeedLab-Linux-*
           merge-multiple: true
       - name: Publish (new version) or add what is missing (version already published)
         if: steps.gate.outputs.go == 'true'

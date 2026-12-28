@@ -1,12 +1,15 @@
-# Blender (bpy) script: renders the gold feed of the PRO splash.
-# STL=feed47.stl TILT=-6 LIFT=0.12 CAM=1.0,-2.2,1.15 LENS=125 python render_feed.py 160 1600 1120 out.png
+# Blender (bpy, pip install bpy) script: photorealistic render of the splash feed. mm-FeedLab (copper):
+# STL=feed47.stl COLOR=0.95,0.56,0.38 ROUGH=0.2 TILT=-6 LIFT=0.12 CAM=1.0,-2.2,1.15 LENS=125 python render_feed.py 128 1600 1120 out.png
 import bpy, math, sys, mathutils
 out = sys.argv[-1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
-bpy.ops.wm.stl_import(filepath=__import__("os").environ.get("STL", "feed47.stl"))
+bpy.ops.wm.stl_import(filepath=__import__("os").environ.get("STL","feed47.stl"))
 ob = bpy.context.selected_objects[0]
-ob.scale = (0.01,)*3                     # mm -> 1 unit = 100 mm
+import os
+_dims = max(ob.dimensions)
+_k = float(os.environ.get("SIZE", "0")) / _dims if os.environ.get("SIZE") else 0.01
+ob.scale = (_k,)*3
 bpy.ops.object.transform_apply(scale=True)
 bpy.ops.object.shade_auto_smooth(angle=math.radians(35))
 ob.location = (0, 0, float(__import__("os").environ.get("LIFT","0.16")))
@@ -18,9 +21,9 @@ bv = ob.modifiers.new("bev", "BEVEL"); bv.width = 0.0012; bv.segments = 3; bv.li
 bv.angle_limit = math.radians(40); bv.harden_normals = True
 m = bpy.data.materials.new("Gold"); m.use_nodes = True
 b = m.node_tree.nodes["Principled BSDF"]
-b.inputs["Base Color"].default_value = (1.0, 0.76, 0.33, 1)
+b.inputs["Base Color"].default_value = tuple(float(x) for x in os.environ.get("COLOR","1.0,0.76,0.33").split(","))+(1,)
 b.inputs["Metallic"].default_value = 1.0
-b.inputs["Roughness"].default_value = 0.16
+b.inputs["Roughness"].default_value = float(os.environ.get("ROUGH","0.16"))
 try:
     b.inputs["Specular Tint"].default_value = (1.0, 0.85, 0.55, 1)
 except Exception: pass
@@ -68,7 +71,9 @@ box((0.6, -2.0, 0.15), 2.6, 0.25, 8)
 cam = bpy.data.cameras.new("C"); cam.lens = float(__import__("os").environ.get("LENS","85"))
 co = bpy.data.objects.new("C", cam); sc.collection.objects.link(co); sc.camera = co
 co.location = tuple(float(x) for x in __import__("os").environ.get("CAM","0.9,-2.1,0.75").split(","))
-tgt = mathutils.Vector((0, 0, 0.17))
+bpy.context.view_layer.update()
+_zs = [(ob.matrix_world @ mathutils.Vector(c)).z for c in ob.bound_box]
+tgt = mathutils.Vector((0, 0, (min(_zs) + max(_zs)) / 2 if os.environ.get("TGTZ") == "auto" else float(os.environ.get("TGTZ", "0.17"))))
 co.rotation_euler = (tgt - co.location).to_track_quat('-Z', 'Y').to_euler()
 cam.dof.use_dof = True; cam.dof.focus_distance = (tgt - co.location).length; cam.dof.aperture_fstop = 5.6
 r = sc.render; r.engine = "CYCLES"; r.film_transparent = True

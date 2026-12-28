@@ -1,12 +1,9 @@
-name: Prova compilazione Palace sul server (PRO)
+name: Prova compilazione Palace sul server
 
-# Prova, su un Ubuntu 24.04 pulito come un server Contabo, lo script con cui mm-FeedLab PRO compila Palace sulla
+# Prova, su un Ubuntu 24.04 pulito come un server Contabo, lo script con cui mm-FeedLab compila Palace sulla
 # macchina remota quando non c'è un archivio pronto (FeedLab-core palace_remote.BUILD_SCRIPT), poi una simulazione
 # vera di un feed (maglia Gmsh, Palace, risultati). Niente artifact, niente release.
 on:
-  push:
-    branches: ["claude/project-thread-br634i"]
-    paths: [".github/workflows/palace-build-test.yml", "core"]
   workflow_dispatch:
 
 jobs:

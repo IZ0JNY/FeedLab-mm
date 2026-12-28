@@ -22,13 +22,13 @@ ENTRIES = [
      "- φ = 0° and φ = 90° are the E and H planes; the **45°** plane is the worst case for cross-polar.\n"
      "- Cross-polar around **−40 dB** below the peak means a very clean feed; towards −20 dB you lose gain and "
      "isolation between the polarisations."),
-    ('Storia di FeedLab PRO', 'FeedLab PRO history'),
     ("🔗 Flange – Guide d'onda", '🔗 Flanges – Waveguides'),
     ('Dal progetto aperto', 'From the open project'),
-    ("📂 Parabola dal progetto aperto: {k} · D {D:.0f} mm · f/D {fd:.3f}. Per cambiarla scegli costruttore e modello, "
+    ("📂 Parabola dal progetto aperto: {k} · D {D} cm · f/D {fd:.3f}. Per cambiarla scegli costruttore e modello, "
      "oppure «Parabola custom».",
-     '📂 Dish from the open project: {k} · D {D:.0f} mm · f/D {fd:.3f}. To change it pick manufacturer and model, '
+     '📂 Dish from the open project: {k} · D {D} cm · f/D {fd:.3f}. To change it pick manufacturer and model, '
      'or «Custom dish».'),
+    ('λ esatta', 'Exact λ'),
     ('Illuminatori per bande millimetriche · 24–241 GHz', 'Millimetre-wave feeds · 24–241 GHz'),
     ('mm-FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde',
      'mm-FeedLab — Microwave Feed/Illuminator Design Lab'),
@@ -48,6 +48,7 @@ ENTRIES = [
     ('Versione mm-FeedLab:', 'mm-FeedLab version:'),
     ("collaudo dell'export per CST e FEKO e della piastrina λ/4",
      'testing of the CST and FEKO export and of the λ/4 plate'),
+    ("modello feed + parabola insieme, G/T in funzione dell'elevazione, codice ANTC e tabelle (0.2.0)", 'feed + dish in one model, G/T against elevation, ANTC code and tables (0.2.0)'),
     ('feedback sulle meccaniche dei feed', 'feedback on the mechanical design of the feeds'),
     ('progetto a {f:g} GHz: fuori dalle bande di mm-FeedLab (i progetti a 1.3, 2.4, 3.4 e 5.7 GHz si aprono con cm-FeedLab)',
      'project at {f:g} GHz: outside the mm-FeedLab bands (1.3, 2.4, 3.4 and 5.7 GHz projects open in cm-FeedLab)'),

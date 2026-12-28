@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Ivan De Cesaris, IZ0JNY
-"""«🔗 Flange – Guide d'onda» tab, FeedLab PRO only (Ivan 9/12/2026).
+"""«🔗 Flange – Guide d'onda» tab (Ivan 9/12/2026).
 
 For every rectangular waveguide the program uses: the names of the GUIDE (EIA WR, MIL RG-xx/U, IEC R, British
 WG) and of its FLANGES (MIL UG-xxx/U, square or round variant, IEC, British), band and inner size. Picking a guide
@@ -253,16 +253,16 @@ def drawing(wr: str, name: str, lang: str = "it"):
         fig.text(0.615, y, kx, fontsize=8.5, weight="bold", va="top")
         fig.text(0.69, y, "\n".join(vv), fontsize=8.5, va="top", linespacing=1.3)
         y -= 0.031 + 0.021 * (len(vv) - 1)
-    fig.text(0.615, y - 0.005, textwrap.fill("Quote in mm, tra parentesi in pollici. Disegno generato da FeedLab PRO dai dati standard "
+    fig.text(0.615, y - 0.005, textwrap.fill("Quote in mm, tra parentesi in pollici. Disegno generato da mm-FeedLab dai dati standard "
                                "(Flann, Mi-Wave, MIL-DTL-3922/67): verificare sul disegno del costruttore prima di lavorare."
                                if it else
-                               "Dimensions in mm, inch in brackets. Drawn by FeedLab PRO from the standard data (Flann, Mi-Wave, "
+                               "Dimensions in mm, inch in brackets. Drawn by mm-FeedLab from the standard data (Flann, Mi-Wave, "
                                "MIL-DTL-3922/67): check against the manufacturer's drawing before machining.", 78),
              fontsize=7, color="#444", va="top")
     # ---- title block
     fig.add_artist(Rectangle((0.60, 0.035), 0.375, 0.10, transform=fig.transFigure, fill=False, lw=1.0))
     fig.text(0.61, 0.105, f"{'Flangia' if it else 'Flange'} {name}  ·  {'guida' if it else 'guide'} {wr}", fontsize=11, weight="bold")
-    fig.text(0.61, 0.075, "FeedLab PRO  ·  Ivan De Cesaris IZ0JNY", fontsize=8)
+    fig.text(0.61, 0.075, "mm-FeedLab  ·  Ivan De Cesaris IZ0JNY", fontsize=8)
     fig.text(0.61, 0.05, ("Scala: non in scala · quote in mm (pollici)" if it else "Scale: not to scale · dimensions in mm (inch)"),
              fontsize=7.5, color="#444")
     return fig

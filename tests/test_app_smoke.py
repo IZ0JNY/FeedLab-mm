@@ -496,13 +496,12 @@ def test_open_example_from_the_repository(isolated, monkeypatch):
 
 
 def test_step_feed_at_47_ghz_after_an_example(isolated, monkeypatch, tmp_path):
-    """FeedLab PRO 0.9.8: open the 47 GHz example, switch to «Feed importato da file STEP» and import a horn
+    """mm-FeedLab, build 0.9.8: open the 47 GHz example, switch to «Feed importato da file STEP» and import a horn
     (input Ø 5.083 mm, mouth 30.2 mm): the WR-22 plate takes the imported Ø, the assembly says the imported base is
     not drilled, the cost estimate works (it read gfeed.mount, which an imported feed has not) and nothing fails."""
     import feedlab
     import numpy as np
     from feedlab_core import cad, examples, geometry, step_import
-    monkeypatch.setattr(feedlab, "EDITION", "PRO")
     monkeypatch.setenv("FEEDLAB_NO_AUTHOR_PROMPT", "1")
     monkeypatch.setattr(examples, "_get", lambda url, timeout: (ROOT / "esempi" / url.rsplit("/esempi/", 1)[1]).read_bytes())
     ri, ra = 5.083 / 2, 30.2 / 2
@@ -534,11 +533,9 @@ def test_step_feed_at_47_ghz_after_an_example(isolated, monkeypatch, tmp_path):
     assert any("UG-383/U" in m.value for m in at.markdown) or any("UG-383/U" in c for c in caps)
 
 
-def test_pro_edition_has_palace_tab(isolated, monkeypatch):
-    """mm-FeedLab PRO (test build, feedlab/EDITION): tab «Simulazione full-wave» with the choice T-Solver openEMS /
-    F-Solver Palace (FeedLab-core); with Palace the tabs are those of Palace. The normal build has no choice."""
-    import feedlab
-    monkeypatch.setattr(feedlab, "EDITION", "PRO")
+def test_full_wave_tab_has_openems_and_palace(isolated):
+    """Tab «Simulazione full-wave» with the choice T-Solver openEMS / F-Solver Palace (FeedLab-core); with Palace the
+    tabs are those of Palace. The Server and Flange tabs are there for everybody."""
     at = _start(AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600).run())
     assert not at.exception, _errors(at)
     r = at.radio(key="fw_solver")
@@ -546,6 +543,4 @@ def test_pro_edition_has_palace_tab(isolated, monkeypatch):
     r.set_value("palace").run()
     assert not at.exception, _errors(at)
     assert any("F-Solver" in e.label for e in at.expander)
-    monkeypatch.setattr(feedlab, "EDITION", "")
-    at = _start(AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600).run())
-    assert not [w for w in at.radio if w.key == "fw_solver"]
+    assert {"🖥️ Simulazione full-wave", "🗄️ Server", "🔗 Flange – Guide d'onda"} <= {t.label for t in at.tabs}

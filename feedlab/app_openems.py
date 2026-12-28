@@ -24,6 +24,7 @@ import feedlab
 from feedlab import diagnostics as _diag
 from feedlab_core import i18n
 from feedlab_core import deep_analysis, explore, geometry, materials, openems_local, openems_sim, openems_why, spacemap, wizard
+from feedlab_core import openems_stop
 from feedlab_core.waveguide import wavelength_mm
 
 st = i18n.wrap(_st)
@@ -117,27 +118,25 @@ def _env_state(S, refresh=False):
             env["own_support"] = openems_local.python_support(info, inst)
             if not env["own_support"]["ok"]:
                 env["others"] = [p for p in openems_local.supported_pythons(inst) if p != own]
-            elif openems_local.matching_wheels(inst, info.get("tag", "")) and not S.get("oems_auto_bind_tried"):
-                # every new version of mm-FeedLab comes with a fresh Python: the openEMS bindings that were
-                # pip-installed into the old one are gone. openEMS is there and its wheels fit: put them back by
-                # themselves, once, without asking (Ivan 9/12/2026)
+            elif not S.get("oems_auto_bind_tried"):
+                # every new version of mm-FeedLab comes with a fresh Python: the openEMS bindings pip-installed into
+                # the old one are gone. When openEMS is there and its wheels fit, put them back by themselves, once
+                # per session, without asking (Ivan 2026-12-09); otherwise the usual notice and button stay
                 S["oems_auto_bind_tried"] = True
                 with st.spinner(i18n.tr("Collego openEMS a mm-FeedLab (binding Python, una volta dopo ogni "
                                         "aggiornamento)...")):
-                    if openems_local.install_bindings(own, inst, log=lambda m: None):
-                        py = openems_local.find_working_python(inst)
-                        env["py"] = py
+                    env["py"] = openems_local.auto_bindings(own, inst)
         S["oems_env"] = env
     return S["oems_env"]
 
 
 # ================================================================== 1. installation
 def _install_section(S):
-    if feedlab.EDITION:                      # FeedLab PRO: openEMS also on the server connected for Palace (optional)
-        from feedlab_core import app_openems_remote
-        if app_openems_remote.render_where(S) == "remote":
-            return
-        st.divider()
+    # mm-FeedLab: openEMS also on the server connected for Palace (optional)
+    from feedlab_core import app_openems_remote
+    if app_openems_remote.render_where(S) == "remote":
+        return
+    st.divider()
     env = _env_state(S)
     inst, py = env["inst"], env["py"]
     c = st.columns([3, 1])
@@ -428,21 +427,20 @@ def _new_section(S, geo, dish):
                 i18n.tr("**Feed:** {name} a {f:g} GHz · apertura Ø{d:.2f} mm · lunghezza {l:.1f} mm — quote dalla "
                         "scheda *Progetto feed* / *Laboratorio*.").format(name=i18n.tr(geometry.feed_name(geo.kind)),
                                                                         f=f0, d=2 * geo.r_aperture, l=geo.z_aperture))
-    with (st.expander(i18n.tr("⚙️ Opzioni: tipo di analisi, banda, celle per λ, simmetria, piastrina"))
-          if feedlab.EDITION else contextlib.nullcontext()):
+    with st.expander(i18n.tr("⚙️ Opzioni: tipo di analisi, banda, celle per λ, simmetria, piastrina")):
         r = _new_options(S, geo, dish, f0)
     if r is None:
         return
     mode, bw, nff, end_db, threads, cells_list, sphere, dump, pad, user_label, air, grading, sym, pl_cfg, sweep = r
-    if feedlab.EDITION:                            # what goes, in one line, without opening the box
-        st.caption(i18n.tr("{a} · {c} celle/λ · banda ±{b} % · {s}").format(
-            a=i18n.tr(mode), c=", ".join(str(x) for x in cells_list), b=bw,
-            s=i18n.tr({1: "modello intero", 2: "mezzo modello", 4: "quarto di modello"}[sym])))
+    # what goes, in one line, without opening the box
+    st.caption(i18n.tr("{a} · {c} celle/λ · banda ±{b} % · {s}").format(
+        a=i18n.tr(mode), c=", ".join(str(x) for x in cells_list), b=bw,
+        s=i18n.tr({1: "modello intero", 2: "mezzo modello", 4: "quarto di modello"}[sym])))
     _new_plan(S, geo, dish, env, f0, r)
 
 
 def _new_options(S, geo, dish, f0):
-    """The settings of ② (in a closed box in FeedLab PRO). None when nothing can start."""
+    """The settings of ② (in a closed box in mm-FeedLab). None when nothing can start."""
     mode = st.radio("Tipo di analisi", ["Singola simulazione", "Convergenza della mesh", "Sweep di un parametro",
                                         "Piastrina ottimizzata con il feed"],
                     horizontal=True, key="oems_mode",
@@ -535,9 +533,9 @@ def _new_plan(S, geo, dish, env, f0, r):
     if not plan:
         return
     where, srv = "pc", None
-    if feedlab.EDITION:                            # PC or server, here (Ivan 10/12/2026: «dove lo metto il server?»)
-        from feedlab_core import app_servers
-        where, srv = app_servers.where_line("openems")
+    # PC or server, here (Ivan 10/12/2026: «dove lo metto il server?»)
+    from feedlab_core import app_servers
+    where, srv = app_servers.where_line("openems")
     est = [openems_sim.mesh_estimate(g, cf) for _, g, cf in plan]
     k_time, n_cal = openems_local.time_calibration()
     on_srv = ""
@@ -598,8 +596,7 @@ def _new_plan(S, geo, dish, env, f0, r):
         st.success(i18n.tr("Avviate {n} simulazioni sul server: puoi anche spegnere il PC. Seguile in **Simulazioni**.")
                    .format(n=len(jobs)) if remote else f"Avviate {len(jobs)} simulazioni. Seguile in **Simulazioni**.")
     if not can_run and not old_oems:
-        c[0].caption("Prima installa openEMS (riquadro «Installazione openEMS» qui sotto)." if feedlab.EDITION
-                     else "Prima installa openEMS (sezione ①).")
+        c[0].caption("Prima installa openEMS (riquadro «Installazione openEMS» qui sotto).")
     if c[1].button(i18n.tr("➕ Metti in lista, la avvii dopo"), key="oems_qadd",
                    help="La variante non parte subito: va nella lista di ③ Simulazioni insieme alle altre che "
                         "aggiungi (cambia feed, quote o impostazioni e aggiungi ancora). Poi avvii la coda, subito o "
@@ -647,9 +644,7 @@ def _new_plan(S, geo, dish, env, f0, r):
 
 
 def _on_server() -> bool:
-    """FeedLab PRO with openEMS on the server, installed there."""
-    if not feedlab.EDITION:
-        return False
+    """mm-FeedLab with openEMS on the server, installed there."""
     from feedlab_core import app_openems_remote
     return app_openems_remote.ready()
 
@@ -701,16 +696,16 @@ def _queue_section(S):
         if busy:
             st.caption("Ci sono simulazioni in corso: la coda parte quando finiscono.")
         qwhere, qsrv = "pc", None
-        if feedlab.EDITION:                        # where the list goes, said here too (Ivan 10/12/2026)
-            from feedlab_core import app_servers
-            qwhere, qsrv = app_servers.where_line("openems", key="oems_where_pick_q")
+        # where the list goes, said here too (Ivan 10/12/2026)
+        from feedlab_core import app_servers
+        qwhere, qsrv = app_servers.where_line("openems", key="oems_where_pick_q")
         remote = qwhere == "remote" and _on_server()
         if remote:
             from feedlab_core import servers as _servers
             qon = (i18n.tr("su {s}").format(s=_servers.name(qsrv).split(" · ")[0]) if qsrv and
                    _servers.chosen("openems") else i18n.tr("sul primo server libero"))
             st.caption(i18n.tr("Sui server la lista parte appena può, anche con il PC spento. I risultati arrivano "
-                               "quando riapri FeedLab PRO."))
+                               "quando riapri mm-FeedLab."))
         else:
             qon = i18n.tr("sul PC")
         if c[2].button(i18n.tr("▶️ Avvia la lista {on}").format(on=qon), type="primary",
@@ -737,26 +732,23 @@ def _queue_section(S):
             head += " · " + time.strftime(i18n.tr("parte alle %H:%M"), time.localtime(q["start_at"]))
         c[0].markdown(head)
         if q["active"]:
-            if c[2].button("⏹️ Ferma la coda", key="qstop" + q["id"]):
-                openems_local.stop_queue(q["id"])
-                st.rerun()
+            openems_stop.stop_button(c[2], "qstop" + q["id"], lambda qid=q["id"]: openems_local.stop_queue(qid),
+                                     what="queue", state=_st.session_state)
         if len(q["done"]) >= 2 and c[1].button("📊 Confronta i risultati", key="qcmp" + q["id"],
                                                 help="Apre in ④ Risultati il confronto di tutte le varianti "
                                                      "completate della coda"):
             _st.session_state["oems_view_many"] = q["done"]
             st.toast(i18n.tr("Confronto pronto in ④ Risultati."))
-            if feedlab.EDITION:
-                _st.session_state["_open_results"] = True
-                st.rerun()
+            _st.session_state["_open_results"] = True
+            st.rerun()
 
 
 def _jobs_section(S):
     if st.button("🔄 Aggiorna lo stato", key="oems_jobs_refresh"):
         st.rerun()
     _queue_section(S)
-    if feedlab.EDITION:
-        _resume()
-        _orphans_box()
+    _resume()
+    _orphans_box()
     jobs = [j for j in openems_local.list_jobs() if j["state"] != "pending"]
     if any(j["state"] in ("running", "queued", "reconnect") for j in jobs):
         _jobs_live(S)
@@ -828,8 +820,7 @@ def _orphans_box():
 
 @_auto("3s")
 def _jobs_live(S):
-    if feedlab.EDITION:
-        _resume()
+    _resume()
     jobs = [j for j in openems_local.list_jobs() if j["state"] != "pending"]
     busy = sorted(j["name"] for j in jobs if j["state"] in ("running", "queued", "reconnect"))
     was = _st.session_state.get("_oems_busy")
@@ -1073,8 +1064,9 @@ def _job_row(j, states):
                 else f"{j['cells_per_lambda']} " + i18n.tr("celle/λ")) + (f" · {j['study']}" if j["study"] else ""))
             if stt == "error" and j.get("error"):
                 st.error(_err_text(j["error"])[:400])
-            if stt in ("running", "queued", "reconnect") and st.button("⏹️ Ferma", key="stop" + j["name"]):
-                openems_local.stop_job(j["dir"])
+            if stt in ("running", "queued", "reconnect"):          # asks first (core)
+                openems_stop.stop_button(st, "stop" + j["name"], lambda d=j["dir"]: openems_local.stop_job(d),
+                                         what="one", state=_st.session_state)
             if st.button("📂 Apri cartella", key="open" + j["name"]):
                 openems_local.open_folder(j["dir"])
             if stt not in ("running", "queued", "reconnect") and st.button("🗑️ Elimina", key="del" + j["name"]):
@@ -1158,18 +1150,15 @@ def _chart(fig, title: str | None = None) -> None:
             st.caption(i18n.tr("Curve nascoste dalla scelta in alto."))
         else:
             st.plotly_chart(fig, width="stretch")
-            if feedlab.EDITION:                    # for «Esporta in PDF» (the same curves as on screen)
-                from feedlab_core import fig_pdf
-                fig_pdf.collect(i18n.tr(title or _re.sub(r"<[^>]+>", "", head)), fig)
+            # for «Esporta in PDF» (the same curves as on screen)
+            from feedlab_core import fig_pdf
+            fig_pdf.collect(i18n.tr(title or _re.sub(r"<[^>]+>", "", head)), fig)
 
 
-_RES_SOURCES = {"openEMS": "openEMS", "Palace": "Palace", "FeedLab (mode matching)": f"{feedlab.DISPLAY_NAME} (mode matching)"}
+_RES_SOURCES = {"openEMS": "openEMS", "Palace": "Palace", "FeedLab (mode matching)": f"{feedlab.NAME} (mode matching)"}
 
 
 def _results_section(S, geo, dish, polar_fig):
-    if not feedlab.EDITION:
-        _results_body(S, geo, dish, polar_fig)
-        return
     from feedlab_core import fig_pdf
     fig_pdf.start()
     _results_body(S, geo, dish, polar_fig)
@@ -1189,10 +1178,10 @@ def _pdf_export(S):
         with st.spinner(i18n.tr("Preparo il PDF…")):
             S["res_pdf"] = fig_pdf.pdf_bytes(i18n.tr("Risultati delle simulazioni"),
                                              [i18n.tr("Simulazioni:")] + ["• " + n for n in names],
-                                             app=feedlab.DISPLAY_NAME)
+                                             app=feedlab.NAME)
             S["res_pdf_sel"] = list(sel)
     if S.get("res_pdf") and S.get("res_pdf_sel") == list(S.get("oems_sel") or []):   # never the PDF of other ones
-        _pn = _filenames.pick(st, f"{feedlab.FILE_NAME}_" + ("simulations" if i18n.get_lang() == "en" else
+        _pn = _filenames.pick(st, f"{feedlab.NAME}_" + ("simulations" if i18n.get_lang() == "en" else
                                                              "simulazioni"), "res_pdf_name")
         c[1].download_button(i18n.tr("⬇️ Scarica il PDF"), S["res_pdf"], file_name=f"{_pn}.pdf",
                              mime="application/pdf", key="res_pdf_dl")
@@ -1373,16 +1362,15 @@ def _results_body(S, geo, dish, polar_fig):
     c[1].metric("HPBW piano E / H", f"{d0['hpbw_E_deg']:.3f}° / {d0['hpbw_H_deg']:.3f}°")
     c[2].metric("Primo lobo laterale", f"{d0['sidelobe_db']:.1f} dB")
     st.caption(_spec_line(spec))
-    if feedlab.EDITION:
-        from feedlab_core import fig_pdf
-        fig_pdf.note(i18n.tr("S11 a f0") + f": {s['s11_f0_db']:.1f} dB · " + i18n.tr("Efficienza sulla parabola")
-                     + f": {100 * d0['eta_total']:.1f} % · " + i18n.tr("Guadagno") + f": {d0['gain_dbi']:.2f} dBi · "
-                     + f"G/T: {d0['g_over_t_db']:.2f} dB/K · " + i18n.tr("Centro di fase")
-                     + f": {d0['phase_center']['d_mm']:+.2f} mm")
-        fig_pdf.note(i18n.tr("HPBW della parabola") + f": {d0['hpbw_deg']:.3f}° · " + i18n.tr("Primo lobo laterale")
-                     + f": {d0['sidelobe_db']:.1f} dB")
+    from feedlab_core import fig_pdf
+    fig_pdf.note(i18n.tr("S11 a f0") + f": {s['s11_f0_db']:.1f} dB · " + i18n.tr("Efficienza sulla parabola")
+                 + f": {100 * d0['eta_total']:.1f} % · " + i18n.tr("Guadagno") + f": {d0['gain_dbi']:.2f} dBi · "
+                 + f"G/T: {d0['g_over_t_db']:.2f} dB/K · " + i18n.tr("Centro di fase")
+                 + f": {d0['phase_center']['d_mm']:+.2f} mm")
+    fig_pdf.note(i18n.tr("HPBW della parabola") + f": {d0['hpbw_deg']:.3f}° · " + i18n.tr("Primo lobo laterale")
+                 + f": {d0['sidelobe_db']:.1f} dB")
 
-    # the other solver on the same feed and frequency (PRO: openEMS and Palace), and FeedLab's mode matching: one
+    # the other solver on the same feed and frequency (openEMS and Palace), and FeedLab's mode matching: one
     # curve each, each its own colour (Ivan 9/12/2026: «con Palace un'altra riga, di un altro colore»)
     me = openems_local.read_json(Path(r.path).parent / "job.json", tries=1).get("solver", "openems")
     other = _other_solver(r, me, done)
@@ -1396,7 +1384,7 @@ def _results_body(S, geo, dish, polar_fig):
     # the same feed, over the band (Ivan 10/12: the mode matching S11 was missing next to a Palace run)
     if other is not None and (fm is None or np.ptp(r.freq_ghz) < np.ptp(other[1].freq_ghz)):
         fm = _fast_cached(*_key(other[1].path)) or fm
-    mm_name = f"{feedlab.DISPLAY_NAME} (mode matching)"
+    mm_name = f"{feedlab.NAME} (mode matching)"
     if fm:
         fig.add_trace(go.Scatter(x=fm["freq_ghz"], y=fm["s11_db"], name=mm_name,
                                  line=dict(dash="dash", color="#2ca02c")))
@@ -1486,7 +1474,7 @@ def _results_body(S, geo, dish, polar_fig):
                      x=float(sph["rad_eff"]), p=100 * abs(float(sph["rad_eff"]) - 1),
                      d=abs(10 * np.log10(float(sph["rad_eff"])))))
 
-    _dd = f"{feedlab.FILE_NAME}_deep_{r.meta.get('kind')}"
+    _dd = f"{feedlab.NAME}_deep_{r.meta.get('kind')}"
     _dn = _filenames.pick(st, _dd, "oems_deep")
     c = st.columns(4)
     jd = Path(r.path).parent
@@ -1636,14 +1624,13 @@ def _compare_view(results, spec):
     st.info(f"G/T migliore: **{names[rows.index(best)]}** ({best['g_over_t_db']:.2f} dB/K, "
             f"η {100 * best['eta']:.1f} %).")
     st.caption(_spec_line(spec))
-    if feedlab.EDITION:
-        from feedlab_core import fig_pdf
-        for row in table:
-            fig_pdf.note(" · ".join(f"{i18n.tr(k)} {v}" for k, v in row.items()     # Palace has no cells/λ
-                                    if v not in (None, "") and not (k == "M celle" and not v)))
-    if feedlab.EDITION:                      # PRO: openEMS vs Palace on the same feed (FeedLab-core)
-        from feedlab_core import app_palace
-        app_palace.render_solver_diff(results, rows)
+    from feedlab_core import fig_pdf
+    for row in table:
+        fig_pdf.note(" · ".join(f"{i18n.tr(k)} {v}" for k, v in row.items()     # Palace has no cells/λ
+                                if v not in (None, "") and not (k == "M celle" and not v)))
+    # openEMS vs Palace on the same feed (FeedLab-core)
+    from feedlab_core import app_palace
+    app_palace.render_solver_diff(results, rows)
     if len({r["cells_per_lambda"] for r in rows}) == len(rows):
         conv = deep_analysis.convergence([dict(r) for r in rows])
         if conv["ok"] is True:
@@ -1698,29 +1685,26 @@ def _compare_view(results, spec):
 # ================================================================== entry point
 def render(S, geo, polar_fig):
     dish = S.dish or wizard.dish_from_prime(600, 0.6)
-    if feedlab.EDITION:                      # mm-FeedLab PRO: T-Solver openEMS or F-Solver Palace (FeedLab-core)
-        # the simple page (Ivan 10/12/2026): solver, mesh, where, «▶ Avvia» on top, then prepare another and start
-        # it again; installation, options and space mapping in closed boxes; simulations and results once, below
-        from feedlab_core import app_palace
-        app_palace.render_header("Simulazione full-wave")
-        openems_why.render(st)               # one box for both solvers (FeedLab PRO texts)
-        if app_palace.choose_solver(S, geo) == "palace":
-            app_palace.render_new(S, geo)
-            ready = bool(app_palace._find().get("ok"))
-            with st.expander(i18n.tr("🛠️ Installazione Palace"), expanded=not ready):
-                app_palace.render_install(S)
-        else:
-            _new_section(S, geo, dish)
-            ready = bool(_env_state(S).get("py")) or _on_server()
-            with st.expander(i18n.tr("🛠️ Installazione openEMS"), expanded=not ready):
-                _install_section(S)
-            with st.expander(i18n.tr("⑤ Space mapping")):
-                _spacemap_section(S, geo, dish)
-        _common_sections(S, geo, dish, polar_fig)
-        return
+    # mm-FeedLab: T-Solver openEMS or F-Solver Palace (FeedLab-core)
+    # the simple page (Ivan 10/12/2026): solver, mesh, where, «▶ Avvia» on top, then prepare another and start
+    # it again; installation, options and space mapping in closed boxes; simulations and results once, below
+    from feedlab_core import app_palace
+    app_palace.render_header("Simulazione full-wave")
+    openems_why.render(st)               # one box for both solvers (mm-FeedLab texts)
+    if app_palace.choose_solver(S, geo) == "palace":
+        app_palace.render_new(S, geo)
+        ready = bool(app_palace._find().get("ok"))
+        with st.expander(i18n.tr("🛠️ Installazione Palace"), expanded=not ready):
+            app_palace.render_install(S)
     else:
-        # why openEMS: the shared explanation of FeedLab-core, the same text in mm-FeedLab and FeedLab cm
-        openems_why.render_header(st, "Deep analysis full-wave con openEMS (opzionale)")
+        _new_section(S, geo, dish)
+        ready = bool(_env_state(S).get("py")) or _on_server()
+        with st.expander(i18n.tr("🛠️ Installazione openEMS"), expanded=not ready):
+            _install_section(S)
+        with st.expander(i18n.tr("⑤ Space mapping")):
+            _spacemap_section(S, geo, dish)
+    _common_sections(S, geo, dish, polar_fig)
+    return
     openems_why.render(st)
     t = st.tabs(["① Installazione openEMS", "② Nuova analisi", "③ Simulazioni", "④ Risultati", "⑤ Space mapping"])
     with t[0]:
@@ -1736,7 +1720,7 @@ def render(S, geo, polar_fig):
 
 
 def render_jobs_only(S, polar_fig=None):
-    """FeedLab PRO with no feed open: the simulations and their results (the reconnection of those on the servers
+    """mm-FeedLab with no feed open: the simulations and their results (the reconnection of those on the servers
     too). ④ is there also without a feed (Ivan 10/12/2026: «where is the tab?»): the feed of the simulation chosen
     is rebuilt from its own band and type, the dish is set in ④."""
     from feedlab_core import palace_local
@@ -1749,11 +1733,11 @@ def render_jobs_only(S, polar_fig=None):
 
 
 def _common_sections(S, geo, dish, polar_fig):
-    """FeedLab PRO: the simulations of both solvers and their results, once, under the solver's own tabs (Ivan
+    """mm-FeedLab: the simulations of both solvers and their results, once, under the solver's own tabs (Ivan
     10/12/2026, approved on the preview)."""
     st.divider()
     st.subheader(i18n.tr("Simulazioni e risultati · openEMS e Palace"))
-    # ④ is computed only while it is open (FeedLab PRO 0.9.6: the first analysis of the results took ~10 s at every
+    # ④ is computed only while it is open (mm-FeedLab, build 0.9.6: the first analysis of the results took ~10 s at every
     # opening of a project, even with ④ closed); its choices are kept while it is closed. Not in a fragment: a click
     # on ④ while the page was still being computed got lost there (the tab looked open and stayed empty).
     if S.pop("_open_results", False):          # «📊 Vedi i risultati» / «📊 Confronta i risultati» in ③

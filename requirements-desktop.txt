@@ -4,3 +4,7 @@
 pywebview>=5.0
 h5py>=3.10
 truststore>=0.9
+# Palace (F-Solver, FEM in the frequency domain): tetrahedral mesh, SSH to the Linux servers, QR code of the notifications
+gmsh>=4.13
+paramiko>=3.4
+segno>=1.6

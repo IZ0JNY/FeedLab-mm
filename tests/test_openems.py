@@ -426,7 +426,7 @@ def test_short_labels_for_comparison():
 
 
 def test_results_of_a_free_profile_feed_with_no_feed_open(fake_env):
-    """FeedLab PRO 0.9.9 (Ivan 11/12/2026): ④ Risultati analyses a run of a feed that the app cannot rebuild from
+    """mm-FeedLab, build 0.9.9 (Ivan 11/12/2026): ④ Risultati analyses a run of a feed that the app cannot rebuild from
     its type (free profile eme_profiled, STEP import) with the feed saved in its results.json."""
     from feedlab import app_openems
     ri, ra = 5.083 / 2, 30.2 / 2

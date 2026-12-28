@@ -40,43 +40,24 @@ def _T(tpl: str, **kw) -> str:
 st = i18n.wrap(_st)
 
 
-def _orbit_patch():
-    """Every 3D view rotates freely in all directions (plotly «orbit»): with the default «turntable» a long part
-    standing on its axis only spun around itself, as if it turned on one axis only (Ivan, 2026-12-04, feed with the
-    drilled base in the Assembly tab). Patched once on Streamlit's plotly_chart, so columns and containers get it too."""
+def _wheel_patch() -> None:
+    """Every figure, 2D and polar too: the wheel scrolls the page and never zooms (Ivan 10/12/2026: the θ axis of
+    «Patterns compared» went to −50…250 while scrolling; Streamlit turns plotly's scrollZoom on)."""
     from streamlit.elements.plotly_chart import PlotlyMixin
-    if getattr(PlotlyMixin.plotly_chart, "_fl_orbit", False):
+    if getattr(PlotlyMixin.plotly_chart, "_fl_wheel", False):
         return
     orig = PlotlyMixin.plotly_chart
 
     def plotly_chart(self, figure_or_data=None, *a, **k):
-        # every figure, 2D and polar too: the wheel scrolls the page and never zooms (Ivan 10/12/2026: the θ axis
-        # of «Patterns compared» went to −50…250 while scrolling; Streamlit turns plotly's scrollZoom on)
         k["config"] = {**(k.get("config") or {}), "scrollZoom": False}
-        with contextlib.suppress(Exception):
-            if isinstance(figure_or_data, go.Figure) and any(getattr(t, "type", "") in ("mesh3d", "surface", "scatter3d",
-                                                                                         "cone", "isosurface")
-                                                             for t in figure_or_data.data):
-                figure_or_data.update_layout(scene_dragmode="orbit")
-                cfg = {**(k.get("config") or {}), "scrollZoom": False}
-                # plotly's «Zoom» (drag) does nothing with the orthographic camera: the bar has 🔍+ / 🔍− instead
-                cfg["modeBarButtonsToRemove"] = list(dict.fromkeys(list(cfg.get("modeBarButtonsToRemove") or [])
-                                                                   + ["zoom3d"]))
-                k["config"] = cfg
         return orig(self, figure_or_data, *a, **k)
-    plotly_chart._fl_orbit = True
+    plotly_chart._fl_wheel = True
     PlotlyMixin.plotly_chart = plotly_chart
-    # st.plotly_chart is the main area's method bound when streamlit was imported: the class patch alone left every
-    # top-level 3D in «turntable» (Ivan 9/12/2026, ring tab: the rotation stopped at the poles)
-    from streamlit.delta_generator_singletons import get_dg_singleton_instance
-    _st.plotly_chart = get_dg_singleton_instance().main_dg.plotly_chart
 
 
-from feedlab_core import view3d as _v3d
-if hasattr(_v3d, "patch_streamlit"):          # FeedLab-core #31: the same 3D controls in mm and cm
-    _v3d.patch_streamlit()
-else:
-    _orbit_patch()
+from feedlab_core import view3d as _v3d       # the same 3D controls in mm and cm
+_wheel_patch()
+_v3d.patch_streamlit()
 
 from feedlab import app_mmtol, app_openems, app_platemeas, plate_meas
 from feedlab_core import cad, dishes, drawing, efficiency, explore, materials, plate, geometry, modematch, noise, openems_local, openems_sim, openems_why, glossary, patterns, tolerance, reflector, wizard
@@ -93,7 +74,8 @@ def _fragment(fn):
 if "lang" not in S:
     S.lang = i18n.default_lang()
 i18n.set_lang(S.lang)
-st.set_page_config(page_title=i18n.tr("mm-FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde").replace("mm-FeedLab", feedlab.DISPLAY_NAME, 1), page_icon=str(Path(feedlab.__file__).with_name("icon.png")) if Path(feedlab.__file__).with_name("icon.png").exists() else "📡", layout="wide")
+st.set_page_config(page_title=i18n.tr("mm-FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde"), page_icon=str(Path(feedlab.__file__).with_name("icon.png")) if Path(feedlab.__file__).with_name("icon.png").exists() else "📡", layout="wide")
+_components.html(_v3d.wheel_html(), height=0)      # the wheel scrolls the page over every 3D view (core)
 from feedlab import beta as _beta
 _bst = _beta.status()
 if _bst["expiry"]:                                 # 30-day test builds only (off since 0.4.15)
@@ -122,8 +104,7 @@ from feedlab_core import updates as _core_updates   # new versions of mm-FeedLab
 from feedlab_core import author as _author, examples as _examples   # «Progettato da» and «📘 Apri esempio» (core)
 # first start: the window asking for name and callsign («Progettato da»); the new-version notice waits for the next
 # run (Streamlit shows one window at a time)
-# FeedLab PRO: no notice of new mm-FeedLab versions (its releases are not the PRO's; the PRO has no public release)
-if not _author.startup(_st, i18n.get_lang()) and not feedlab.EDITION:
+if not _author.startup(_st, i18n.get_lang()):
     _core_updates.startup_notice(_st, i18n.get_lang())
 WORK = Path(tempfile.gettempdir()) / "feedlab_work"
 WORK.mkdir(exist_ok=True)
@@ -824,131 +805,13 @@ def _show_dish() -> None:
     if _DISH_SLOT is None or not S.get("dish"):
         return
     d = S.dish
-    _DISH_SLOT.markdown(f"**Parabola:** {'offset' if d.kind == 'offset' else 'prime focus'} · D {d.D_mm:.0f} mm · "
+    _DISH_SLOT.markdown(f"**Parabola:** {'offset' if d.kind == 'offset' else 'prime focus'} · D {_cm_txt(d.D_mm)} cm · "
                         f"f/D{' eq.' if d.kind == 'offset' else ''} {d.fD:.3f} · apertura {d.opening_deg:.1f}°")
 
 
-def _wheel_js():
-    """3D views (all of them): the mouse wheel scrolls the page and never zooms the view; zoom, pan and rotation
-    from the buttons of the plotly bar (Ivan 9/12/2026; before: Ctrl + wheel zoomed). One listener on the page,
-    before plotly sees the event."""
-    if hasattr(_v3d, "wheel_html"):
-        _components.html(_v3d.wheel_html(), height=0)
-        return
-    _page_js("__flZoom1", r"""  // 🔍+ / 🔍− in the bar of every 3D view (Ivan 9/12/2026: «deve funzionare l'avanti e indietro»). The
-  // views use an orthographic camera, where plotly's own «Zoom» tool (drag) changes nothing: the buttons scale
-  // the scene like plotly's own wheel zoom does in orthographic mode (glplot aspect ratio), and keep it.
-  const ICON = (plus) => '<svg viewBox="0 0 24 24" width="17" height="17"><circle cx="10" cy="10" r="6.5" '
-    + 'fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l6 6" stroke="currentColor" '
-    + 'stroke-width="2.4" stroke-linecap="round"/><path d="M6.5 10h7' + (plus ? 'M10 6.5v7' : '') + '" '
-    + 'stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-  // 2D and polar figures too (Ivan 10/12/2026: «zoom + e zoom − in TUTTE le figure»): the axes shrink around
-  // their center (cartesian), the radial range shrinks from the outside in (polar: the top of the lobe grows)
-  const zoom2 = (gd, k) => {
-    const fl = gd._fullLayout, Pl = P.Plotly, up = {};
-    if (!fl || !Pl) return;
-    for (const ax of ['xaxis', 'yaxis']) for (const id of (fl._subplots && fl._subplots[ax]) || []) {
-      const name = ax.slice(0, 5) + id.slice(1), a = fl[name];
-      if (!a || !a.range || a.fixedrange || a.type === 'category') continue;
-      const r0 = Number(a.range[0]), r1 = Number(a.range[1]);
-      if (!isFinite(r0) || !isFinite(r1)) continue;
-      const c = (r0 + r1) / 2, h = (r1 - r0) / 2 / k;
-      up[name + '.range'] = [c - h, c + h]; up[name + '.autorange'] = false;
-    }
-    for (const id of (fl._subplots && fl._subplots.polar) || []) {
-      const a = fl[id] && fl[id].radialaxis;
-      if (!a || !a.range) continue;
-      const r0 = Number(a.range[0]), r1 = Number(a.range[1]);
-      up[id + '.radialaxis.range'] = [r1 - (r1 - r0) / k, r1]; up[id + '.radialaxis.autorange'] = false;
-    }
-    if (Object.keys(up).length) { try { Pl.relayout(gd, up); } catch (err) {} }
-  };
-  const zoom = (gd, k) => {
-    zoom2(gd, k);
-    const fl = gd._fullLayout, ids = (fl && fl._subplots && fl._subplots.gl3d) || [];
-    for (const id of ids) {
-      const sc = fl[id] && fl[id]._scene;
-      if (!sc || !sc.glplot) continue;
-      const a = sc.glplot.getAspectratio();
-      gd.__flAsp0 = gd.__flAsp0 || {};
-      if (!gd.__flAsp0[id]) gd.__flAsp0[id] = {x: a.x, y: a.y, z: a.z};
-      sc.glplot.setAspectratio({x: a.x * k, y: a.y * k, z: a.z * k});
-      try { sc.saveLayout(fl); } catch (err) {}
-      try { sc.glplot.redraw(); } catch (err) {}
-    }
-  };
-  const add = () => {
-    for (const gd of D.querySelectorAll('.js-plotly-plot')) {
-      const fl = gd._fullLayout, sp = (fl && fl._subplots) || {};
-      if (!['gl3d', 'xaxis', 'polar'].some(t => sp[t] && sp[t].length)) continue;
-      const bar = gd.querySelector('.modebar');
-      if (!bar || bar.querySelector('.fl-zoom')) continue;
-      const g = D.createElement('div');
-      g.className = 'modebar-group fl-zoom';
-      g.style.display = 'inline-flex';
-      for (const [plus, k, it, en] of [[true, 1.25, 'Ingrandisci', 'Zoom in'], [false, 0.8, 'Rimpicciolisci', 'Zoom out']]) {
-        const b = D.createElement('a');
-        b.className = 'modebar-btn';
-        b.setAttribute('rel', 'tooltip');
-        b.setAttribute('data-title', (D.documentElement.lang || '').startsWith('en') ? en : it);
-        b.innerHTML = ICON(plus);
-        b.style.color = 'rgba(68,68,68,.75)';
-        b.addEventListener('click', ev => { ev.preventDefault(); ev.stopPropagation(); zoom(gd, k); });
-        g.appendChild(b);
-      }
-      bar.insertBefore(g, bar.firstChild);
-      // 🏠 also undoes 🔍+ / 🔍− (they change the aspect ratio, which plotly's reset leaves as it is)
-      const home = bar.querySelector('[data-attr="resetDefault"], [data-attr="resetLastSave"]');
-      if (home) home.addEventListener('click', () => setTimeout(() => {
-        const f2 = gd._fullLayout;
-        for (const id of (f2 && f2._subplots && f2._subplots.gl3d) || []) {
-          const sc = f2[id] && f2[id]._scene, a0 = gd.__flAsp0 && gd.__flAsp0[id];
-          if (sc && sc.glplot && a0) { sc.glplot.setAspectratio(a0); try { sc.saveLayout(f2); } catch (err) {} }
-        }
-      }, 50));
-    }
-  };
-  // A browser keeps only ~16 WebGL views alive: Streamlit draws the 3D views of every tab at once, so the oldest
-  // ones went blank (Ivan 9/12/2026: the plate in Assembly). The views of the hidden tabs give their WebGL back
-  // and are drawn again when their tab is shown; a view that lost it anyway is drawn again.
-  const live = () => {
-    const Pl = P.Plotly;
-    if (!Pl) return;
-    for (const gd of D.querySelectorAll('.js-plotly-plot')) {
-      const fl = gd._fullLayout, is3d = fl && fl._subplots && fl._subplots.gl3d && fl._subplots.gl3d.length;
-      const shown = gd.offsetParent !== null && gd.getBoundingClientRect().width > 0;
-      if (is3d && !shown && !gd.__flSaved) {
-        gd.__flSaved = {data: gd.data, layout: gd.layout, config: gd._context};
-        try { Pl.purge(gd); } catch (err) {}
-      } else if (gd.__flSaved && shown && !(gd._fullLayout && gd._fullLayout._subplots)) {
-        const sv = gd.__flSaved; gd.__flSaved = null;
-        try { Pl.newPlot(gd, sv.data, sv.layout, sv.config); } catch (err) {}
-      } else if (is3d && shown) {
-        const lost = fl._subplots.gl3d.some(id => { const sc = fl[id] && fl[id]._scene;
-          return sc && sc.glplot && sc.glplot.gl && sc.glplot.gl.isContextLost(); });
-        if (lost) { try { Pl.newPlot(gd, gd.data, gd.layout, gd._context); } catch (err) {} }
-      }
-    }
-  };
-  setInterval(() => { live(); add(); }, 700);
-""")
-    _page_js("__flWheel3", r"""  D.addEventListener('wheel', e => {
-    const gd = e.target && e.target.closest && e.target.closest('.js-plotly-plot');
-    const fl = gd && gd._fullLayout, ids = fl && fl._subplots && fl._subplots.gl3d;
-    if (!ids || !ids.length) return;
-    if (gd._context && gd._context._scrollZoom) gd._context._scrollZoom.gl3d = false;
-    for (const id of ids) { const sc = fl[id] && fl[id]._scene; if (sc && sc.camera) sc.camera.enableWheel = false; }
-    e.stopImmediatePropagation();            // plotly never sees it: the page scrolls
-  }, {capture: true, passive: true});
-""")
-
-
 def _zoom_hint(where=st):
-    hint = {"it": "Rotella: scorre la pagina · trascina: ruota in ogni direzione · 🔍+ / 🔍− nella barra del "
-                  "grafico: ingrandisci e rimpicciolisci · 🏠: torna alla vista intera",
-            "en": "Wheel: scrolls the page · drag: rotates in every direction · 🔍+ / 🔍− in the chart's bar: zoom in "
-                  "and out · 🏠: back to the whole view"}
-    where.caption(hint.get(i18n.get_lang(), hint["it"]))
+    where.caption(_v3d.HINT.get(i18n.get_lang(), _v3d.HINT["it"]))
+
 
 def _section_hover_js():
     """Links the dimension fields on the left with the axial section: the mouse over a field lights up its
@@ -1071,6 +934,19 @@ PARAM_NAMES = {
 
 
 # ---------------------------------------------------------------- sidebar
+def _dish_cm(label, lo_mm, hi_mm, val_mm, key=None):
+    """A dish dimension typed in cm (Ivan 2026-12-09: dishes are measured in cm); the program works in mm. With `key`
+    the field keeps what is in the session (in cm: an opened project, the user) and val_mm is only its first value."""
+    v = round(min(max(val_mm, lo_mm), hi_mm) / 10, 1)
+    kw = {"value": v} if key is None else {"key": key, **_kv(key, v)}
+    return 10.0 * st.number_input(label, lo_mm / 10, hi_mm / 10, step=0.1, format="%.1f", **kw)
+
+
+def _cm_txt(mm):
+    """A dish dimension in cm for the text: 120, 80.5."""
+    return f"{mm / 10:.1f}".removesuffix(".0")
+
+
 def _set_lang():
     i18n.set_lang(S.lang)
     # the translated labels make the choice widgets new ones: give them their value again, or the radios
@@ -1150,7 +1026,7 @@ def _diag_dialog():
                 "o in una e-mail: aiuta a capire subito il problema. mm-FeedLab non invia nulla da solo.")
     _st.code(txt, language=None, height=360)
     c1, c2, c3 = st.columns(3)
-    c1.download_button("💾 Salva come file", txt.encode("utf-8"), file_name=f"{feedlab.FILE_NAME}_{feedlab.__version__}_{'diagnostics' if i18n.get_lang() == 'en' else 'diagnostica'}.txt",
+    c1.download_button("💾 Salva come file", txt.encode("utf-8"), file_name=f"{feedlab.NAME}_{feedlab.__version__}_{'diagnostics' if i18n.get_lang() == 'en' else 'diagnostica'}.txt",
                        mime="text/plain", width="stretch")
     if c2.button("📂 Apri la cartella dei log", width="stretch"):
         try:
@@ -1196,7 +1072,7 @@ _band_guard()
 
 
 with st.sidebar:
-    st.title(f"📡 {feedlab.DISPLAY_NAME} {feedlab.__version__}")
+    st.title(f"📡 {feedlab.NAME} {feedlab.__version__}")
     # program line + "for millimetre-wave bands" right under it, same block (Ivan, 2026-12-05)
     st.markdown(f'<div style="font-size:1.1rem; font-weight:600; line-height:1.35; margin:0 0 0.5rem">'
                 f'{html.escape(i18n.tr("Feed/Illuminatori Design LAB"))}<br>'
@@ -1206,9 +1082,6 @@ with st.sidebar:
     # «📘 Apri esempio»: one feed per band from esempi/ of the public repository, never in the installer (core)
     _examples.sidebar(_st, i18n.get_lang(), lambda _e, _data: _apply_project(_load_project(_data)))
     _bands = list(BANDS) + ["Altra frequenza…"]
-    if feedlab.EDITION:                  # FeedLab PRO: 24-241 GHz first, 10.368 GHz (3 cm) at the end (Ivan 9/12/2026)
-        _low = [k for k in BANDS if BANDS[k] < 20]
-        _bands = [k for k in _bands if k not in _low] + _low
     # the band changes freely while simulations run (Ivan 10/12/2026: «launch one, change frequency, launch another»):
     # every job keeps its own copy of the feed (job.json, scripts, mesh made from the job folder), never S
     band = st.selectbox("Banda", _bands, index=None, placeholder="Seleziona frequenza", key="band_sel")
@@ -1262,8 +1135,8 @@ with st.sidebar:
     _bn = next((_band_name(k) for k, v in HAM_BANDS_GHZ.items() if S.f_ghz and abs(v - S.f_ghz) < 1e-6), None)
     if _bn:                          # the rounded ham band name, not the exact λ (Ivan 2026-12-05)
         st.metric("Banda", _bn)
-    if S.f_ghz:                      # then the exact λ in mm, as in cm-FeedLab 1.0 (Ivan 10/12)
-        st.metric("λ esatta", f"{299.792458 / S.f_ghz:.2f} mm")
+    if S.f_ghz:                      # under the band name, the exact λ = c/f with 2 decimals (Ivan 2026-12-10)
+        st.metric("λ esatta", f"{wavelength_mm(S.f_ghz):.2f} mm")    # same look as cm-FeedLab
     _DISH_SLOT = st.empty()           # filled again when ① changes the dish (Ivan 10/12/2026: the old dish stayed here)
     _show_dish()
     if S.feed_kind:
@@ -1362,8 +1235,7 @@ with st.sidebar:
     if st.button("ℹ️ Credits", key="credits_btn", help="Autore, versione e tutte le fonti"):
         _credits_dialog()
     _author.sidebar(_st, i18n.get_lang())           # «👤 Nome e nominativo»: who is written in the drawings
-    if not feedlab.EDITION:
-        _core_updates.sidebar_check(_st, i18n.get_lang())
+    _core_updates.sidebar_check(_st, i18n.get_lang())
     _mdir = Path(feedlab.__file__).resolve().parent.parent / "docs" / "manual"
     _man = _mdir / i18n.MANUALS.get(i18n.get_lang(), i18n.MANUALS["en"])
     if not _man.exists():
@@ -1376,9 +1248,6 @@ with st.sidebar:
     if st.button("🩺 Info diagnostica", key="diag_btn",
                  help="versione, sistema, pacchetti, openEMS e ultimi errori: da copiare in una segnalazione"):
         _diag_dialog()
-    if not feedlab.EDITION:            # the PRO has its own full-wave tab and servers (Ivan 10/12/2026: leftover)
-        st.caption("openEMS (opzionale): " + ("✅ pronto" if (S.get("oems_env") or {}).get("py") else
-                                             "vedi scheda Full-wave openEMS"))
 
 # whoever plays with the settings is invited, every few changes, to validate the design with openEMS
 if not _missing():
@@ -1422,14 +1291,13 @@ div[data-baseweb="popover"] ul[role="listbox"], div[data-baseweb="popover"] [dat
   {background-color:var(--st-color-background, #ffffff) !important; opacity:1 !important}
 </style>""", unsafe_allow_html=True)
 
-with st.sidebar:
-    _wheel_js()
+_components.html(_v3d.zoom_html(i18n.get_lang(), flat=True), height=0)   # 🔍+ / 🔍− on every figure, hidden 3D views free WebGL
 
 tabs = st.tabs(["🧭 Procedura guidata", "📐 Progetto feed", "🎛️ Laboratorio", "📈 Simulazione & S11", "🌐 Lobo 3D",
                 "🧊 Modello 3D", "🔩 Montaggio", "🔲 Piastrina WR", "📄 Disegno & STEP",
-                "🖥️ Simulazione full-wave" if feedlab.EDITION else "🖥️ Full-wave openEMS",
+                "🖥️ Simulazione full-wave",
                 "📦 Output di progetto", "🧪 Misure vs simulazione", "🖨️ Anello porta LNB",
-                *(["🔗 Flange – Guide d'onda", "🗄️ Server"] if feedlab.EDITION else []),  # FeedLab PRO only (Ivan 9/12/2026)
+                "🔗 Flange – Guide d'onda", "🗄️ Server",
                 "ℹ️ Credits"], key="main_tabs")
 # «🖨️ Anello porta LNB» only for the round feeds at 10 and 24 GHz (Ivan 7/12/2026: from 47 GHz up it is not
 # needed): above 30 GHz the tab stays (a tab that vanished looked like a bug, Ivan 11/12/2026) and says why.
@@ -1490,10 +1358,10 @@ def _select_dish(d) -> None:
     S["dish_src"] = "Parabola custom"
     if d.kind == "offset":                        # the equivalent f/D seen by the feed = the illumination angle
         S["dish_c_kind"], S["dish_c_mode"] = "Offset (TV/sat)", "Diametro + angolo di illuminazione"
-        S["dish_c_D_ill"], S["dish_c_ang"] = float(round(d.D_mm, 1)), float(round(d.opening_deg, 2))
+        S["dish_c_D_ill"], S["dish_c_ang"] = float(round(d.D_mm / 10, 1)), float(round(d.opening_deg, 2))
     else:
         S["dish_c_kind"], S["dish_c_pmode"] = "Prime focus", "f/D"
-        S["dish_c_Dp"], S["dish_c_fD"] = float(round(d.D_mm, 1)), float(round(d.fD, 3))
+        S["dish_c_Dp"], S["dish_c_fD"] = float(round(d.D_mm / 10, 1)), float(round(d.fD, 3))
 
 
 def _kv(key: str, value) -> dict:
@@ -1553,9 +1421,9 @@ with tabs[0]:
             dm = cat[_ml] if _ml else None
             if dm is None and _dp is not None:
                 dish = _dp
-                st.info(_T("📂 Parabola dal progetto aperto: {k} · D {D:.0f} mm · f/D {fd:.3f}. Per cambiarla scegli "
+                st.info(_T("📂 Parabola dal progetto aperto: {k} · D {D} cm · f/D {fd:.3f}. Per cambiarla scegli "
                            "costruttore e modello, oppure «Parabola custom».",
-                           k="offset" if _dp.kind == "offset" else "prime focus", D=_dp.D_mm, fd=_dp.fD))
+                           k="offset" if _dp.kind == "offset" else "prime focus", D=_cm_txt(_dp.D_mm), fd=_dp.fD))
             if dm is not None:
                 f_cat, f_src = dm.focal()
                 st.caption(f"Fonte: {dm.source}" + (f" — {dm.notes}" if dm.notes else ""))
@@ -1570,9 +1438,9 @@ with tabs[0]:
                 st.table({"Dato": list(info), "Valore": [str(v) for v in info.values()]})
                 if dm.opening_deg() is None or st.checkbox("Ho misurato la mia parabola", help="più preciso del datasheet"):
                     st.info("Misura: assi del bordo e profondità massima (righello teso sul bordo lungo l'asse lungo).")
-                    la = st.number_input("Asse lungo (mm)", 100.0, 13000.0, float(dm.height_mm))
-                    sa = st.number_input("Asse corto (mm)", 100.0, 12000.0, float(dm.width_mm))
-                    dp = st.number_input("Profondità massima (mm)", 1.0, 3000.0, float(round(sa * sa / (16 * (f_cat or 0.6 * sa)) * sa / la, 1)))
+                    la = _dish_cm("Asse lungo (cm)", 100.0, 13000.0, float(dm.height_mm))
+                    sa = _dish_cm("Asse corto (cm)", 100.0, 12000.0, float(dm.width_mm))
+                    dp = _dish_cm("Profondità massima (cm)", 1.0, 3000.0, sa * sa / (16 * (f_cat or 0.6 * sa)) * sa / la)
                     dish = wizard.dish_from_offset_tv(la, sa, dp) if dm.kind == "offset" else wizard.dish_from_prime(sa, depth=dp)
                 else:
                     dish = wizard.dish_from_catalog(dm)
@@ -1583,35 +1451,34 @@ with tabs[0]:
                                                      "Diametro + focale", "Diametro + angolo di illuminazione"],
                                 key="dish_c_mode")
                 if mode.startswith("Diametro + f/D"):
-                    D = st.number_input("Diametro / larghezza (mm)", 100.0, 12000.0, 800.0)
+                    D = _dish_cm("Diametro / larghezza (cm)", 100.0, 12000.0, 800.0)
                     fdo = st.number_input("f/D offset (f / larghezza)", 0.3, 2.0, 0.66, 0.01,
                                           help="convenzione dei costruttori di parabole TV (es. Gibertini 0.66, Triax 0.6)")
                     dish = wizard.dish_from_offset_fD(D, fdo * D, 0.0)
                 elif mode.endswith("illuminazione"):
-                    D = st.number_input("Diametro proiettato (mm)", 100.0, 12000.0, key="dish_c_D_ill",
-                                        **_kv("dish_c_D_ill", 800.0))
+                    D = _dish_cm("Diametro proiettato (cm)", 100.0, 12000.0, 800.0, key="dish_c_D_ill")
                     ang = st.number_input("Angolo di illuminazione richiesto (° totali)", 20.0, 170.0, step=0.5,
                                           key="dish_c_ang", **_kv("dish_c_ang", 70.0))
                     dish = wizard.Dish("offset", D, reflector.fD_from_half_angle(ang / 2), None,
                                        note="parabola custom definita dall'angolo di illuminazione")
                 elif mode.startswith("Misure"):
-                    la = st.number_input("Asse lungo (mm)", 100.0, 13000.0, 676.0)
-                    sa = st.number_input("Asse corto (mm)", 100.0, 12000.0, 630.0)
-                    dp = st.number_input("Profondità massima (mm)", 1.0, 3000.0, 52.0)
+                    la = _dish_cm("Asse lungo (cm)", 100.0, 13000.0, 676.0)
+                    sa = _dish_cm("Asse corto (cm)", 100.0, 12000.0, 630.0)
+                    dp = _dish_cm("Profondità massima (cm)", 1.0, 3000.0, 52.0)
                     dish = wizard.dish_from_offset_tv(la, sa, dp)
                 else:
-                    D = st.number_input("Diametro proiettato (mm)", 100.0, 12000.0, 600.0)
-                    f = st.number_input("Focale del paraboloide madre (mm)", 50.0, 24000.0, 390.0)
-                    h = st.number_input("Distanza asse → bordo inferiore (mm)", 0.0, 6000.0, 0.0)
+                    D = _dish_cm("Diametro proiettato (cm)", 100.0, 12000.0, 600.0)
+                    f = _dish_cm("Focale del paraboloide madre (cm)", 50.0, 24000.0, 390.0)
+                    h = _dish_cm("Distanza asse → bordo inferiore (cm)", 0.0, 6000.0, 0.0)
                     dish = wizard.dish_from_offset_fD(D, f, h)
             else:
-                D = st.number_input("Diametro (mm)", 100.0, 20000.0, key="dish_c_Dp", **_kv("dish_c_Dp", 1200.0))
+                D = _dish_cm("Diametro (cm)", 100.0, 20000.0, 1200.0, key="dish_c_Dp")
                 mode = st.radio("Conosco", ["f/D", "Profondità al centro"], horizontal=True, key="dish_c_pmode")
                 if mode == "f/D":
                     fD = st.number_input("f/D", 0.2, 2.0, step=0.01, key="dish_c_fD", **_kv("dish_c_fD", 0.38))
                     dish = wizard.dish_from_prime(D, fD)
                 else:
-                    dp = st.number_input("Profondità (mm)", 1.0, 5000.0, 197.0)
+                    dp = _dish_cm("Profondità (cm)", 1.0, 5000.0, 197.0)
                     dish = wizard.dish_from_prime(D, depth=dp)
     with c2:
         pol = st.radio("Polarizzazione", ["Lineare", "Circolare"], horizontal=True)
@@ -2513,7 +2380,7 @@ with tabs[8], contextlib.suppress(_Skip):
 
 # ---------------------------------------------------------------- 7 openEMS (optional deep analysis)
 with tabs[9], contextlib.suppress(_Skip):
-    if feedlab.EDITION and _missing():          # no feed open: the simulations and their servers all the same (a
+    if _missing():          # no feed open: the simulations and their servers all the same (a
         # restart with no project must still reconnect them, Ivan 10/12/2026); what a new run needs is said once, on
         # top, not in a box under the results (Ivan 11/12/2026: «To start, select…» left at the bottom)
         st.caption(_T("Per lanciare una nuova simulazione apri un feed: {what}.",
@@ -2836,7 +2703,7 @@ with tabs[2], contextlib.suppress(_Skip):
 
 
 # ---------------------------------------------------------------- assembly: feed + matching plate → waveguide
-# plotly's own wheel zoom off (see _wheel_js: the wheel scrolls the page and never zooms)
+# plotly's own wheel zoom off (core view3d: the wheel scrolls the page, 🔍+ / 🔍− zoom)
 _NO_WHEEL = {"scrollZoom": False}
 
 
@@ -2936,17 +2803,12 @@ def _assembly_detail(plv, gfeed, system=None):
     threads and hole axes, and the hole-by-hole check that the three parts match."""
     from feedlab_core import assembly3d
     st.subheader("🔍 Dettaglio 3D dell'accoppiamento piastrina – feed")
-    # the last sentence (Ctrl + wheel) is gone: the wheel never zooms now (9/12/2026), _zoom_hint says how
     _cap = i18n.tr("Flangia della guida, piastrina e base del feed montate e tagliate a metà attraverso i fori. Filettature "
                "dei fori e viti sono disegnate col passo vero: in arancione (viti grigie) quelle che fissano feed e "
                "piastrina alla guida d'onda esterna, in magenta (viti viola) quelle che tengono la piastrina sul feed. "
                "Gli assi tratteggiati attraversano tutti i pezzi, così si vede subito se un foro non coincide. "
-               "Trascina per ruotare; Ctrl + rotella (⌘ + rotella su Mac) per ingrandire.")
-    for _t in (" Trascina per ruotare; Ctrl + rotella (⌘ + rotella su Mac) per ingrandire.",
-               " Drag to rotate; Ctrl + wheel (⌘ + wheel on a Mac) to zoom."):
-        _cap = _cap.replace(_t, "")
+               "Trascina per ruotare; 🔍+ / 🔍− nella barra del grafico per ingrandire.")
     st.caption(_cap)
-    _zoom_hint()
     cuts = assembly3d.cut_angles(plv)
     # two rows: with five controls in one row the toggle labels were cut («Screws and …», «See-through p…»)
     c1, c4 = st.columns([1.9, 1.6], vertical_alignment="bottom")
@@ -2960,10 +2822,7 @@ def _assembly_detail(plv, gfeed, system=None):
     explode = c4.slider("Pezzi separati (esploso, mm)", 0.0, 20.0, 0.0, 1.0, key="asm_explode")
     below = st.radio("Punto di vista", [False, True], horizontal=True, key="asm_below",
                      format_func=lambda b: "Da sotto (lato guida: lamature della piastrina)" if b else "Dall'alto",
-                     help={"it": "la vista si ruota trascinando col mouse; zoom coi pulsanti della barra del grafico",
-                           "en": "drag with the mouse to rotate the view; zoom with the buttons of the chart's bar"}
-                     .get(i18n.get_lang(), "la vista si ruota trascinando col mouse; zoom coi pulsanti della barra "
-                                           "del grafico"))
+                     help="la vista si può sempre ruotare col mouse (trascina) e ingrandire coi pulsanti 🔍+ / 🔍− della barra del grafico")
     try:
         # cut-away detail and, beside it, the same assembly whole (not cut, light mesh: smooth to rotate), same scale
         kw = dict(screws=screws, guide=guide, explode=explode, feed_color=materials.color(S.get("material", "")),
@@ -3104,7 +2963,7 @@ def _cnc_outputs(pick, geo, base_name, en) -> dict[str, bytes]:
     if pick.get("cnc_sheet"):
         out[f"{base_name}_{'cnc_advice' if en else 'cnc_consigli'}.txt"] = cam.advice_text(
             cam.advice(geo if lathe else None, plv, S.material, S.f_ghz),
-            f"{feedlab.FILE_NAME} - {'CNC machining' if en else 'lavorazione CNC'} - {title}").encode("utf-8")
+            f"{feedlab.NAME} - {'CNC machining' if en else 'lavorazione CNC'} - {title}").encode("utf-8")
     return out
 
 
@@ -3179,7 +3038,7 @@ def _quote_section(plv, gfeed):
                 S["quote_zip"] = (_sig(), _z)
         if S.get("quote_zip") and S["quote_zip"][0] == _sig():
             k2.download_button("⬇️ Scarica il pacchetto (ZIP)", S["quote_zip"][1],
-                               file_name=f"{feedlab.FILE_NAME}_{'quote' if i18n.get_lang() == 'en' else 'preventivo'}_{S.f_ghz:g}GHz.zip",
+                               file_name=f"{feedlab.NAME}_{'quote' if i18n.get_lang() == 'en' else 'preventivo'}_{S.f_ghz:g}GHz.zip",
                                mime="application/zip", key="quote_zip_dl")
         with st.expander("🌍 Officine CNC online: carica il pacchetto e ricevi il preventivo", expanded=False):
             lang = i18n.get_lang()
@@ -3900,7 +3759,7 @@ with tabs[7], contextlib.suppress(_Skip):
                     bv, bf = cad.mesh(_gb)                 # whole feed, base drilled like the plate
                     from feedlab_core import holes3d as _h3
                     # the whole feed, base down, like the mounting tab: smooth metal, edges, holes with their tooltip,
-                    # 90 % of the frame; the wheel scrolls the page and never zooms (Ivan, 9/12/2026)
+                    # 90 % of the frame; wheel scrolls the page, 🔍+ / 🔍− zoom (Ivan, 9/12/2026)
                     st.plotly_chart(_mesh_fig(bv, bf, i18n.tr("Feed: in basso la base (faccia verso la piastrina, z = 0) "
                                                               "con fori e lamature, in alto l'apertura"), 720,
                                               (1.6, -1.6, 0.6), far=False,
@@ -3930,7 +3789,7 @@ def _compare_section():
     ups = st.file_uploader("File di progetto da confrontare", type=["json"], accept_multiple_files=True, key="cmp_up")
     use_cur = st.checkbox("Includi il progetto aperto", value=True, key="cmp_cur", disabled=bool(_missing()))
     entries, errs = [], []
-    # the open project is computed for the comparison only when there is something to compare it with (FeedLab PRO
+    # the open project is computed for the comparison only when there is something to compare it with (mm-FeedLab
     # 0.9.6: it was ~7 s of every project opening, for a table that needs at least two projects)
     if use_cur and not _missing() and (ups or S.get("cmp_extra")):
         try:
@@ -4013,7 +3872,7 @@ def _compare_section():
                            yaxis_title="S11 (dB)", margin=dict(t=40, b=10))
         st.plotly_chart(fig3, width="stretch")
     st.download_button("⬇️ Tabella del confronto (CSV)", _cmp.csv_text(entries).encode("utf-8"),
-                       file_name=f"{feedlab.FILE_NAME}_{'comparison' if i18n.get_lang() == 'en' else 'confronto'}.csv", mime="text/csv", key="cmp_csv")
+                       file_name=f"{feedlab.NAME}_{'comparison' if i18n.get_lang() == 'en' else 'confronto'}.csv", mime="text/csv", key="cmp_csv")
 
 
 def _out_save(files: dict, name: str) -> None:
@@ -4083,7 +3942,7 @@ with tabs[10]:
                 pick[k] = col.checkbox(lab, key=f"out_{k}")
         if not S.get("wr_wg") or not S.get("plate_rf"):
             st.caption(i18n.tr("La piastrina si include dopo aver scelto la guida d'onda nella barra laterale."))
-        base_name = f"{feedlab.FILE_NAME}_{S.feed_kind}_{S.f_ghz:.3f}GHz"
+        base_name = f"{feedlab.NAME}_{S.feed_kind}_{S.f_ghz:.3f}GHz"
         out_name = _filenames.pick(st, base_name, "outputs")
         try:
             _odir, _ofb = _outdir.default_dir()
@@ -4326,7 +4185,7 @@ def _measure_sim_s11(f_lo, f_hi):
         a, b = max(f_lo, 0.85 * S.f_ghz), min(f_hi, 1.15 * S.f_ghz)
         if b > a:
             mm = run_modematch(tuple(geo.staircase()), tuple(np.linspace(a, b, 31)), 16)
-            out.append((f"{feedlab.DISPLAY_NAME} (mode matching)", mm.f_ghz, mm.s11_db))
+            out.append((f"{feedlab.NAME} (mode matching)", mm.f_ghz, mm.s11_db))
     fw = S.get("fullwave")
     if fw is not None and fw.get("s11") is not None:
         out.append(("openEMS", fw["freq_ghz"], 20 * np.log10(np.abs(fw["s11"]) + 1e-15)))
@@ -4344,7 +4203,7 @@ def _measure_sim_pattern():
     pat, _ = quick_pattern(geo.kind, tuple(geo.staircase()) if not is_rect else (), S.f_ghz,
                            (geo.params["a"], geo.params["b"], geo.params["aperture_H"], geo.params["aperture_E"],
                             geo.params["axial_length"]) if is_rect else None)
-    return pat, f"{feedlab.DISPLAY_NAME} (mode matching)"
+    return pat, f"{feedlab.NAME} (mode matching)"
 
 
 @_fragment
@@ -4368,28 +4227,23 @@ with tabs[LNB_RING_TAB], contextlib.suppress(_Skip):
     from feedlab_core import lnb_ring as _lnbr
     _need()
     _geo_r = current_geometry()
-    if feedlab.EDITION:                   # PRO: ring on the right stretch, suggested height, standard collars
-        from feedlab import lnb_ring_pro as _lnbp
-        _lnbp.render(st, _geo_r, S.f_ghz, lambda: cad.profile_mesh(_geo_r, n_phi=96), WORK / "lnb_ring",
-                     file_base=f"anello_LNB_{_geo_r.kind}_{S.f_ghz:g}GHz".replace(".", "p"), key="lnbp",
-                     feed_color=materials.color(S.get("material", "")),
-                     file_name=lambda st_, d: _filenames.pick(st_, d, "lnbring"))
-    else:
-        _lnbr.render(st, _geo_r, lambda: cad.profile_mesh(_geo_r, n_phi=96), WORK / "lnb_ring",
-                     file_base=f"anello_LNB_{_geo_r.kind}_{S.f_ghz:g}GHz".replace(".", "p"), key="lnbr",
-                     feed_color=materials.color(S.get("material", "")),
-                     file_name=lambda st_, d: _filenames.pick(st_, d, "lnbring"))
+    # ring on the right stretch, suggested height, standard collars
+    from feedlab import lnb_ring_tab as _lnbp
+    _lnbp.render(st, _geo_r, S.f_ghz, lambda: cad.profile_mesh(_geo_r, n_phi=96), WORK / "lnb_ring",
+                 file_base=f"anello_LNB_{_geo_r.kind}_{S.f_ghz:g}GHz".replace(".", "p"), key="lnbp",
+                 feed_color=materials.color(S.get("material", "")),
+                 file_name=lambda st_, d: _filenames.pick(st_, d, "lnbring"))
 
-if feedlab.EDITION:                       # FeedLab PRO: flanges and waveguides, names and dimensioned drawings
-    with tabs[LNB_RING_TAB + 1]:
-        from feedlab import flange_guide_pro as _flg
-        _flg.render(_st, i18n.get_lang(), S.get("wr_wg") or (wizard._wg_for(S.f_ghz) if S.get("f_ghz") else None),
-                    mesh_fig=lambda v, f, title, h: _mesh_fig(v, f, title, h, eye=(1.3, -1.8, 1.6), far=False))
+# mm-FeedLab: flanges and waveguides, names and dimensioned drawings
+with tabs[LNB_RING_TAB + 1]:
+    from feedlab import flange_guide as _flg
+    _flg.render(_st, i18n.get_lang(), S.get("wr_wg") or (wizard._wg_for(S.f_ghz) if S.get("f_ghz") else None),
+                mesh_fig=lambda v, f, title, h: _mesh_fig(v, f, title, h, eye=(1.3, -1.8, 1.6), far=False))
 
-if feedlab.EDITION:                       # FeedLab PRO 0.9: the Linux servers for Palace and openEMS (Server 1, 2…)
-    with tabs[LNB_RING_TAB + 2]:
-        from feedlab_core import app_servers as _srv
-        _srv.render(S)
+# mm-FeedLab, build 0.9: the Linux servers for Palace and openEMS (Server 1, 2…)
+with tabs[LNB_RING_TAB + 2]:
+    from feedlab_core import app_servers as _srv
+    _srv.render(S)
 
 with tabs[-1]:
     from feedlab import credits as _credits
