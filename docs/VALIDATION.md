@@ -6,7 +6,7 @@ Il simulatore rapido di FeedLab (mode matching nella guida + integrazione dell'a
 
 ## In breve
 
-- Feed lisci a guida circolare (8 confronti, f/D 0.4 e 0.6): scarto medio +1.4 punti, massimo +5.0 punti di efficienza.
+- Feed lisci a guida circolare (8 confronti, f/D 0.4 e 0.6): scarto medio +2.0 punti, massimo +5.0 punti di efficienza.
 - Feed con anelli coassiali (VE4MA, Chaparral): il simulatore rapido usa un modello d'apertura semplice e sottostima l'efficienza (vedi la tabella dei progetti): per questi feed fa fede openEMS.
 - Corrugati ad anelli assiali: il simulatore rapido non li copre, si usa openEMS.
 - S11: il modello rapido tratta l'apertura come una flangia, quindi la stima è indicativa (ottimistica sotto 1 λ di apertura).
@@ -19,12 +19,12 @@ openEMS: `fdtd/results/benchmark_fD0.60_16cpl.json` (λ/16).
 
 | Feed | η rapido | η openEMS | Δ (punti) | Bordo rapido / openEMS | S11 a f0 rapido / openEMS | Spillover rapido / openEMS |
 |---|---|---|---|---|---|---|
-| W2IMU dual-mode (W1GHZ) | 75.4 % | 77.1 % | -1.7 | 10.6 dB / 11.1 dB | -34.6 dB / -28.3 dB | 85.9 % / 88.2 % |
-| IZ0JNY Dual-Flare | 76.9 % | 76.2 % | +0.7 | 13.4 dB / 14.1 dB | -25.5 dB / -18.4 dB | 93.3 % / 94.4 % |
-| Skobelev optimum dual-mode | 76.4 % | 74.1 % | +2.3 | 11.7 dB / 11.7 dB | -24.9 dB / -23.3 dB | 89.4 % / 87.2 % |
-| W2IMU Dual-Mode Feedhorn, OE2IGL | 76.6 % | 78.1 % | -1.5 | 11.4 dB / 12.1 dB | -36.4 dB / -39.5 dB | 88.5 % / 91.2 % |
+| W2IMU dual-mode (W1GHZ) | 76.4 % | 77.1 % | -0.8 | 10.6 dB / 11.1 dB | -34.6 dB / -28.3 dB | 86.1 % / 88.2 % |
+| IZ0JNY Dual-Flare | 77.7 % | 76.2 % | +1.5 | 13.4 dB / 14.1 dB | -25.5 dB / -18.4 dB | 93.4 % / 94.4 % |
+| Skobelev optimum dual-mode | 77.3 % | 74.1 % | +3.2 | 11.7 dB / 11.7 dB | -24.9 dB / -23.3 dB | 89.6 % / 87.2 % |
+| W2IMU Dual-Mode Feedhorn, OE2IGL | 77.5 % | 78.1 % | -0.6 | 11.4 dB / 12.1 dB | -36.4 dB / -39.5 dB | 88.8 % / 91.2 % |
 | Axial Corrugated CT1DMK, OE2IGL | – | 82.0 % | – | – / 10.7 dB | – / -24.2 dB | – / 92.2 % |
-| Pickett-Potter | 73.0 % | 70.8 % | +2.3 | 11.2 dB / 12.5 dB | -24.8 dB / -20.0 dB | 85.7 % / 86.8 % |
+| Pickett-Potter | 73.9 % | 70.8 % | +3.1 | 11.2 dB / 12.5 dB | -24.8 dB / -20.0 dB | 86.0 % / 86.8 % |
 
 ### f/D 0.4, 10.368 GHz (quote in λ: valgono per ogni banda)
 

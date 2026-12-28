@@ -7,9 +7,28 @@ The shared texts are in FeedLab-core (feedlab_core.i18n_catalog); these are adde
 """
 
 ENTRIES = [
+    ("❓ Cos'è il Ludwig-3?", '❓ What is Ludwig-3?'),
+    ("**Ludwig-3** è la definizione standard di co-polare e cross-polare (A. C. Ludwig, 1973). Equivale a una "
+     "misura in camera anecoica con una sonda lineare allineata alla polarizzazione del feed e spostata "
+     "attorno al feed senza ruotarla: il **co-polare** è quello che la sonda riceve allineata, il "
+     "**cross-polare** quello che riceve ruotata di 90°.\n\n"
+     "- φ = 0° e φ = 90° sono i piani E e H; il piano a **45°** è il caso peggiore per il cross-polare.\n"
+     "- Un cross-polare intorno a **−40 dB** sotto il massimo vuol dire un feed molto pulito; verso −20 dB "
+     "si perde guadagno e isolamento tra le polarizzazioni.",
+     "**Ludwig-3** is the standard definition of co-polar and cross-polar (A. C. Ludwig, 1973). It is what an "
+     "anechoic-chamber measurement gives with a linear probe aligned with the feed polarisation and moved around "
+     "the feed without rotating it: **co-polar** is what the probe receives when aligned, **cross-polar** what it "
+     "receives when rotated by 90°.\n\n"
+     "- φ = 0° and φ = 90° are the E and H planes; the **45°** plane is the worst case for cross-polar.\n"
+     "- Cross-polar around **−40 dB** below the peak means a very clean feed; towards −20 dB you lose gain and "
+     "isolation between the polarisations."),
+    ("🔗 Flange – Guide d'onda", '🔗 Flanges – Waveguides'),
+    ('Dal progetto aperto', 'From the open project'),
+    ("📂 Parabola dal progetto aperto: {k} · D {D} cm · f/D {fd:.3f}. Per cambiarla scegli costruttore e modello, "
+     "oppure «Parabola custom».",
+     '📂 Dish from the open project: {k} · D {D} cm · f/D {fd:.3f}. To change it pick manufacturer and model, '
+     'or «Custom dish».'),
     ('λ esatta', 'Exact λ'),
-    ('📂 Parabola in uso: {k} · D {D} cm · f/D {fd:.3f} (dal progetto aperto). Sceglila qui sopra per cambiarla.',
-     '📂 Dish in use: {k} · D {D} cm · f/D {fd:.3f} (from the open project). Choose another one above to change it.'),
     ('Illuminatori per bande millimetriche · 24–241 GHz', 'Millimetre-wave feeds · 24–241 GHz'),
     ('mm-FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde',
      'mm-FeedLab — Microwave Feed/Illuminator Design Lab'),
@@ -106,6 +125,8 @@ ENTRIES = [
      "mm-FeedLab's Python"),
     ('Collego openEMS a mm-FeedLab (binding Python, una volta dopo ogni aggiornamento)...',
      'Connecting openEMS to mm-FeedLab (Python bindings, once after every update)...'),
+    ('Simulazione in corso: attendi la fine o fermala (⏹️ Ferma in «Simulazioni»).',
+     'Simulation running: wait for it to finish or stop it (⏹️ Stop in «Simulations»).'),
     ('Installa i binding Python in mm-FeedLab',
      'Install the Python bindings into mm-FeedLab'),
     ('**Installo i binding Python** di openEMS nel Python di mm-FeedLab (più',
@@ -152,4 +173,9 @@ ENTRIES = [
      'Python {py} is too old for the {oe} wheels (available for Python {av}). Install Python {need} (64-bit) from python.org: mm-FeedLab finds it by itself and installs the bindings into it.'),
     ("Per Python {py} non c'è una wheel di {oe} (disponibili per Python {av}). Installa Python {need} (64 bit) da python.org: mm-FeedLab lo trova da solo e ci installa i binding.",
      'There is no {oe} wheel for Python {py} (available for Python {av}). Install Python {need} (64-bit) from python.org: mm-FeedLab finds it by itself and installs the bindings into it.'),
+    ('maglia {q}', 'mesh {q}'),
+    ('{n} tetraedri', '{n} tetrahedra'),
+    ('Palace sta calcolando', 'Palace is computing'),
+    ('Diagramma e risultati', 'Pattern and results'),
+    ('resta {t} · fine {h}', '{t} left · ends {h}'),
 ]

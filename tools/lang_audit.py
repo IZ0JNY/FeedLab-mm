@@ -13,13 +13,13 @@ os.chdir(ROOT); sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT/"test
 import feedlab  # noqa: F401,E402  (FeedLab-core on the path, program = mm-FeedLab)
 from feedlab_core import geometry, openems_local, openems_sim
 os.environ["PYTHONPATH"] = os.pathsep.join([str(ROOT/"tests"/"fake_openems"), str(ROOT)])
-root = tmp/"oems"/"openEMS"; root.mkdir(parents=True); (root/openems_local.EXE).write_text("")
+root = tmp/"oems"/"openEMS"; root.mkdir(parents=True); (root/openems_local.EXE).write_text("", encoding="utf-8")
 openems_local.save_settings(openems_root=str(root), python=sys.executable, language=LANG)
 geo = geometry.build("w2imu", 24.048, fD=0.6)
 jd = openems_local.create_job(geo, openems_sim.DeepConfig(cells_per_lambda=15, sphere_step=6), label="audit")
-subprocess.run([sys.executable, "-u", str(jd/json.loads((jd/"job.json").read_text())["script"])], cwd=jd,
+subprocess.run([sys.executable, "-u", str(jd/json.loads((jd/"job.json").read_text(encoding="utf-8"))["script"])], cwd=jd,
                capture_output=True, env=os.environ.copy(), timeout=600)
-(jd/"runner.json").write_text(json.dumps({"state": "done"}))
+(jd/"runner.json").write_text(json.dumps({"state": "done"}), encoding="utf-8")
 
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.text as mtext
@@ -90,5 +90,5 @@ for band, fk in runs:
             print("start failed", band, fk, e)
         collect(at, f"{band}/{fk}")
         for e in at.exception: print("EXC", band, fk, e.value[:300])
-json.dump({"texts": TEXTS, "mpl": sorted(MPL)}, open(OUT, "w"), ensure_ascii=False, indent=0)
+json.dump({"texts": TEXTS, "mpl": sorted(MPL)}, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
 print(len(TEXTS), len(MPL))

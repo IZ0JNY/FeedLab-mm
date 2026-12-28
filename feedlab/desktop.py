@@ -284,7 +284,7 @@ def main(argv=None) -> int:
             print("finestra nativa non disponibile:", e, file=sys.stderr)
     if not wait_ready(port, proc):
         from feedlab_core import i18n
-        message_box(i18n.tr(APP["name"] + " non è riuscito ad avviarsi. Dettagli in", i18n.default_lang()) + " "
+        message_box(i18n.tr("mm-FeedLab non è riuscito ad avviarsi. Dettagli in", i18n.default_lang()).replace("mm-FeedLab", APP["name"], 1) + " "
                     + str(config_dir()))
         stop(proc)
         return 1

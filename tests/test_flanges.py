@@ -258,13 +258,14 @@ def test_base_hole_modes(wg, f, tmp_path):
     m = flanges.mount(wg, "metric", "V", d, f, base_holes="clear", hole_dia=99)          # capped: 1 mm to the edge
     assert max(h.dia for h in m.plate_holes if h.kind == "clear") == pytest.approx(dmax)
     opts = flanges.base_thread_options(wg, f)
-    assert opts == {"WR-90": ["M4", "M3"], "WR-42": ["M3", "M2.5", "M2"], "WR-22": ["M2.5", "M2"]}[wg]
+    assert opts == {"WR-90": ["M4", "M3", "8-32 UNC"], "WR-42": ["M3", "M2.5", "M2", "4-40 UNC"],
+                    "WR-22": ["M2.5", "M2", "4-40 UNC"]}[wg]
     if wg == "WR-22":
         assert flanges.base_thread_options(wg, f, "imperial") == ["4-40 UNC", "3-48 UNC", "2-56 UNC"]
     else:
-        assert flanges.base_thread_options(wg, f, "imperial") == [flanges.UNC_FOR_METRIC[x] for x in opts]
-    m = flanges.mount(wg, "metric", "V", d, f, base_holes="tap", thread=opts[-1])
-    assert m.thread == opts[-1] and all(h.depth is None for h in m.feed_holes if h.kind == "tap")
+        assert flanges.base_thread_options(wg, f, "imperial") == [flanges.UNC_FOR_METRIC[x] for x in opts[:-1]]
+    m = flanges.mount(wg, "metric", "V", d, f, base_holes="tap", thread=opts[-2])
+    assert m.thread == opts[-2] and all(h.depth is None for h in m.feed_holes if h.kind == "tap")
     assert all(h.dia == pytest.approx(fl) for h in m.plate_holes if h.kind == "clear")   # plate keeps the flange holes
     if wg == "WR-22":
         assert not [h for h in flanges.mount(wg, "metric", "V", d, f, pins=False).plate_holes if h.kind == "dowel"]
@@ -284,6 +285,24 @@ def test_flange_screws_unc_default_and_metric_that_fits():
                    for t in flanges.base_thread_options(wg, 47.088, "metric"))
     fl = flanges.FLANGES["WR-28"]                      # Flann 12/2025: UG-599/U 19.05 mm, 4 × Ø2.98, 4-40
     assert (fl.A, fl.E, fl.F, fl.hole, fl.imperial) == (19.05, 6.73, 6.35, 2.98, "4-40 UNC")
+
+
+def test_base_threads_always_offer_the_flange_unc_screw():
+    """Ivan 2026-12-11: WR-22/UG-383 with metric screws offered only M2.5/M2 for the feed base, no 4-40. The flange's
+    own UNC screw is always offered: last with metric screws (the metric default stays), first with inch screws."""
+    for wg, fl in flanges.FLANGES.items():
+        for f in (10.368, 24.048, 47.088, 76.032):
+            met = flanges.base_thread_options(wg, f, "metric")
+            inch = flanges.base_thread_options(wg, f, "imperial")
+            assert met[-1] == fl.imperial and inch[0] == fl.imperial
+            assert len(set(met)) == len(met) and len(set(inch)) == len(inch)
+    assert flanges.base_thread_options("WR-22", 47.088, "metric") == ["M2.5", "M2", "4-40 UNC"]
+    assert flanges.base_thread_options("WR-28", 24.048, "imperial")[0] == "4-40 UNC"
+    m = flanges.mount("WR-22", "metric", "V", 4.73, 47.088, base_holes="tap", thread="4-40 UNC")
+    assert m.thread == "4-40 UNC"
+    assert not [w for w in m.warnings if "più piccolo" in w]          # 4-40 is not smaller than M2.5
+    m = flanges.mount("WR-22", "metric", "V", 4.73, 47.088, base_holes="tap", thread="M2")
+    assert [w for w in m.warnings if "più piccolo" in w]
 
 
 def test_round_guide_side_thread_follows_the_screw_system():

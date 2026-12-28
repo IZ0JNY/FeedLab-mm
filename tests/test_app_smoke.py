@@ -147,11 +147,13 @@ def test_dimension_edit_with_apply_button(isolated):
     at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
     at.run()
     _start(at, feed="iz0jny")
-    at.number_input(key="in_iz0jny_input_length").set_value(10.0).run()
+    # 20 mm: longer than the straight guide the drilled base needs (15.3 mm with the default «plate_screwed»
+    # scheme since 9/12; a shorter value is lengthened on purpose, with the note «guida d'ingresso allungata»)
+    at.number_input(key="in_iz0jny_input_length").set_value(20.0).run()
     next(b for b in at.button if b.label == "Applica modifiche").click().run()
     assert not at.exception, _errors(at)
-    assert at.session_state["overrides"]["iz0jny"]["input_length"] == 10.0
-    assert at.number_input(key="in_iz0jny_input_length").value == 10.0
+    assert at.session_state["overrides"]["iz0jny"]["input_length"] == 20.0
+    assert at.number_input(key="in_iz0jny_input_length").value == 20.0
 
 
 def test_square_flange_feed_counterbore_in_plate_tab(isolated):
@@ -161,9 +163,10 @@ def test_square_flange_feed_counterbore_in_plate_tab(isolated):
     at.run()
     _start(at)
     next(r for r in at.radio if r.label == "Base del feed").set_value("square").run()
-    sch = next(r for r in at.radio if r.key == "mount_scheme_square")
     for scheme in ("feed_side", "guide_side", "plate_screwed"):
-        sch.set_value(scheme).run()
+        # the radio of the latest run: an element kept from an older run carries that run's widgets, whose state
+        # is gone after a scheme change (since 9/12 the square base opens on «plate_screwed»)
+        at.radio(key="mount_scheme_square").set_value(scheme).run()
         assert not at.exception, _errors(at)
         assert not [e.value for e in at.error]
         assert at.session_state["mount_cfg"]["wg"] == "WR-42"
@@ -490,3 +493,54 @@ def test_open_example_from_the_repository(isolated, monkeypatch):
     assert not at.exception, _errors(at)
     assert abs(at.session_state["f_ghz"] - 241.92) < 1e-6 and at.session_state["feed_kind"] == "w2imu"
     assert any("Progetto di Ivan IZ0JNY" in c.value for c in at.caption)
+
+
+def test_step_feed_at_47_ghz_after_an_example(isolated, monkeypatch, tmp_path):
+    """mm-FeedLab, build 0.9.8: open the 47 GHz example, switch to «Feed importato da file STEP» and import a horn
+    (input Ø 5.083 mm, mouth 30.2 mm): the WR-22 plate takes the imported Ø, the assembly says the imported base is
+    not drilled, the cost estimate works (it read gfeed.mount, which an imported feed has not) and nothing fails."""
+    import feedlab
+    import numpy as np
+    from feedlab_core import cad, examples, geometry, step_import
+    monkeypatch.setenv("FEEDLAB_NO_AUTHOR_PROMPT", "1")
+    monkeypatch.setattr(examples, "_get", lambda url, timeout: (ROOT / "esempi" / url.rsplit("/esempi/", 1)[1]).read_bytes())
+    ri, ra = 5.083 / 2, 30.2 / 2
+    prof = [(0.0, ri), (10.0, ri)] + [(10.0 + 45.0 * u, ri + (ra - ri) * (0.6 * u + 0.4 * np.sin(np.pi * u / 2) ** 2))
+                                      for u in np.linspace(0, 1, 41)[1:]]
+    g = geometry._finish("eme_profiled", 47.088, {"Di_input": 2 * ri, "D_aperture": 2 * ra, "wall": 2.0}, prof, 2.0,
+                         flange=False, notes=[])
+    stp = cad.export_step(g, tmp_path / "horn47.step")
+    at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=900)
+    at.run()
+    at.button(key="_ex_btn").click().run()
+    pick = at.radio(key="_ex_pick")
+    pick.set_value(next(i for i, o in enumerate(pick.options) if "47.088" in o)).run()
+    at.button(key="_ex_open").click().run()
+    assert at.session_state["feed_kind"] == "chaparral", _errors(at)
+    next(s for s in at.selectbox if s.label == "Tipo di feed").set_value("step_import").run()
+    assert at.session_state["feed_kind"] == "step_import"
+    sha = step_import.register(stp.read_bytes(), "horn47.step")
+    ov = dict(at.session_state["overrides"])
+    ov["step_import"] = {"step": sha}
+    at.session_state["overrides"] = ov
+    at.run()
+    assert not at.exception, _errors(at)
+    assert not at.error, [e.value for e in at.error]
+    assert abs(at.session_state["plate_w_dcirc"] - 5.083) < 1e-3
+    caps = [c.value for c in at.caption]
+    assert any("Feed importato da file STEP: la base del feed resta quella del file" in c for c in caps)
+    assert not [c for c in caps if "Stima non disponibile" in c], caps
+    assert any("UG-383/U" in m.value for m in at.markdown) or any("UG-383/U" in c for c in caps)
+
+
+def test_full_wave_tab_has_openems_and_palace(isolated):
+    """Tab «Simulazione full-wave» with the choice T-Solver openEMS / F-Solver Palace (FeedLab-core); with Palace the
+    tabs are those of Palace. The Server and Flange tabs are there for everybody."""
+    at = _start(AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600).run())
+    assert not at.exception, _errors(at)
+    r = at.radio(key="fw_solver")
+    assert r.value == "openems"
+    r.set_value("palace").run()
+    assert not at.exception, _errors(at)
+    assert any("F-Solver" in e.label for e in at.expander)
+    assert {"🖥️ Simulazione full-wave", "🗄️ Server", "🔗 Flange – Guide d'onda"} <= {t.label for t in at.tabs}

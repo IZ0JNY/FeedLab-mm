@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Ivan De Cesaris, IZ0JNY
 """Start-up window (splash) of mm-FeedLab: a photorealistic copper Axial Corrugated feed at 47 GHz, the name,
-the subtitle and the solver (T-Solver, openEMS) with its logo, shown while the app server starts.
+the subtitle and the two solvers (T-Solver openEMS, F-Solver Palace) with their logos, shown while the app server starts.
 
 The feed is the program's own geometry (Axial Corrugated, 47.088 GHz, f/D 0.4, round WR-22 flange, as
 geometry.build makes it), rendered offline with Blender Cycles by the scripts in tools/splash/. The picture is
@@ -74,6 +74,8 @@ def page(img_b64: str, title: str, subtitle: str, cards: str, starting: str, the
 def html(name: str, tr=lambda s: s) -> str:
     """The splash page for program `name` («mm-FeedLab»), texts through `tr`."""
     from feedlab_core.openems_logo import data_uri as oems_uri
+    from feedlab_core.palace_logo import data_uri as pal_uri
     from .splash_img import IMG
-    return page(IMG, title_html(name), tr(SUBTITLE), solver_card(oems_uri(), "T-SOLVER", "openEMS · FDTD", "oe"),
+    return page(IMG, title_html(name), tr(SUBTITLE), solver_card(oems_uri(), "T-SOLVER", "openEMS · FDTD", "oe")
+                + solver_card(pal_uri(), "F-SOLVER", "Palace · FEM"),
                 tr(STARTING))

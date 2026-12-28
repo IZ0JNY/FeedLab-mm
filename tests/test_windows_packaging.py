@@ -74,3 +74,12 @@ def test_installed_next_to_feedlab_not_over_it():
     ps = (ROOT / "windows" / "build.ps1").read_text(encoding="utf-8")
     assert r'"$root\core\feedlab_core" "$build\app\feedlab_core"' in ps
     assert 'cp -r "$ROOT/core/feedlab_core" "$DEST/app/"' in (ROOT / "linux" / "build.sh").read_text()
+
+
+def test_packages_have_what_palace_and_the_servers_need():
+    """mm-FeedLab has the F-Solver Palace and the Linux servers for everybody: mesh (gmsh, with its DLL on Windows),
+    SSH (paramiko) and QR code (segno) are in both packages, which install requirements-desktop.txt."""
+    req = (ROOT / "requirements-desktop.txt").read_text(encoding="utf-8")
+    assert all(f"\n{p}>=" in req for p in ("gmsh", "paramiko", "segno"))
+    assert "requirements-desktop.txt" in (ROOT / "linux" / "build.sh").read_text(encoding="utf-8")
+    assert "gmsh DLL not found" in (ROOT / "windows" / "build.ps1").read_text(encoding="utf-8")

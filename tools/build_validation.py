@@ -68,7 +68,7 @@ def _delta(a, b):
 
 def benchmark_table(fD: float, cpl: int = 16) -> list[str]:
     path = RES / f"benchmark_fD{fD:.2f}_{cpl}cpl.json"
-    data = json.loads(path.read_text())
+    data = json.loads(path.read_text(encoding="utf-8"))
     out = [f"### f/D {fD:g}, 10.368 GHz (quote in λ: valgono per ogni banda)", "",
            f"openEMS: `{path.relative_to(ROOT).as_posix()}` (λ/{cpl}).", "",
            "| Feed | η rapido | η openEMS | Δ (punti) | Bordo rapido / openEMS | S11 a f0 rapido / openEMS | Spillover rapido / openEMS |",
